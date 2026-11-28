@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Decode RNMRTK complex data using numeric byte-order conversion and pack
+  nonnative or double-precision complex inputs as float32 components. (#337)
 - Read one-dimensional RNMRTK low-memory traces by assigning ordinal zero
   to an empty set of indirect coordinates. (#336)
 - Preserve explicit nonnative byte order in text-table field schemas during
