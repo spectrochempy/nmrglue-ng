@@ -1071,7 +1071,7 @@ def find_roots(a, mode="f"):
     # in backward mode LP the coefficient are ordered is 1,2,...,m
     # To calculate the roots, create a leading 1.0+0.0j and reverse if needed.
     p = np.empty(len(a) + 1, dtype=a.dtype)
-    p[0] = (1.0 + 0.0j)
+    p[0] = 1.0
 
     if mode == "f":      # reverse for forward LP
         p[1:] = -a.flat[::-1]
