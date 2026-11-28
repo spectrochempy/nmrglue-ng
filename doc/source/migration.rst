@@ -48,6 +48,9 @@ Consult the release notes for availability in your installed version.
   by the observation frequency in MHz to obtain Hz. Rebuild axes created with
   ``make_uc`` and compare peak positions with an independently referenced
   spectrum, including when the layout permutes dimensions.
+* Order-one linear prediction now keeps a one-element filter when roots are
+  stabilized or the filter direction is reversed. Retry predictions that
+  previously failed with ``TypeError: len() of unsized object``.
 * The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
   previously failed before calculation with ``method="cholesky"``.
 * The mean-image callback and real-channel filters now complete instead of
@@ -320,7 +323,7 @@ exact current NMRPipe counterpart.
 
 Known defects still affect RNMRTK complex big-endian data and one-dimensional
 low-memory reads; the corrected native-endian layout tests do not resolve
-those paths. Generic header-driven APOD dispatch, stabilized order-one LP,
+those paths. Generic header-driven APOD dispatch,
 forward/backward averaging without root stabilization, and the wrapper's
 default LP point count also require further correction. Use the explicitly
 validated parameter paths and independently check results for other cases.

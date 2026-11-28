@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Keep order-one linear-prediction coefficients as a vector so root stabilization
+  and filter reversal can extrapolate single-pole signals. (#320)
+
 ## 1.6.1 - 2026-11-28
 
 ### Processing corrections
