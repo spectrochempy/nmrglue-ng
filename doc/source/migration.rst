@@ -61,6 +61,11 @@ Consult the release notes for availability in your installed version.
   ``append="after"`` for every filter mode. Specify ``pred=1`` to retain the
   earlier one-point extension. ``append="before"`` still replaces one point
   by default without extending the array.
+* Explicit LP ``x1``/``xn`` bounds now select an inclusive window in original
+  one-based coordinates. Recompute predictions whose selected model region
+  excluded its last point or was shifted after replacing a prefix. Remove
+  endpoint workarounds; for ``append="before"``, select retained input points
+  after the replaced prefix. Out-of-range windows now raise ``ValueError``.
 * Generic ``pipe_proc.apod(..., hdr=True)`` now selects the stored window code
   and preserves its saved parameters before dispatch. Retry calls that failed
   on floating header codes, and recompute results from integer-coded headers

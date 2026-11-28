@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Interpret LP model windows as inclusive original-vector coordinates, including
+  the offset before a replaced prefix; reject windows outside retained data. (#329)
 - Accept integer-valued floating point counts in TM/TRI windows, including
   counts read from NMRPipe headers and the default trapezoid parameters. (#328)
 - Replay generic APOD windows from integer-valued floating header codes without

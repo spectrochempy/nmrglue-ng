@@ -3044,10 +3044,12 @@ def lp(dic, data, pred="default", x1="default", xn="default", ord=8, mode='f',
         the mode used to calculate the prediction filter.
     x1 : int or 'default'
         First point in 1D vector to use to extract LP filter. 'default' will
-        use the first or last point depending on the mode.
+        use the first retained point. Coordinates are one-based in the original
+        vector. For append='before', select points after the replaced prefix.
     xn : int or 'default'
         Last point in 1D vector to use to extract LP filter. 'default' will use
-        the first or last point depending on the mode.
+        the final original point. This endpoint is inclusive and uses original
+        one-based coordinates.
     ord : int
         Prediction order, number of LP coefficients used in prediction.
     mode : {'f', 'b', 'fb'}
@@ -3103,7 +3105,7 @@ def lp(dic, data, pred="default", x1="default", xn="default", ord=8, mode='f',
     # create slice object
     if x1 == "default":
         x_min = 0
-    elif mode == "before":
+    elif append == "before":
         x_min = x1 - pred - 1
     else:
         x_min = x1 - 1
@@ -3111,7 +3113,9 @@ def lp(dic, data, pred="default", x1="default", xn="default", ord=8, mode='f',
     if xn == "default":
         x_max = data.shape[-1]
     else:
-        x_max = xn - 1
+        x_max = xn - pred if append == "before" else xn
+    if not 0 <= x_min < x_max <= data.shape[-1]:
+        raise ValueError("LP fitting window must select retained input points")
     sl = slice(x_min, x_max)
 
     # mirror mode (remap to proc_lp names
