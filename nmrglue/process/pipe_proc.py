@@ -1478,6 +1478,7 @@ def ps(dic, data, p0=0.0, p1=0.0, inv=False, hdr=False, noup=False, ht=False,
 
     """
     fn = "FDF" + str(int(dic["FDDIMORDER"][0]))  # F1, F2, etc
+    real_input = not np.iscomplexobj(data)
 
     if ht:  # Hilbert transform
         dic, data = _ht(dic, data, zf=zf)
@@ -1493,6 +1494,9 @@ def ps(dic, data, p0=0.0, p1=0.0, inv=False, hdr=False, noup=False, ht=False,
 
     dic[fn + "QUADFLAG"] = 0.0
     dic["FDQUADFLAG"] = 0.0
+    if real_input and data.ndim > 1:
+        dic["FDSPECNUM"] = float(data.shape[-2])
+        dic["FDSLICECOUNT"] = dic["FDSPECNUM"]
 
     if noup is False:
         dic[fn + "P0"] = p0
