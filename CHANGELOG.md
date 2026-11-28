@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Make `pipe_proc.fsh` shift right for `dir='rs'` and left for `dir='ls'`,
+  consistently with its chemical-shift calibration and NMRPipe directions.
+
 - Preserve the complex phase and signal power when `proc_base.fsh` or
   `fsh2` receives real input, promoting it to a complex result like the FFTs. (#309)
 

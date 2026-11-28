@@ -455,7 +455,7 @@ def fsh(data, pts):
         Array of NMR data.
     pts : float
         Number of points to frequency shift the data.  Positive value will
-        shift the spectrum to the right, negative values to the left.
+        shift the spectrum to the left, negative values to the right.
 
     Returns
     -------
@@ -485,7 +485,7 @@ def fsh2(data, pts):
         Array of NMR data.
     pts : float
         Number of points to frequency shift the data.  Positive value will
-        shift the spectrum to the right, negative values to the left.
+        shift the spectrum to the left, negative values to the right.
 
     Returns
     -------
