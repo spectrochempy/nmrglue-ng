@@ -1062,7 +1062,7 @@ def fsh(dic, data, dir, pts, sw=True):
     if dir == "ls":
         pts = -pts
 
-    data = p.fsh(data, pts)
+    data = p.fsh(data, -pts)
 
     dic = update_minmax(dic, data)
 

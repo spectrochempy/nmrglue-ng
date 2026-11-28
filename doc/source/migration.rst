@@ -37,6 +37,13 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
+* Development builds with the frequency-shift direction fix make
+  ``pipe_proc.fsh(dir='rs')`` shift right and ``dir='ls'`` shift left.
+  Reprocess earlier wrapper shifts, especially when ``sw=True``: the old
+  samples moved opposite to the header calibration. Remove any manual sign
+  compensation. The existing positive-to-left convention of the lower-level
+  ``proc_base.fsh`` and ``fsh2`` functions is retained and now documented.
+
 * Development builds with the real-input frequency-shift fix return complex
   output from ``proc_base.fsh`` and ``fsh2`` for real arrays. Recompute earlier
   shifts of real data: the discarded phase could split peaks and change
