@@ -8,7 +8,7 @@ original nmrglue project and are preserved for attribution and continuity.
 ## Unreleased
 
 - Restore the arithmetic-mean filter in `proc_base.filter_avg` and
-  `pipe_proc.img(filter='avg')`, which called a nonexistent NumPy method.
+  `pipe_proc.img(filter='avg')`, which called a nonexistent NumPy method. (#314)
 
 - Preserve complex rotations and inverse phase correction for real inputs to
   `ps` and `ps_exp`; `pipe_proc.ps` also marks its complex output in the header. (#313)
