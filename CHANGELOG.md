@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Respect NumPy seed masks in segmentation marking helpers: preserve already
+  masked labels and accept the scalar ``nomask`` representation. (#340)
 - Apply strict segmentation thresholds to seeds as well as neighbors, excluding
   seeds equal to the threshold or with an unordered NaN comparison. (#339)
 - Convert each RNMRTK low-memory output trace to the declared byte order and

@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* ``mark_dseg`` and ``mark_useg`` leave an already masked starting point
+  unchanged. Recompute custom marking workflows whose prior labels were
+  overwritten by repeated or masked seeds. Retry inputs with scalar
+  ``ma.nomask`` that previously failed on mask indexing; valid unmasked
+  traversal and underlying numeric data are preserved.
+
 * Seeded segmentation now uses the same strict threshold as whole-array
   searches: above for connected/downward, below for nconnected/upward.
   Recompute segments started at a value equal to the threshold or involving
