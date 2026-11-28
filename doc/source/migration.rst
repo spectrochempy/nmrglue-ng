@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Text tables use UTF-8 explicitly and retain Unicode field widths in
+  characters (``U3`` stays ``U3``, rather than becoming ``U12``). Convert
+  legacy tables saved in another locale encoding to UTF-8 before reading.
+  Rewrite earlier exported schemas from the original dtype if their Unicode
+  widths were inflated; existing text values are not shortened automatically.
+
 * RNMRTK unit conversion now interprets the carrier in ppm and multiplies it
   by the observation frequency in MHz to obtain Hz. Rebuild axes created with
   ``make_uc`` and compare peak positions with an independently referenced

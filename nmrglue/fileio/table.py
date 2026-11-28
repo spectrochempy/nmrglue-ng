@@ -8,6 +8,8 @@ function and only the data type need be specified.  In addition this module
 contains functions to convert nmrglue's table format NMRPipe's table format.
 """
 
+import io
+
 import numpy as np
 from . import fileiobase
 
@@ -111,7 +113,7 @@ def guess_pformat(col):
 
 def read(filename):
     """
-    Read a nmrglue table file.
+    Read a UTF-8 nmrglue table file.
 
     Parameters
     ----------
@@ -127,7 +129,7 @@ def read(filename):
 
     """
     # pull out the comment lines from the file (start with #)
-    f = open(filename, 'r')
+    f = open(filename, 'r', encoding='utf-8')
     comments = [l for l in f if l[0] == '#']
     f.close()
 
@@ -144,12 +146,12 @@ def read(filename):
     dtd['formats'] = comments.pop(dl[0])[9:].split()
 
     # return the data as a records array
-    return comments, np.atleast_1d(np.genfromtxt(filename, dtype=dtd))
+    return comments, np.atleast_1d(np.genfromtxt(filename, dtype=dtd, encoding='utf-8'))
 
 
 def write(filename, comments, rec, overwrite=False):
     """
-    Write a nmrglue table to file.
+    Write a nmrglue table to a UTF-8 file.
 
     Parameters
     ----------
@@ -165,7 +167,7 @@ def write(filename, comments, rec, overwrite=False):
 
     """
     # open the file for writing
-    f = fileiobase.open_towrite(filename, overwrite, mode='w')
+    f = io.TextIOWrapper(fileiobase.open_towrite(filename, overwrite), encoding='utf-8')
 
     # write out the comment lines at the top of the file
     for c in comments:
@@ -175,7 +177,11 @@ def write(filename, comments, rec, overwrite=False):
     names = rec.dtype.names
 
     # Determine the list of column formats
-    sizes = [rec.dtype[n].itemsize for n in names]
+    sizes = [
+        rec.dtype[n].itemsize // np.dtype('U1').itemsize
+        if rec.dtype[n].kind == 'U' else rec.dtype[n].itemsize
+        for n in names
+    ]
     kinds = [rec.dtype[n].kind for n in names]
     formats = [k + str(s) for s, k in zip(sizes, kinds)]
 
