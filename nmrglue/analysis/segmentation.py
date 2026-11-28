@@ -1,5 +1,9 @@
 """
 Functions to perform segmentation of NMR spectrum.
+
+Connected/downward threshold searches require values strictly above the
+threshold; nconnected/upward searches require values strictly below it.
+NaN comparisons are ineligible, including at the initial seed.
 """
 
 import numpy as np
@@ -30,7 +34,7 @@ def find_all_connected(data, thres, find_segs=False, diag=False):
     data : ndarray
         Data to perform segmentation on.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     find_segs : bool, optional
         True to return a list of slices for the segments.
     diag : bool
@@ -87,7 +91,7 @@ def find_all_nconnected(data, thres, find_segs=False, diag=False):
     data : ndarray
         Data to perform segmentation on.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     find_segs : bool, optional
         True to return a list of slices for the segments.
     diag : bool
@@ -213,7 +217,7 @@ def find_all_downward(data, thres, find_segs=False, diag=False):
     data : ndarray
         Data to perform segmentation on.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     find_segs : bool, optional
         True to return a list of slices for the segments.
     diag : bool, optional
@@ -332,7 +336,7 @@ def find_all_upward(data, thres, find_segs=False, diag=False):
     data : ndarray
         Data to perform segmentation on.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     find_segs : bool, optional
         True to return a list of slices for the segments.
     diag : bool, optional
@@ -384,7 +388,7 @@ def find_downward(data, pt, thres, diag=False):
     pt : tuple of ints
         Starting point of peak.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     diag : bool, optional
         True to include diagonal neighbors in connection.
 
@@ -406,7 +410,7 @@ def find_downward(data, pt, thres, diag=False):
     pt = tuple(pt)
     shape = data.shape
 
-    if data[pt] < thres:    # check that the initial point is above threshold.
+    if not (data[pt] > thres):    # check that the initial point is strictly above threshold.
         return []
     Q = [pt]    # queue
     segment = [pt]
@@ -432,7 +436,7 @@ def find_connected(data, pt, thres, diag=False):
     pt : tuple of ints
         Starting point of peak.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     diag : bool, optional
         True to include diagonal neighbors in connection.
 
@@ -454,7 +458,7 @@ def find_connected(data, pt, thres, diag=False):
     pt = tuple(pt)
     shape = data.shape
 
-    if data[pt] < thres:    # check that the initial point is above threshold.
+    if not (data[pt] > thres):    # check that the initial point is strictly above threshold.
         return []
     Q = [pt]    # queue
     segment = [pt]
@@ -479,7 +483,7 @@ def find_nconnected(data, pt, thres, diag=False):
     pt : tuple of ints
         Starting point of peak.
     thres : float
-        Threshold, above this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     diag : bool, optional
         True to include diagonal neighbors in connection.
 
@@ -501,7 +505,7 @@ def find_nconnected(data, pt, thres, diag=False):
     pt = tuple(pt)
     shape = data.shape
 
-    if data[pt] > thres:    # check that the initial point is above threshold.
+    if not (data[pt] < thres):    # check that the initial point is strictly below threshold.
         return []
     Q = [pt]    # queue
     segment = [pt]
@@ -526,7 +530,7 @@ def find_upward(data, pt, thres, diag=False):
     pt : tuple of ints
         Starting point of peak.
     thres : float
-        Threshold, below this nodes are considered noise.
+        Strict threshold used to determine eligible nodes.
     diag : bool, optional
         True to include diagonal neighbors in connection.
 
@@ -548,7 +552,7 @@ def find_upward(data, pt, thres, diag=False):
     pt = tuple(pt)
     shape = data.shape
 
-    if data[pt] > thres:    # check that the initial point is below threshold.
+    if not (data[pt] < thres):    # check that the initial point is strictly below threshold.
         return []
     Q = [pt]    # queue
     segment = [pt]
