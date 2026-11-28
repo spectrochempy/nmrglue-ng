@@ -2350,7 +2350,7 @@ def range_flt(arr):
 
 
 def avg_flt(arr):
-    return arr.avg()
+    return arr.mean()
 
 
 def std_flt(arr):
