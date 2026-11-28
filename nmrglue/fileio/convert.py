@@ -352,9 +352,9 @@ class converter:
         agilent_compatible : bool, optional
             True when RNMRTK data is being compared to Agilent/Varian data.
         dim_order : list, optional
-            List mapping axis numbers in the universal dictionary to the to the
-            order in which they will appear in the RNMRTK dictionary.  If None,
-            the default, [0, 1, 2, ...] will be used.
+            Permutation of universal-dictionary axis numbers. Entry d selects
+            the array axis whose parameters become RNMRTK dimension d + 1.
+            Array storage order is retained. If None, use [0, 1, 2, ...].
 
 
         Returns
@@ -366,7 +366,7 @@ class converter:
 
         """
         # create dictionary
-        dic = rnmrtk.create_dic(self._udic)
+        dic = rnmrtk.create_dic(self._udic, dim_order=dim_order)
 
         # add processing flags for output
         if agilent_compatible:

@@ -134,9 +134,9 @@ def create_dic(udic, dim_order=None):
     udic : dict
         Universal dictionary of spectral parameters.
     dim_order : list, optional
-        List mapping axis numbers in the universal dictionary to the order
-        in which they will appear in the RNMRTK dictionary.  If None, the
-        default [0, 1, 2, ...] is used.
+        Permutation of universal-dictionary axis numbers. Entry d selects the
+        array axis whose parameters become RNMRTK dimension d + 1. The array
+        axes retain their storage order. If None, use [0, 1, 2, ...].
 
     Returns
     --------
@@ -152,8 +152,10 @@ def create_dic(udic, dim_order=None):
     dic['ndim'] = ndim = int(udic['ndim'])
     dic['format'] = np.dtype('float32').str
 
-    if dim_order is None:
-        dim_order = range(ndim)  # default to 0, 1, 2, ...
+    dim_order = list(range(ndim)) if dim_order is None else list(dim_order)
+    if sorted(dim_order) != list(range(ndim)):
+        raise ValueError("dim_order must be a permutation of the UDIC axes")
+    fast_dim = dim_order.index(ndim - 1)
 
     # set various parameters from the universal dictionary
     dic['dom'] = [['F', 'T'][udic[i]['time']] for i in dim_order]
@@ -191,20 +193,20 @@ def create_dic(udic, dim_order=None):
                 # tppi time domain data
                 dic['xstep'][i] = 0.5 / dic['sw'][i]
 
-        # half the number of points if dimension is complex
-        if dic['nptype'][i] == 'C':
+        # half the number of points if an indirect dimension is complex
+        if dic['nptype'][i] == 'C' and i != fast_dim:
             dic['npts'][i] //= 2
 
     # determine and set layout
     size = [udic[i]['size'] for i in range(ndim)]
-    domains = [dic['dom'][i] + str(i + 1) for i in range(ndim)]
+    domains = [dic['dom'][dim_order.index(i)] + str(dim_order.index(i) + 1)
+               for i in range(ndim)]
 
     # correct size of last dimension if complex
-    if dic['nptype'][dim_order[-1]] == 'C':
-        dic['npts'][dim_order[-1]] *= 2
+    if dic['nptype'][fast_dim] == 'C':
         size[-1] *= 2
-        if dic['dom'][dim_order[-1]] == 'F':
-            dic['xstep'][dim_order[-1]] /= 2.
+        if dic['dom'][fast_dim] == 'F':
+            dic['xstep'][fast_dim] /= 2.
 
     dic['layout'] = (size, domains)
 
