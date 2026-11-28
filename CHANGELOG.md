@@ -7,6 +7,7 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Write empty named tables while preserving their schema and comments. (#331)
 - Make thresholded IMG filters and convolution select contributing neighbors
   without passing an unsupported MaskedArray to SciPy; empty selections are zero. (#330)
 - Interpret LP model windows as inclusive original-vector coordinates, including

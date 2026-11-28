@@ -184,7 +184,7 @@ def write(filename, comments, rec, overwrite=False):
     f.write("# FORMATS " + " ".join(formats) + "\n")
 
     # maximum string length for each column
-    col_len = [max([len(str(i)) for i in rec[n]]) for n in names]
+    col_len = [max((len(str(i)) for i in rec[n]), default=0) for n in names]
 
     # write out each line of the table
     for row in rec:
