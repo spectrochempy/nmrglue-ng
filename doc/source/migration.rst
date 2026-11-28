@@ -65,6 +65,10 @@ Consult the release notes for availability in your installed version.
   and preserves its saved parameters before dispatch. Retry calls that failed
   on floating header codes, and recompute results from integer-coded headers
   whose saved parameters were replaced by defaults.
+* TM/TRI windows now accept integer-valued floating point counts, including
+  counts restored from a serialized NMRPipe header. Retry those calls and the
+  default trapezoid call if they failed in NumPy's point-count arguments.
+  Fractional counts remain invalid; existing integer window weights are unchanged.
 * The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
   previously failed before calculation with ``method="cholesky"``.
 * The mean-image callback and real-channel filters now complete instead of
