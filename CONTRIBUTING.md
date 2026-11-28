@@ -106,6 +106,20 @@ python -m coverage xml
 Optional packages already installed locally may enable additional tests, so
 compare results from environments with the same dependencies.
 
+To inspect the processing modules separately after the same run:
+
+```bash
+python -m coverage report --include="nmrglue/process/*"
+python -m coverage json -o coverage.json
+```
+
+The report combines statements and branches. In the JSON report, compare
+`covered_lines / num_statements` and `covered_branches / num_branches`
+separately. About 80% is an indicative processing-coverage goal, not a CI gate;
+numerical assertions and independent expected values take priority over the
+percentage. These autonomous numerical tests do not validate GUI interactions
+or replace external-software comparisons.
+
 Codecov uploads use GitHub OIDC, without a `CODECOV_TOKEN` secret. The Codecov
 GitHub App must have access to this repository. Fork and Dependabot pull
 requests run the measurement and print the report, but do not upload it.
