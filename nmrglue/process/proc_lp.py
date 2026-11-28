@@ -1106,9 +1106,9 @@ def find_coeff(poles, mode="f"):
         raise ValueError("mode must be 'f'or 'b'")
 
     if mode == 'f':  # reverse resulting coefficients
-        return np.squeeze(-np.poly(poles)[:0:-1])
+        return -np.poly(poles)[:0:-1]
     else:   # keep coefficients as is
-        return np.squeeze(-np.poly(poles)[1:])
+        return -np.poly(poles)[1:]
 
 
 def reverse_filter(a, mode):
