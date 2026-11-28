@@ -23,7 +23,8 @@ def test_native_failure_is_not_ignored(harness, tmp_path, monkeypatch):
         raise subprocess.CalledProcessError(7, args[0])
     monkeypatch.setattr(subprocess, 'run', fail)
     with pytest.raises(subprocess.CalledProcessError):
-        harness._perform_test(str(script), './failure.com', [], [])
+        harness._perform_test(str(script), './failure.com',
+                              ['unused.glue'], ['unused.dat'])
 
 
 @pytest.mark.parametrize('raise_error', [False, True])
