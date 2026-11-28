@@ -161,17 +161,22 @@ def write(filename, comments, rec, overwrite=False):
         List of comments (strings terminated with newline).
     rec : recarray
         Records array to write to file.
+        Byte-string fields must contain nonempty printable ASCII tokens without
+        whitespace or ``#``. Use Unicode fields for non-ASCII text.
     overwrite : bool, optional
         True to overwrite file if it exists. False will raise an Warning if the
         file exists.
 
     """
-    # open the file for writing
-    f = io.TextIOWrapper(fileiobase.open_towrite(filename, overwrite), encoding='utf-8')
-
-    # write out the comment lines at the top of the file
-    for c in comments:
-        f.write(c)
+    def as_text(value):
+        if isinstance(value, bytes):
+            text = value.decode('ascii')
+            if not text or '#' in text or not all('!' <= c <= '~' for c in text):
+                raise ValueError(
+                    'byte table fields must be nonempty printable ASCII tokens '
+                    'without whitespace or #')
+            return text
+        return str(value)
 
     # Determine the list of column names
     names = rec.dtype.names
@@ -185,16 +190,23 @@ def write(filename, comments, rec, overwrite=False):
     kinds = [rec.dtype[n].kind for n in names]
     formats = [k + str(s) for s, k in zip(sizes, kinds)]
 
+    # maximum string length for each column
+    col_len = [max((len(as_text(i)) for i in rec[n]), default=0) for n in names]
+
+    # open the file for writing
+    f = io.TextIOWrapper(fileiobase.open_towrite(filename, overwrite), encoding='utf-8')
+
+    # write out the comment lines at the top of the file
+    for c in comments:
+        f.write(c)
+
     # write out the NAMES and FORMATS lines
     f.write("# NAMES " + " ".join(names) + "\n")
     f.write("# FORMATS " + " ".join(formats) + "\n")
 
-    # maximum string length for each column
-    col_len = [max((len(str(i)) for i in rec[n]), default=0) for n in names]
-
     # write out each line of the table
     for row in rec:
-        s = " ".join([str(v).ljust(l) for v, l in zip(row, col_len)])
+        s = " ".join([as_text(v).ljust(l) for v, l in zip(row, col_len)])
         f.write(s + "\n")
     f.close()
 
