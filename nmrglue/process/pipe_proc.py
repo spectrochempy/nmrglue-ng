@@ -2690,9 +2690,11 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
     filter : {'median', 'min', 'max', 'amin', 'amax', 'range', 'avg', 'dev'}
         Image processing filter to apply. See table below for descriptions.
     dx : float
-        Filter width along X-axis in points.
+        Filter half-width along X-axis in points. The full window size
+        ``2 * dx + 1`` is truncated to an integer.
     dy : float
-        Filter width along Y-axis in points.
+        Filter half-width along Y-axis in points. The full window size
+        ``2 * dy + 1`` is truncated to an integer.
     kern : list
         List of convolution filter kernel values, only used when conv is True.
     conv : bool
@@ -2741,7 +2743,7 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
         dic = update_minmax(dic, data)
         return dic, data
 
-    s = (2 * dy + 1, 2 * dx + 1)  # size tuple
+    s = (int(2 * dy + 1), int(2 * dx + 1))  # size tuple
     # the various filters
     if filter == "median":
         data = p.filter_median(data, s=s, m="wrap")
