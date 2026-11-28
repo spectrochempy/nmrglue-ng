@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Convert each RNMRTK low-memory output trace to the declared byte order and
+  float32 sample format, including wider real/complex inputs. (#338)
 - Decode RNMRTK complex data using numeric byte-order conversion and pack
   nonnative or double-precision complex inputs as float32 components. (#337)
 - Read one-dimensional RNMRTK low-memory traces by assigning ordinal zero

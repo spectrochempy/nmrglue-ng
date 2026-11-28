@@ -346,6 +346,8 @@ def write_lowmem(filename, dic, data, par_file=None, overwrite=False):
     """
     Write RNMRTK files using minimal amounts of memory (trace by trace).
 
+    Convert each trace to the sample format declared in ``dic['format']``.
+
     Parameters
     ----------
     filename : str
@@ -377,7 +379,10 @@ def write_lowmem(filename, dic, data, par_file=None, overwrite=False):
 
     # write out the file trace by trace
     for tup in np.ndindex(data.shape[:-1]):
-        put_trace(f, data[tup])
+        trace = data[tup]
+        if np.iscomplexobj(trace):
+            trace = interleave_data(trace)
+        f.write(trace.astype(dic['format']).tobytes())
     f.close()
 
 #######################
