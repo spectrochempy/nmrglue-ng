@@ -146,9 +146,13 @@ def read(filename):
     dtd['formats'] = comments.pop(dl[0])[9:].split()
 
     dtype = np.dtype(dtd)
-    if len(dtype.names) == 1 and dtype[dtype.names[0]].kind == 'U':
-        values = np.genfromtxt(filename, dtype=dtype[dtype.names[0]], encoding='utf-8')
-        return comments, np.atleast_1d(values).view(dtype)
+    if len(dtype.names) == 1:
+        field_dtype = dtype[dtype.names[0]]
+        if field_dtype.kind == 'U' and field_dtype.itemsize > 0:
+            values = np.genfromtxt(filename, dtype=field_dtype, encoding='utf-8', ndmin=2)
+            if values.shape[1] != 1:
+                raise ValueError('single-field table contains more than one data column')
+            return comments, values.reshape(-1).view(dtype)
 
     # return the data as a records array
     return comments, np.atleast_1d(np.genfromtxt(filename, dtype=dtd, encoding='utf-8'))
