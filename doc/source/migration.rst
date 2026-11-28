@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Regenerate affected RNMRTK low-memory exports from original arrays when
+  their input bytes did not match the declared format, especially a different
+  byte order or precision wider than float32/complex64. ``write_lowmem`` now
+  converts each trace to the declared format before writing, matching ``write``.
+
 * Reload RNMRTK complex files whose byte order differs from the host, using
   either reader. Regenerate exports made from nonnative or complex128 input
   arrays: component packing previously reinterpreted their bytes as native
