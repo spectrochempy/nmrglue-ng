@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Expand autonomous numerical processing tests for apodization, Fourier
+  transforms, prediction, packing, scalar operations and NMRPipe headers;
+  document separate processing coverage measurement without a blocking target. (#317)
+
 - Normalize image-filter window sizes to integers so `pipe_proc.img` works
   with its default and floating widths, consistently with its min/max filters. (#316)
 
