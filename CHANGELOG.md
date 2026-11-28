@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve the complex phase and signal power when `proc_base.fsh` or
+  `fsh2` receives real input, promoting it to a complex result like the FFTs.
+
 - Add a Codecov badge and branch-aware coverage reporting for the autonomous
   test profile on Ubuntu with Python 3.13. Coverage checks are informational. (#308)
 
