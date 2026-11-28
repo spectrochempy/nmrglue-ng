@@ -37,6 +37,12 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
+* Development builds with the real-input frequency-shift fix return complex
+  output from ``proc_base.fsh`` and ``fsh2`` for real arrays. Recompute earlier
+  shifts of real data: the discarded phase could split peaks and change
+  signal power. Inspect the complex result before selecting its real channel.
+  Existing complex-input transforms retain their convention.
+
 * Development builds with the endpoint-covariance fix return ``None`` for
   covariance when a fitted parameter reaches a bound. The transformation
   is singular at an endpoint even if its floating-point derivative is

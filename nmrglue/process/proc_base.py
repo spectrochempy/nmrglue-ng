@@ -472,7 +472,7 @@ def fsh(data, pts):
 
     # inplace processing
     return fft(np.exp(-2.j * pi * pts * np.arange(s) /
-                      s).astype(data.dtype) * ifft(data))
+                      s).astype(_fft_dtype(data)) * ifft(data))
 
 
 def fsh2(data, pts):
@@ -495,7 +495,7 @@ def fsh2(data, pts):
     """
     s = float(data.shape[-1])
     return fft_positive(np.exp(2.j * pi * pts * np.arange(s) /
-                        s).astype(data.dtype) * ifft_positive(data))
+                        s).astype(_fft_dtype(data)) * ifft_positive(data))
 
 
 ##############
