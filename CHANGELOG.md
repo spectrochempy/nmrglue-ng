@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Make thresholded IMG filters and convolution select contributing neighbors
+  without passing an unsupported MaskedArray to SciPy; empty selections are zero. (#330)
 - Interpret LP model windows as inclusive original-vector coordinates, including
   the offset before a replaced prefix; reject windows outside retained data. (#329)
 - Accept integer-valued floating point counts in TM/TRI windows, including
