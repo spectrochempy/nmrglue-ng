@@ -88,6 +88,30 @@
      </section>
    </main>
 
+.. container:: ng-status-badges
+
+   |CI| |Coverage| |PyPI| |Conda| |Docs| |License|
+
+.. |CI| image:: https://github.com/spectrochempy/nmrglue-ng/actions/workflows/ci.yml/badge.svg?branch=master
+   :alt: Test status on master
+   :target: https://github.com/spectrochempy/nmrglue-ng/actions/workflows/ci.yml?query=branch%3Amaster
+.. |Coverage| image:: https://codecov.io/gh/spectrochempy/nmrglue-ng/branch/master/graph/badge.svg?flag=autonomous
+   :alt: Self-contained test coverage on master
+   :target: https://app.codecov.io/gh/spectrochempy/nmrglue-ng/tree/master
+.. |PyPI| image:: https://img.shields.io/pypi/v/nmrglue-ng
+   :alt: PyPI version
+   :target: https://pypi.org/project/nmrglue-ng/
+.. |Conda| image:: https://img.shields.io/conda/v/spectrocat/nmrglue-ng
+   :alt: Conda version on spectrocat
+   :target: https://anaconda.org/spectrocat/nmrglue-ng
+.. |Docs| image:: https://img.shields.io/readthedocs/nmrglue-ng/stable
+   :alt: Stable documentation build status
+   :target: https://nmrglue-ng.readthedocs.io/stable/
+.. |License| image:: https://img.shields.io/pypi/l/nmrglue-ng
+   :alt: BSD 3-Clause License
+   :target: https://github.com/spectrochempy/nmrglue-ng/blob/master/LICENSE.txt
+
+
 .. toctree::
     :hidden:
     :maxdepth: 2

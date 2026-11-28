@@ -7,70 +7,57 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
-- Reject empty or unequal NMRPipe comparison lists and replace the empty
-  FSH comparison with synthetic integer-shift value and calibration checks;
-  verify the development no-op directly instead of an empty external test. (#318)
+## 1.6.1 - 2026-11-28
 
-- Expand autonomous numerical processing tests for apodization, Fourier
-  transforms, prediction, packing, scalar operations and NMRPipe headers;
-  document separate processing coverage measurement without a blocking target. (#317)
+### Processing corrections
 
-- Normalize image-filter window sizes to integers so `pipe_proc.img` works
-  with its default and floating widths, consistently with its min/max filters. (#316)
+- Preserve complete complex results for real-input FFTs, phase rotations and
+  low-level frequency shifts, including inverse operations. The phase wrapper
+  records complex packing so results survive NMRPipe write/read. Recompute
+  affected spectra and select the real channel explicitly when needed. (#304, #309, #313)
+- Correct `pipe_proc.fsh` right/left directions to agree with its calibration;
+  the low-level positive-to-left convention is retained. Remove manual sign
+  workarounds when reprocessing earlier wrapper shifts. (#310)
+- Balance automatic quadrature using Gram-Schmidt projection and amplitude
+  normalization, preserve already balanced data, and reject undefined
+  corrections. Manual correction coefficients retain their meaning. (#303)
+- Restore the arithmetic-mean filter, accept real arrays in channelwise filters
+  and sign utilities, and normalize IMG window sizes consistently across all
+  eight filters, including default floating widths. (#314, #315, #316)
+- Restore the valid Cholesky method in `lp_model`. (#300)
 
-- Accept real arrays in channelwise filters, convolution, correlation and
-  real/imaginary sign utilities without attempting to write an absent
-  imaginary channel; preserve the array dtype and complex-channel results. (#315)
+### RNMRTK calibration and layout
 
-- Restore the arithmetic-mean filter in `proc_base.filter_avg` and
-  `pipe_proc.img(filter='avg')`, which called a nonexistent NumPy method. (#314)
+- Correct carrier conversion from ppm to Hz and associate array axes with
+  their numbered metadata, including cyclic 3D/4D layouts. Rebuild affected
+  axes and universal dictionaries. (#301, #306)
+- Read sample packing from the fastest layout dimension and honor `dim_order`
+  during dictionary creation and converter export. Preserve complex direct-axis
+  point counts, including odd sizes, and reject invalid permutations. (#311, #312)
 
-- Preserve complex rotations and inverse phase correction for real inputs to
-  `ps` and `ps_exp`; `pipe_proc.ps` also marks its complex output in the header. (#313)
+### Fitting and uncertainties
 
-- Respect `dim_order` in RNMRTK dictionary creation and converter export,
-  keeping layout labels, metadata and complex point counts on the right axes. (#312)
+- Evaluate bounded analytic Jacobians in the same transformed coordinates as
+  residuals; refit earlier models that combined bounds with `Dfun`. (#302)
+- Restore complete fitting output with current NumPy and compute covariance
+  using the correct pivot and external parameter scales. Covariance and
+  derived uncertainties remain unavailable at parameter bounds, including
+  endpoints affected by floating-point rounding. (#305, #307)
 
-- Read RNMRTK real/complex sample packing from the fastest layout dimension
-  in both readers, including permuted layouts with mixed dimension types. (#311)
+### Documentation
 
-- Make `pipe_proc.fsh` shift right for `dir='rs'` and left for `dir='ls'`,
-  consistently with its chemical-shift calibration and NMRPipe directions. (#310)
+- Summarize the numerical corrections and remaining limits for users migrating
+  from nmrglue, and show the existing project badges at the foot of the
+  documentation home page.
 
-- Preserve the complex phase and signal power when `proc_base.fsh` or
-  `fsh2` receives real input, promoting it to a complex result like the FFTs. (#309)
+### Validation and coverage
 
-- Add a Codecov badge and branch-aware coverage reporting for the autonomous
-  test profile on Ubuntu with Python 3.13. Coverage checks are informational. (#308)
-
-- Leave fitting covariance and derived uncertainties unavailable when a
-  parameter reaches a bound, including two-sided endpoints whose computed
-  transformation derivative is nonzero only because of rounding. (#307)
-
-- Match RNMRTK array axes to the dimension numbers in their storage layout,
-  and return zero-based inverse mappings. Recompute metadata-derived axes for
-  layouts whose permutation differs from its inverse. (#306)
-
-- Correct automatic quadrature balancing with Gram-Schmidt projection and
-  amplitude normalization. Preserve balanced signals and reject undefined
-  corrections instead of returning invalid coefficients. (#303)
-
-- Fit bounded models with an analytic Jacobian in consistent parameter
-  coordinates, including the derivative of the bound transformation. Earlier
-  calls could announce convergence at an incorrect solution. (#302)
-
-- Preserve the complete complex Fourier transform of real arrays in FFT,
-  inverse FFT and their positive-exponent and normalized variants. (#304)
-
-- Restore RNMRTK unit conversion by multiplying the carrier in ppm by the
-  observation frequency in MHz, including permuted dictionary axes. (#301)
-
-- Restore the Cholesky method in `lp_model`, which previously rejected the
-  valid method name before modeling the signal. (#300)
-
-- Restore complete fitting output and parameter uncertainties with current
-  NumPy, and compute covariance with the correct pivot and parameter scales.
-  Degenerate bound transformations leave covariance unavailable. (#305)
+- Add 1,120 autonomous numerical cases covering processing windows, transforms,
+  prediction, channel packing and header calibration. Reject empty or unequal
+  external comparisons, qualify integer real-input FSH against NMRPipe, and
+  verify the development no-op directly. (#317, #318)
+- Report autonomous branch coverage through the existing global Codecov badge;
+  checks remain informational, with no new blocking percentage. (#308)
 
 ## 1.6.0 - 2026-11-25
 

@@ -16,7 +16,7 @@ nmrglue-ng
 .. |Conda| image:: https://img.shields.io/conda/v/spectrocat/nmrglue-ng
    :alt: Conda version on spectrocat
    :target: https://anaconda.org/spectrocat/nmrglue-ng
-.. |Docs| image:: https://readthedocs.org/projects/nmrglue-ng/badge/?version=stable
+.. |Docs| image:: https://img.shields.io/readthedocs/nmrglue-ng/stable
    :alt: Stable documentation build status
    :target: https://nmrglue-ng.readthedocs.io/stable/
 .. |License| image:: https://img.shields.io/pypi/l/nmrglue-ng
@@ -30,17 +30,23 @@ originally developed by Jonathan J. Helmus and contributors.
 What nmrglue-ng adds
 ====================
 
-nmrglue-ng maintains the original interfaces and also corrects reader,
-processing and analysis defects that can affect numerical results. It is
-more than a packaging update. Representative changes include:
+nmrglue-ng retains the historical import and reader interfaces while correcting
+I/O, processing and analysis defects that can change numerical results.
+Representative additions and corrections include:
 
-* Corrected spectral axes and dimension order for JCAMP-DX and JEOL data.
-* Corrected Bruker low-memory trace offsets and preservation of real float64 data.
-* Corrected integration uncertainties, edge windows and peak segmentation.
-* Corrected NMRPipe-compatible transforms, including Hilbert mirror mode,
-  modulation phase and quadrature packing.
-* Additional JCAMP-DX decoding and explicit interop profiles for exchanging
-  samples, physical axes and component conventions with other libraries.
+* Spectral-axis calibration and dimension order for JCAMP-DX, JEOL and RNMRTK,
+  including permuted RNMRTK layouts, sample packing and converter exports.
+* Bruker low-memory trace addressing and preservation of real float64 data.
+* Complete complex FFT, phase and low-level frequency-shift results for real
+  inputs, corrected wrapper shift directions, and quadrature packing.
+* Automatic quadrature balancing, working arithmetic-mean and real-channel
+  filters, and restored Cholesky signal modeling.
+* Consistent bounded analytic-Jacobian fits and corrected fitting covariance;
+  uncertainties are unavailable when fitted parameters reach a bound.
+* Corrected integration uncertainties, baseline edge windows and peak
+  segmentation.
+* Additional JCAMP-DX decoding and explicit interop profiles that expose
+  samples, physical axes, component conventions and normalization provenance.
 
 Regression tests cover these changes, with selected workflows additionally
 compared against external datasets and NMR software. Coverage varies by
