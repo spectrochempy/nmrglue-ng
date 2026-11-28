@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Normalize coefficient shapes before forward/backward LP averaging when root
+  stabilization is disabled, preventing accidental matrix broadcasting. (#321)
 - Keep order-one linear-prediction coefficients as a vector so root stabilization
   and filter reversal can extrapolate single-pole signals. (#320)
 
