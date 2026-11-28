@@ -3041,7 +3041,8 @@ def lp(dic, data, pred="default", x1="default", xn="default", ord=8, mode='f',
         Array of NMR data.
     pred : int
         Number of points to predict, "default" chooses the vector size for
-        forward prediction, 1 for backward prediction
+        append='after', 1 for append='before'. This choice is independent of
+        the mode used to calculate the prediction filter.
     x1 : int or 'default'
         First point in 1D vector to use to extract LP filter. 'default' will
         use the first or last point depending on the mode.
@@ -3091,7 +3092,7 @@ def lp(dic, data, pred="default", x1="default", xn="default", ord=8, mode='f',
 
     # pred default values
     if pred == "default":
-        if mode == "after":
+        if append == "after":
             pred = data.shape[-1]   # double the number of points
         else:
             pred = 1    # predict 1 point before the data

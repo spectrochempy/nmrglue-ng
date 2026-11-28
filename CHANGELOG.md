@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Make the default LP prediction count follow the append location: double
+  the vector after it, or replace one point before it. (#326)
 - Respect the Sparky tile-size budget when an axis contains one point; reject
   budgets too small for a single float32 value. (#325)
 - Allow real-valued LP filters in root finding, restoring real-input prediction
