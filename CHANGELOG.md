@@ -8,7 +8,7 @@ original nmrglue project and are preserved for attribution and continuity.
 ## Unreleased
 
 - Respect `dim_order` in RNMRTK dictionary creation and converter export,
-  keeping layout labels, metadata and complex point counts on the right axes.
+  keeping layout labels, metadata and complex point counts on the right axes. (#312)
 
 - Read RNMRTK real/complex sample packing from the fastest layout dimension
   in both readers, including permuted layouts with mixed dimension types. (#311)
