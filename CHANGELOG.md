@@ -8,7 +8,7 @@ original nmrglue project and are preserved for attribution and continuity.
 ## Unreleased
 
 - Read RNMRTK real/complex sample packing from the fastest layout dimension
-  in both readers, including permuted layouts with mixed dimension types.
+  in both readers, including permuted layouts with mixed dimension types. (#311)
 
 - Make `pipe_proc.fsh` shift right for `dir='rs'` and left for `dir='ls'`,
   consistently with its chemical-shift calibration and NMRPipe directions. (#310)
