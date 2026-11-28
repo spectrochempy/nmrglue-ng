@@ -515,15 +515,19 @@ def put_trace(f, trace):
 def uninterleave_data(data):
     """
     Remove interleaving of real. imag data in last dimension of data.
+
+    Convert packed real values to native float32 before forming complex64.
     """
-    return data.view('complex64')
+    return np.ascontiguousarray(data, dtype='float32').view('complex64')
 
 
 def interleave_data(data):
     """
     Interleave real, imag data in data
+
+    Convert complex values to native complex64 before forming packed float32.
     """
-    return data.view('float32')
+    return np.ascontiguousarray(data, dtype='complex64').view('float32')
     # size = list(data.shape)
     # size[-1] = size[-1]*2
     # data_out = np.empty(size,dtype="float32")

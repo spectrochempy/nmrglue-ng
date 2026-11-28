@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Reload RNMRTK complex files whose byte order differs from the host, using
+  either reader. Regenerate exports made from nonnative or complex128 input
+  arrays: component packing previously reinterpreted their bytes as native
+  float32. The supported file precision remains float32/complex64; numeric
+  conversion now precedes packing, including for noncontiguous arrays.
+
 * Retry one-dimensional RNMRTK ``read_lowmem`` indexing and exports from
   those lazy arrays. An empty indirect-coordinate tuple now selects trace zero
   instead of raising ``IndexError``; existing axis order and squeezing remain.
