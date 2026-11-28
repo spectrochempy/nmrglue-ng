@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Replay generic APOD windows from integer-valued floating header codes without
+  overwriting the saved Q1/Q2/Q3 parameters. (#327)
 - Make the default LP prediction count follow the append location: double
   the vector after it, or replace one point before it. (#326)
 - Respect the Sparky tile-size budget when an axis contains one point; reject
