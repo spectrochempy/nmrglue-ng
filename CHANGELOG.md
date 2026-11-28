@@ -9,7 +9,7 @@ original nmrglue project and are preserved for attribution and continuity.
 
 - Accept real arrays in channelwise filters, convolution, correlation and
   real/imaginary sign utilities without attempting to write an absent
-  imaginary channel; preserve the array dtype and complex-channel results.
+  imaginary channel; preserve the array dtype and complex-channel results. (#315)
 
 - Restore the arithmetic-mean filter in `proc_base.filter_avg` and
   `pipe_proc.img(filter='avg')`, which called a nonexistent NumPy method. (#314)
