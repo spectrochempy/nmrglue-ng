@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve Unicode table field widths in characters and use UTF-8 explicitly
+  for table text, independently of the process locale. (#332)
 - Write empty named tables while preserving their schema and comments. (#331)
 - Make thresholded IMG filters and convolution select contributing neighbors
   without passing an unsupported MaskedArray to SciPy; empty selections are zero. (#330)
