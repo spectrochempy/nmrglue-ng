@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Add 42 autonomous UCSF/Sparky cases built from the published format
+  specification: tiled 2D–4D reads, 2D/3D low-memory access, byte-exact writer
+  round trips and independently calibrated axes. (#323)
 - Restore numeric peak-table text reading and writing under Python 3 by using
   text streams for schema headers, comments and rows. (#322)
 - Normalize coefficient shapes before forward/backward LP averaging when root
