@@ -37,6 +37,15 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
+* Development builds with the real-input phasing fix return complex arrays
+  from ``proc_base.ps``, ``ps_exp`` and ``pipe_proc.ps``. Real inputs start
+  with a zero imaginary component unless the wrapper's ``ht=True`` option
+  reconstructs it first. Recompute earlier real-input phase corrections:
+  the phase factor lost its imaginary part, and inverse mode could amplify
+  the signal instead of rotating it. Select ``result.real`` explicitly if
+  needed after phasing. The wrapper updates complex-packing header flags,
+  including for transposed 2D data, so the full result survives writing.
+
 * Development builds with the RNMRTK export-order fix honor ``dim_order`` in
   both ``create_dic`` and ``converter.to_rnmrtk``. Regenerate exports that used
   this option: numbered metadata and storage-layout labels could disagree,
