@@ -1783,7 +1783,8 @@ def neg_imag(data):
     """
     Negate imaginary data
     """
-    data.imag = -data.imag
+    if np.iscomplexobj(data):
+        data.imag = -data.imag
     return data
 
 
@@ -1815,7 +1816,8 @@ def abs(data):
     Replace data with absolute value of data (abs of real, imag separately)
     """
     data.real = np.abs(data.real)
-    data.imag = np.abs(data.imag)
+    if np.iscomplexobj(data):
+        data.imag = np.abs(data.imag)
     return data
 
 
@@ -1824,7 +1826,8 @@ def sign(data):
     Replace data with sign (-1 or 1) of data (separately on each channel)
     """
     data.real = np.sign(data.real)
-    data.imag = np.sign(data.imag)
+    if np.iscomplexobj(data):
+        data.imag = np.sign(data.imag)
     return data
 
 
@@ -1924,7 +1927,8 @@ def conv(data, kern=[1.], m="wrap", c=0.0):
     """
     kern = np.array(kern)
     data.real = scipy.ndimage.convolve(data.real, weights=kern, mode=m, cval=c)
-    data.imag = scipy.ndimage.convolve(data.imag, weights=kern, mode=m, cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.convolve(data.imag, weights=kern, mode=m, cval=c)
     return data
 
 
@@ -1957,8 +1961,9 @@ def corr(data, kern=[1.], m="wrap", c=0.0):
     kern = np.array(kern)
     data.real = scipy.ndimage.correlate(data.real, weights=kern, mode=m,
                                         cval=c)
-    data.imag = scipy.ndimage.correlate(data.imag, weights=kern, mode=m,
-                                        cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.correlate(data.imag, weights=kern, mode=m,
+                                            cval=c)
     return data
 
 
@@ -1989,7 +1994,8 @@ def filter_median(data, s=(1, 1), m="wrap", c=0.0):
 
     """
     data.real = scipy.ndimage.median_filter(data.real, size=s, mode=m, cval=c)
-    data.imag = scipy.ndimage.median_filter(data.imag, size=s, mode=m, cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.median_filter(data.imag, size=s, mode=m, cval=c)
     return data
 
 
@@ -2017,7 +2023,8 @@ def filter_min(data, s=(1, 1), m="wrap", c=0.0):
 
     """
     data.real = scipy.ndimage.minimum_filter(data.real, size=s, mode=m, cval=c)
-    data.imag = scipy.ndimage.minimum_filter(data.imag, size=s, mode=m, cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.minimum_filter(data.imag, size=s, mode=m, cval=c)
     return data
 
 
@@ -2045,7 +2052,8 @@ def filter_max(data, s=(1, 1), m="wrap", c=0.0):
 
     """
     data.real = scipy.ndimage.maximum_filter(data.real, size=s, mode=m, cval=c)
-    data.imag = scipy.ndimage.maximum_filter(data.imag, size=s, mode=m, cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.maximum_filter(data.imag, size=s, mode=m, cval=c)
     return data
 
 
@@ -2076,8 +2084,9 @@ def filter_percentile(data, percentile, s=(1, 1), m="wrap", c=0.0):
     """
     data.real = scipy.ndimage.percentile_filter(data.real, percentile, size=s,
                                                 mode=m, cval=c)
-    data.imag = scipy.ndimage.percentile_filter(data.imag, percentile, size=s,
-                                                mode=m, cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.percentile_filter(data.imag, percentile, size=s,
+                                                    mode=m, cval=c)
     return data
 
 
@@ -2108,8 +2117,9 @@ def filter_rank(data, rank, s=(1, 1), m="wrap", c=0.0):
     """
     data.real = scipy.ndimage.rank_filter(data.real, rank, size=s, mode=m,
                                           cval=c)
-    data.imag = scipy.ndimage.rank_filter(data.imag, rank, size=s, mode=m,
-                                          cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.rank_filter(data.imag, rank, size=s, mode=m,
+                                              cval=c)
     return data
 
 
@@ -2142,8 +2152,9 @@ def filter_amin(data, s=(1, 1), m="wrap", c=0.0):
     flt = amin_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2173,8 +2184,9 @@ def filter_amax(data, s=(1, 1), m="wrap", c=0.0):
     flt = amax_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2204,8 +2216,9 @@ def filter_range(data, s=(1, 1), m="wrap", c=0.0):
     flt = range_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2235,8 +2248,9 @@ def filter_avg(data, s=(1, 1), m="wrap", c=0.0):
     flt = avg_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2266,8 +2280,9 @@ def filter_dev(data, s=(1, 1), m="wrap", c=0.0):
     flt = std_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2297,8 +2312,9 @@ def filter_sum(data, s=(1, 1), m="wrap", c=0.0):
     flt = sum_flt
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
@@ -2330,8 +2346,9 @@ def filter_generic(data, filter, s=(1, 1), m="wrap", c=0.0):
     flt = filter
     data.real = scipy.ndimage.generic_filter(data.real, flt, size=s, mode=m,
                                              cval=c)
-    data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
-                                             cval=c)
+    if np.iscomplexobj(data):
+        data.imag = scipy.ndimage.generic_filter(data.imag, flt, size=s, mode=m,
+                                                 cval=c)
     return data
 
 
