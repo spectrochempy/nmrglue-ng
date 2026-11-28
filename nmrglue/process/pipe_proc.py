@@ -230,16 +230,15 @@ def apod(dic, data, qName=None, q1=1.0, q2=1.0, q3=1.0, c=1.0, start=1,
     tri : Triangular apodization.
 
     """
-    if hdr:
-        fn = "FDF" + str(int(dic["FDDIMORDER"][0]))  # F1, F2, etc
-        qnum = dic[fn + "APODCODE"]
-        qName = ["", "SP", "EM", "GM", "TM", "", "TRI", "GMB", "JMOD"][qnum]
-
-    # Set apod codes here so that all three parameter are set
     fn = "FDF" + str(int(dic["FDDIMORDER"][0]))  # F1, F2, etc
-    dic[fn + "APODQ1"] = q1
-    dic[fn + "APODQ2"] = q2
-    dic[fn + "APODQ3"] = q3
+    if hdr:
+        qnum = dic[fn + "APODCODE"]
+        qName = {1: "SP", 2: "EM", 3: "GM", 4: "TM", 6: "TRI",
+                 7: "GMB", 8: "JMOD"}.get(qnum)
+    else:
+        dic[fn + "APODQ1"] = q1
+        dic[fn + "APODQ2"] = q2
+        dic[fn + "APODQ3"] = q3
 
     if qName == "EM":
         return em(dic, data, q1, c, start, size, inv, one, hdr)

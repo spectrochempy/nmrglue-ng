@@ -61,6 +61,10 @@ Consult the release notes for availability in your installed version.
   ``append="after"`` for every filter mode. Specify ``pred=1`` to retain the
   earlier one-point extension. ``append="before"`` still replaces one point
   by default without extending the array.
+* Generic ``pipe_proc.apod(..., hdr=True)`` now selects the stored window code
+  and preserves its saved parameters before dispatch. Retry calls that failed
+  on floating header codes, and recompute results from integer-coded headers
+  whose saved parameters were replaced by defaults.
 * The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
   previously failed before calculation with ``method="cholesky"``.
 * The mean-image callback and real-channel filters now complete instead of
@@ -333,8 +337,7 @@ exact current NMRPipe counterpart.
 
 Known defects still affect RNMRTK complex big-endian data and one-dimensional
 low-memory reads; the corrected native-endian layout tests do not resolve
-those paths. Generic header-driven APOD dispatch still requires further
-correction. Use the explicitly
+those paths. Use the explicitly
 validated parameter paths and independently check results for other cases.
 Automatic quadrature estimation remains unsuitable at extreme channel
 imbalance and for some symmetric signals. These are limitations of the
