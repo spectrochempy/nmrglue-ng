@@ -382,7 +382,7 @@ def write_lowmem(filename, dic, data, par_file=None, overwrite=False):
         trace = data[tup]
         if np.iscomplexobj(trace):
             trace = interleave_data(trace)
-        f.write(trace.astype(dic['format']).tobytes())
+        f.write(np.asarray(trace, dtype=dic['format']).tobytes())
     f.close()
 
 #######################
