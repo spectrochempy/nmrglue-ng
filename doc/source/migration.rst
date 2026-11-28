@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Reload tables with one Unicode column from their original files. NumPy's
+  single-field structured conversion could replace non-ASCII tokens with
+  ``None`` text truncated to the field width. The reader now uses scalar
+  Unicode conversion before restoring the named record dtype.
+
 * Byte-string table fields now write their ASCII content, without Python's
   ``b'...'`` representation. Regenerate affected exports from original arrays;
   values truncated during an earlier read cannot be recovered automatically.

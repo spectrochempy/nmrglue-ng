@@ -145,6 +145,11 @@ def read(filename):
         raise OSError("%s does not have a # FORMATS line" % (filename))
     dtd['formats'] = comments.pop(dl[0])[9:].split()
 
+    dtype = np.dtype(dtd)
+    if len(dtype.names) == 1 and dtype[dtype.names[0]].kind == 'U':
+        values = np.genfromtxt(filename, dtype=dtype[dtype.names[0]], encoding='utf-8')
+        return comments, np.atleast_1d(values).view(dtype)
+
     # return the data as a records array
     return comments, np.atleast_1d(np.genfromtxt(filename, dtype=dtd, encoding='utf-8'))
 
