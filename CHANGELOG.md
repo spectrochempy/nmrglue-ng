@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Read non-ASCII values in tables with a single Unicode field, retaining their
+  named dtype instead of converting failed structured tokens to ``None`` text. (#334)
 - Write byte-string table tokens as their ASCII content, preserving labels;
   reject unrepresentable tokens before creating or overwriting a file. (#333)
 - Preserve Unicode table field widths in characters and use UTF-8 explicitly
