@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Normalize image-filter window sizes to integers so `pipe_proc.img` works
+  with its default and floating widths, consistently with its min/max filters.
+
 - Accept real arrays in channelwise filters, convolution, correlation and
   real/imaginary sign utilities without attempting to write an absent
   imaginary channel; preserve the array dtype and complex-channel results. (#315)
