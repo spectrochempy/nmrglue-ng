@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Add 154 autonomous segmentation cases using independent graph oracles for
+  1D–4D connectivity, monotone paths, extrema and segment bounds. (#341)
 - Respect NumPy seed masks in segmentation marking helpers: preserve already
   masked labels and accept the scalar ``nomask`` representation. (#340)
 - Apply strict segmentation thresholds to seeds as well as neighbors, excluding
