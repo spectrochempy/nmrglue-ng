@@ -81,6 +81,13 @@ Consult the release notes for availability in your installed version.
   integer, preserving the existing min/max truncation convention. Retry
   affected pipelines; do not reuse an input array partly modified by an
   earlier failed in-place filter.
+* Thresholded ``pipe_proc.img`` now returns an ordinary array and selects
+  contributors strictly above the threshold in each channel. Retry workflows
+  that failed on ``MaskedArray.real``. Empty selections give zero; input arrays
+  are preserved on this thresholded path. Recompute any earlier results whose
+  neighborhoods included below-threshold samples. Wrapped edges, upper-middle medians
+  and population standard deviation retain the existing SciPy conventions,
+  which can differ from NMRPipe.
 
 * Real-input phase correction returns complex arrays
   from ``proc_base.ps``, ``ps_exp`` and ``pipe_proc.ps``. Real inputs start

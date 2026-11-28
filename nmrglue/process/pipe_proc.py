@@ -2699,9 +2699,9 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
     conv : bool
         True to apply convolution filter with kernel of kern.
     thres : float or None or True
-        Threshold value.  Only points above this value will have the filter
-        applied. None turns thresholding off and the filter will be applied
-        to all points. True will set a threshold value of 0.
+        Only values strictly above this threshold contribute to each filter
+        neighborhood, independently in each real/imaginary channel. Empty
+        neighborhoods produce zero. None uses all points; True selects 0.
 
     Returns
     -------
@@ -2714,6 +2714,10 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
     -----
     This function wraps when regions extend past the edges (NMRPipe doesn't).
     The filter is applied to both the real and imaginary channels
+
+    Statistics retain the SciPy conventions: median uses the upper middle
+    value for an even sample count, and deviation uses the population standard
+    deviation. These conventions can differ from NMRPipe.
 
     Supported filters are:
 
@@ -2731,11 +2735,34 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
     ======  ==================
 
     """
-    # deal with thres by making a masked array
     if thres is not None:
-        if thres is True:
-            thres = 0.0  # default value of 0.0
-        data = p.thres(data, thres)
+        cutoff = 0.0 if thres is True else thres
+        if conv:
+            if np.iscomplexobj(data):
+                selected = np.empty_like(data)
+                selected.real = np.where(data.real > cutoff, data.real, 0)
+                selected.imag = np.where(data.imag > cutoff, data.imag, 0)
+            else:
+                selected = np.where(data.real > cutoff, data.real, 0)
+            data = p.conv(selected.astype(data.dtype, copy=False), kern, m="wrap")
+        else:
+            statistics = {
+                "median": lambda values: np.partition(values, values.size // 2)[values.size // 2],
+                "min": np.min, "max": np.max,
+                "amin": p.amin_flt, "amax": p.amax_flt, "range": p.range_flt,
+                "avg": p.avg_flt, "dev": p.std_flt,
+            }
+            if filter not in statistics:
+                raise ValueError("Invalid filter")
+            statistic = statistics[filter]
+
+            def selected_statistic(values):
+                values = values[values > cutoff]
+                return statistic(values) if values.size else 0.0
+
+            s = (int(2 * dy + 1), int(2 * dx + 1))
+            data = p.filter_generic(data.copy(), selected_statistic, s=s, m="wrap")
+        return update_minmax(dic, data), data
 
     if conv:    # convolution with kernel
         data = p.conv(data, kern, m="wrap")
