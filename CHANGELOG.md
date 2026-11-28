@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve explicit nonnative byte order in text-table field schemas during
+  writer round trips, including Unicode fields. (#335)
 - Read non-ASCII values in tables with a single Unicode field, retaining their
   named dtype instead of converting failed structured tokens to ``None`` text. (#334)
 - Write byte-string table tokens as their ASCII content, preserving labels;

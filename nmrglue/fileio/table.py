@@ -197,7 +197,10 @@ def write(filename, comments, rec, overwrite=False):
         for n in names
     ]
     kinds = [rec.dtype[n].kind for n in names]
-    formats = [k + str(s) for s, k in zip(sizes, kinds)]
+    formats = [
+        (rec.dtype[n].byteorder if rec.dtype[n].byteorder in ('<', '>') else '') + k + str(s)
+        for n, s, k in zip(names, sizes, kinds)
+    ]
 
     # maximum string length for each column
     col_len = [max((len(as_text(i)) for i in rec[n]), default=0) for n in names]
