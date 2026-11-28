@@ -4,6 +4,7 @@ from itertools import permutations
 
 import nmrglue as ng
 import numpy as np
+import pytest
 from numpy.testing import assert_array_equal
 
 
@@ -24,7 +25,7 @@ def _write_independent_fixture(
         * (2 if nptype[int(domain[1]) - 1] == "C" else 1)
         for domain in domains
     )
-    complex_data = nptype[-1] == "C"
+    complex_data = nptype[int(domains[-1][1]) - 1] == "C"
     shape = raw_shape[:-1] + (
         (raw_shape[-1] // 2) if complex_data else raw_shape[-1],)
     expected = _values(shape, complex_data)
@@ -223,3 +224,28 @@ def test_3d_transpose_lowmem(tmp_path):
         assert data[index] == expected[index]
         assert dic["layout"][1] == list(domains)
         assert dic["npts"] == list(npts)
+
+
+_MIXED_ORDERS = [order for ndim in (2, 3, 4)
+                 for order in permutations(range(ndim))]
+
+
+@pytest.mark.parametrize("order", _MIXED_ORDERS)
+@pytest.mark.parametrize("offset", [0, 1])
+@pytest.mark.parametrize("lowmem", [False, True])
+def test_mixed_complexity_follows_fast_layout_dimension(tmp_path, order, offset, lowmem):
+    ndim = len(order)
+    npts = tuple(2 + axis for axis in range(ndim))
+    nptype = tuple("C" if (axis + offset) % 2 else "R" for axis in range(ndim))
+    domains = tuple(("T" if axis % 2 else "F") + str(axis + 1) for axis in order)
+    check = _check_lowmem if lowmem else _check_regular
+    dic, data, *extra = check(tmp_path, "mixed", domains, npts, nptype)
+    fast_complex = nptype[order[-1]] == "C"
+    expected_shape = tuple(npts[axis] * (2 if nptype[axis] == "C" else 1)
+                           for axis in order[:-1]) + (npts[order[-1]],)
+    assert data.shape == expected_shape
+    assert np.issubdtype(data.dtype, np.complexfloating) == fast_complex
+    udic = ng.rnmrtk.guess_udic(dic, data)
+    for axis, parameter in enumerate(order):
+        assert udic[axis]["complex"] == (nptype[parameter] == "C")
+        assert udic[axis]["size"] == expected_shape[axis]

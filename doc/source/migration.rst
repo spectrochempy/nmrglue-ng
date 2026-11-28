@@ -37,6 +37,12 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
+* Development builds with the RNMRTK sample-packing fix use the real/complex
+  type of the fastest storage dimension in both ``read`` and ``read_lowmem``.
+  Reload files with permuted layouts and mixed real/complex dimensions;
+  earlier readers could expose interleaved components as separate real
+  points or combine real samples into incorrect complex values.
+
 * Development builds with the frequency-shift direction fix make
   ``pipe_proc.fsh(dir='rs')`` shift right and ``dir='ls'`` shift left.
   Reprocess earlier wrapper shifts, especially when ``sw=True``: the old
