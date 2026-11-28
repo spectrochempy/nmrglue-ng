@@ -223,6 +223,7 @@ def calc_tshape(shape, kbyte_max=128):
         Shape of NMR data (data.shape).
     kbyte_max : float or int
         Maximum tile size in Kilobytes.
+        Must allow at least one four-byte float32 value.
 
     Returns
     -------
@@ -231,10 +232,12 @@ def calc_tshape(shape, kbyte_max=128):
 
     """
     # Algorithm divides each dimension by 2 until under kbyte_max tile size.
+    if kbyte_max < 4 / 1024:
+        raise ValueError("tile budget must hold at least one float32")
     s = np.array(shape, dtype="int")
     i = 0
     while (s.prod() * 4. / 1024. > kbyte_max):
-        s[i] = np.floor(s[i] / 2.)
+        s[i] = max(1, np.floor(s[i] / 2.))
         i = i + 1
         if i == len(s):
             i = 0
