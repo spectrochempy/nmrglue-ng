@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Read one-dimensional RNMRTK low-memory traces by assigning ordinal zero
+  to an empty set of indirect coordinates. (#336)
 - Preserve explicit nonnative byte order in text-table field schemas during
   writer round trips, including Unicode fields. (#335)
 - Read non-ASCII values in tables with a single Unicode field, retaining their

@@ -44,6 +44,10 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Retry one-dimensional RNMRTK ``read_lowmem`` indexing and exports from
+  those lazy arrays. An empty indirect-coordinate tuple now selects trace zero
+  instead of raising ``IndexError``; existing axis order and squeezing remain.
+
 * Text-table exports retain the byte order of nonnative field dtypes. Rewrite
   earlier exports from their original arrays if downstream code needs the
   exact dtype schema; text values and native dtype formatting are unchanged.

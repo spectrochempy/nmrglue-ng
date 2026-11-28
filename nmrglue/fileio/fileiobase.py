@@ -525,7 +525,7 @@ def index2trace_flat(shape, index):
     # + index[-1]*shape[-1] + index[-1]
     # To do this we calculate the product of shape[X] elements and multiple
     # by the corresponding index element, index[-1] as added at the beginning
-    a = index[-1]
+    a = index[-1] if len(index) else 0
     for i, v in enumerate(index[:-1]):
         mult = reduce(operator.mul, shape[i + 1:])
         a = a + mult * v
