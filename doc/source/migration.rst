@@ -44,6 +44,10 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Text-table exports retain the byte order of nonnative field dtypes. Rewrite
+  earlier exports from their original arrays if downstream code needs the
+  exact dtype schema; text values and native dtype formatting are unchanged.
+
 * Reload tables with one Unicode column from their original files. NumPy's
   single-field structured conversion could replace non-ASCII tokens with
   ``None`` text truncated to the field width. The reader now uses scalar
