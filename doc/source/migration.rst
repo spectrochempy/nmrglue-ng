@@ -51,6 +51,9 @@ Consult the release notes for availability in your installed version.
 * Order-one linear prediction now keeps a one-element filter when roots are
   stabilized or the filter direction is reversed. Retry predictions that
   previously failed with ``TypeError: len() of unsized object``.
+* Forward/backward averaged linear prediction now uses one coefficient per
+  pole even with ``bad_roots=None``. Retry ``mode="fb"`` or ``mode="bf"``
+  predictions that previously failed because of coefficient broadcasting.
 * The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
   previously failed before calculation with ``method="cholesky"``.
 * The mean-image callback and real-channel filters now complete instead of
@@ -323,8 +326,7 @@ exact current NMRPipe counterpart.
 
 Known defects still affect RNMRTK complex big-endian data and one-dimensional
 low-memory reads; the corrected native-endian layout tests do not resolve
-those paths. Generic header-driven APOD dispatch,
-forward/backward averaging without root stabilization, and the wrapper's
+those paths. Generic header-driven APOD dispatch and the wrapper's
 default LP point count also require further correction. Use the explicitly
 validated parameter paths and independently check results for other cases.
 Automatic quadrature estimation remains unsuitable at extreme channel

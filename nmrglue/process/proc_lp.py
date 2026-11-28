@@ -896,7 +896,7 @@ def find_lpc_fb(x, order, bad_roots, fix_mode, method):
         poles = fix_roots(poles, bad_roots, fix_mode)
         a = find_coeff(poles, 'f')
     # store the forward coefficients
-    forward_a = a.copy()
+    forward_a = np.asarray(a).reshape(-1).copy()
 
     # find the backwards LP coefficients
     D, d = make_Dd(x, order, 'b')
@@ -937,7 +937,7 @@ def find_lpc_bf(x, order, bad_roots, fix_mode, method):
         poles = fix_roots(poles, bad_roots, fix_mode)
         a = find_coeff(poles, 'b')
     # store the forward coefficients
-    backward_a = a.copy()
+    backward_a = np.asarray(a).reshape(-1).copy()
 
     # find the forward LP coefficients
     D, d = make_Dd(x, order, 'f')
