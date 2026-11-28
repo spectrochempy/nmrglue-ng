@@ -605,6 +605,24 @@ html[data-theme="dark"] .ng-path b {
 
 html[data-theme="dark"] .ng-project .ng-eyebrow { color: #d3f7f2; }
 
+.ng-status-badges {
+  padding: 1.5rem 1.25rem 2.5rem;
+  background: var(--ng-paper);
+}
+
+.ng-status-badges p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.ng-status-badges img {
+  height: 20px;
+}
+
 @media (max-width: 900px) {
   .ng-hero {
     grid-template-columns: 1fr;

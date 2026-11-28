@@ -222,10 +222,10 @@ fixtures, and no longer exposes `nmrglue.fileio.tests` or
 packaging into a fresh virtual environment. Extract that exact sdist outside
 the checkout, then use the environment's Python with `-I` to run its
 `.github/scripts/check_installed_wheel.py`, passing the extracted sdist root
-and an absolute JUnit output path. The harness stages the 45 NMRPipe and 20
-Bruker functional tests from the sdist, requires all 65 cases to execute, and
+and an absolute JUnit output path. The harness stages the 45 NMRPipe and 28
+Bruker functional tests from the sdist, requires all 73 cases to execute, and
 verifies `nmrglue` imports from site-packages inside pytest. Run
-`check_test_report.py wheel.xml 65` as well.
+`check_test_report.py wheel.xml 73` as well.
 
 The sdist contains all `tests/`, fixtures, `pytest.ini`, the manifest and their
 infrastructure dependencies. The packaging job separately extracts it outside

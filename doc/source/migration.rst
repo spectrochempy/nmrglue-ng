@@ -9,18 +9,22 @@ attribution. Alongside maintenance and additional readers, it corrects
 defects in the original I/O, processing and analysis code. Keeping the same
 ``import nmrglue`` does not mean every numerical result stays unchanged.
 
-For example, fixes address JCAMP endpoint coordinates and nD FID detection,
-JEOL dimension order, Bruker low-memory trace addressing and float64 values,
-integration uncertainty scaling, and several NMRPipe transform conventions.
-Structured interop results additionally expose axes, components, acquisition
-domains and applied normalization explicitly. These profiles have bounded
-coverage; decoding a format does not automatically qualify its complete
-processing workflow.
+The changes include corrected spectral axes and dimension order, complete
+complex transforms for real inputs, quadrature balancing, bounded fitting and
+uncertainties, and working filters. RNMRTK corrections also cover carrier units,
+permuted layouts, real/complex packing and export order. Earlier integration,
+baseline and peak-picking corrections remain relevant when moving from the
+historical package.
+
+Structured interop results additionally expose samples, physical axes,
+components, acquisition domains and applied normalization explicitly. These
+profiles have bounded coverage; decoding a format does not automatically
+qualify its complete processing workflow.
 
 Use the :doc:`release notes <whats-new>` to check availability in your installed
-version. Items below marked as development changes are not claims about an
-earlier release. Record your previous environment and compare the workflows
-that matter to you against known data before replacing it.
+version. Changes not yet listed in a published release remain development
+changes. Record your previous environment and compare the workflows that
+matter to you against known data before replacing it.
 
 Install in a separate environment
 ---------------------------------
@@ -37,7 +41,22 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
-* Development builds with the real-input phasing fix return complex arrays
+The current correction campaign particularly affects the following workflows.
+Consult the release notes for availability in your installed version.
+
+* RNMRTK unit conversion now interprets the carrier in ppm and multiplies it
+  by the observation frequency in MHz to obtain Hz. Rebuild axes created with
+  ``make_uc`` and compare peak positions with an independently referenced
+  spectrum, including when the layout permutes dimensions.
+* The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
+  previously failed before calculation with ``method="cholesky"``.
+* The mean-image callback and real-channel filters now complete instead of
+  failing. ``pipe_proc.img`` converts each full size ``2 * width + 1`` to an
+  integer, preserving the existing min/max truncation convention. Retry
+  affected pipelines; do not reuse an input array partly modified by an
+  earlier failed in-place filter.
+
+* Real-input phase correction returns complex arrays
   from ``proc_base.ps``, ``ps_exp`` and ``pipe_proc.ps``. Real inputs start
   with a zero imaginary component unless the wrapper's ``ht=True`` option
   reconstructs it first. Recompute earlier real-input phase corrections:
@@ -46,7 +65,7 @@ Check results affected by fixes
   needed after phasing. The wrapper updates complex-packing header flags,
   including for transposed 2D data, so the full result survives writing.
 
-* Development builds with the RNMRTK export-order fix honor ``dim_order`` in
+* RNMRTK exports honor ``dim_order`` in
   both ``create_dic`` and ``converter.to_rnmrtk``. Regenerate exports that used
   this option: numbered metadata and storage-layout labels could disagree,
   and the converter previously ignored the option. Array storage order is
@@ -54,26 +73,26 @@ Check results affected by fixes
   direct-axis point counts are also preserved when odd. Invalid permutations
   raise ``ValueError``.
 
-* Development builds with the RNMRTK sample-packing fix use the real/complex
+* RNMRTK reads use the real/complex
   type of the fastest storage dimension in both ``read`` and ``read_lowmem``.
   Reload files with permuted layouts and mixed real/complex dimensions;
   earlier readers could expose interleaved components as separate real
   points or combine real samples into incorrect complex values.
 
-* Development builds with the frequency-shift direction fix make
+* Corrected frequency-shift directions make
   ``pipe_proc.fsh(dir='rs')`` shift right and ``dir='ls'`` shift left.
   Reprocess earlier wrapper shifts, especially when ``sw=True``: the old
   samples moved opposite to the header calibration. Remove any manual sign
   compensation. The existing positive-to-left convention of the lower-level
   ``proc_base.fsh`` and ``fsh2`` functions is retained and now documented.
 
-* Development builds with the real-input frequency-shift fix return complex
+* Real-input low-level frequency shifts return complex
   output from ``proc_base.fsh`` and ``fsh2`` for real arrays. Recompute earlier
   shifts of real data: the discarded phase could split peaks and change
   signal power. Inspect the complex result before selecting its real channel.
   Existing complex-input transforms retain their convention.
 
-* Development builds with the endpoint-covariance fix return ``None`` for
+* Bounded fits return ``None`` for
   covariance when a fitted parameter reaches a bound. The transformation
   is singular at an endpoint even if its floating-point derivative is
   nonzero. Endpoint detection also covers inward rounding during parameter
@@ -83,15 +102,15 @@ Check results affected by fixes
   interior covariance calculations retain their behavior. This does not
   qualify uncertainty estimates arbitrarily close to a bound.
 
-* Development builds with the RNMRTK dimension-mapping fix associate each
+* RNMRTK dimension mapping associates each
   array axis with the numbered dimension in its storage layout. Recompute
   ``make_uc`` axes and ``guess_udic`` metadata for cyclic 3D/4D permutations;
   earlier mappings could select another dimension's frequency, carrier,
   width, domain or size. ``find_array_dim`` now returns the zero-based
   inverse of ``find_dic_dim``. Stored samples and file layout are unchanged.
 
-* Development builds with the automatic-quadrature fix preserve the real
-  channel and orthogonalize and balance the imaginary channel using an
+* Automatic quadrature correction preserves the real
+  channel and orthogonalizes and balances the imaginary channel using an
   amplitude gain. Reprocess spectra corrected with ``qart_auto`` or
   ``pipe_proc.qart(auto=True)``; earlier output could introduce imbalance
   even for ideal data. Recompute stored ``gram_schmidt`` coefficients, which
@@ -100,7 +119,7 @@ Check results affected by fixes
   coefficients retain their meaning. Automatic estimation can still be
   unsuitable for signals symmetric about the spectral center.
 
-* Development builds with the bounded analytic-Jacobian fix evaluate the
+* Bounded analytic-Jacobian fits evaluate the
   residual and its derivatives in consistent transformed coordinates.
   Refit models that used ``leastsqbound`` with both ``bounds`` and ``Dfun``;
   earlier successful convergence codes could accompany incorrect parameters.
@@ -110,7 +129,7 @@ When comparing results with an older environment, record both package
 versions. Use the checks below for workflows you rely on, and consult the
 :doc:`release notes <whats-new>` for all changes between those versions.
 
-* Development builds with the distribution-baseline pipeline fix interpret
+* Since nmrglue-ng 1.4.0, distribution-baseline correction interprets
   ``wd`` as a positive integer half-width: up to ``2*wd+1`` centered samples.
   Signal segments use both locally averaged boundaries and the final smoother
   is a clipped mean, following the non-diffusion-edited published routine.
@@ -120,7 +139,7 @@ versions. Use the checks below for workflows you rely on, and consult the
   raise ``ValueError``. Broad weak peaks can still be removed as background;
   inspect the estimated baseline before quantitative use.
 
-* Development builds with the real-input complex-FFT fix promote real
+* Complex FFTs promote real
   arrays to a complex result in ``fft``, ``ifft`` and their positive-exponent
   and normalized variants. Earlier calls discarded the imaginary component
   with a warning, so transform/inverse round trips could lose information.
@@ -128,12 +147,12 @@ versions. Use the checks below for workflows you rely on, and consult the
   real component, use ``.real`` explicitly after the transform. Complex-input
   behavior and the separately packed real transform ``rft`` are unchanged.
 
-* Development builds with the JMOD sine-phase fix rotate complex data by
+* Since nmrglue-ng 1.4.0, zero-offset JMOD rotates complex data by
   -90 degrees when the effective modulation offset is zero, matching NMRPipe.
   Re-run affected JMOD processing and downstream spectra; nonzero offsets
   and the lower-level ``proc_base.jmod`` window retain their behavior.
 
-* Development builds with the fitting-covariance fix restore
+* Fitting corrections restore
   ``leastsqbound(full_output=True)`` and lineshape ``error_flag=True`` with
   current NumPy. Covariance accounts for MINPACK pivot indexing and the bound
   transformation in external parameter units. Recompute earlier reported
@@ -141,79 +160,79 @@ versions. Use the checks below for workflows you rely on, and consult the
   at a bound leaves covariance unavailable; the fit parameters remain usable
   subject to the solver's convergence status.
 
-* Development builds with the HT automatic-mode fix preserve the requested
+* Since nmrglue-ng 1.4.0, automatic HT preserves the requested
   ``zf`` value outside mirror mode. ``auto=True`` no longer adds padding
   implicitly, matching NMRPipe 13. Recompute affected Hilbert transforms of
   non-power-of-two arrays; pass ``zf=True`` to request the former padding.
 
-* Development builds with the real-input TP nohyper fix represent the new
-  complex last axis as adjacent real/imaginary pairs and record its true size.
+* Since nmrglue-ng 1.4.0, real-input TP nohyper represents the new
+  complex last axis as adjacent real/imaginary pairs and records its true size.
   The returned array can therefore become complex and have half as many last
   axis elements. Re-run affected transposes and exports; earlier files could
   mix quadrature components or carry an incorrect real-axis size.
 
-* Development builds with the slow positive-threshold segment fix return one
+* Since nmrglue-ng 1.4.0, slow positive-threshold detection returns one
   segment per detected peak, including an empty list when no peak is present.
   Calls with ``find_segs=True`` previously failed or returned an empty tuple;
   re-run workflows that could not complete this segmentation.
 
-* Development builds with the integration-window fix clip converted bounds
+* Since nmrglue-ng 1.4.0, integration clips converted bounds
   to the available data instead of interpreting negative indices from the
   end of the spectrum. Uncertainty counts the actual selected bins. Recompute
   integrals and uncertainties whose limits exceeded the data domain; empty
   noise windows now raise an error rather than returning NaN estimates.
 
-* Development builds with the metadata-comparison fix reject missing keys
+* Since nmrglue-ng 1.4.0, metadata comparison rejects missing keys
   regardless of dictionary argument order. Review earlier validation results
   that used ``misc.isdicsimilar`` or ``pair_similar``: metadata present only in
   the second dictionary could previously pass unnoticed. Explicitly ignored
   NMRPipe display fields remain excluded when requested.
 
-* Development builds with the linear-baseline edge fix use the available
+* Since nmrglue-ng 1.4.0, linear-baseline node windows use the available
   samples when a node's averaging window reaches a trace boundary. Re-run
   baselines and derived integrals if earlier edge windows produced NaN values.
 
-* Development builds with the ACME input-validation fix reject constant,
+* Since nmrglue-ng 1.4.0, ACME input validation rejects constant,
   nonfinite or insufficient spectra before optimization. Earlier calls could
   return initial phases after invalid score divisions; treat those outputs
   as unvalidated. Custom scoring functions retain their own input contract.
 
-* Development builds with the iterative-noise fix update the median after
+* Since nmrglue-ng 1.4.0, iterative noise estimation updates the median after
   every rejection step in distribution-based baseline correction. Recompute
   affected noise thresholds and downstream baselines when comparing results.
   This fix does not qualify the complete baseline interpolation algorithm.
 
-* Development builds with the negative-threshold segmentation fix estimate
+* Since nmrglue-ng 1.4.0, negative-threshold segmentation estimates
   negative peak widths and signed volumes from samples below the threshold.
   Re-run affected threshold peak picking; these paths previously selected
   empty or incorrect segments. This does not qualify the separate legacy
   slow-window iterator implementation.
 
-* Development builds with the constant-baseline fix use the actual selected
+* Since nmrglue-ng 1.4.0, constant-baseline correction uses the actual selected
   sample count at ``cbf(last=100)``. Recompute affected baselines and derived
   integrals if the previous residual offset mattered. Intermediate percentages
   retain their historical sample selection, including one trailing sample at
   zero percent. Empty traces and percentages outside 0--100 are rejected.
-* Development builds with the Spinsolve domain fix identify ``spectrum.1d``
+* Since nmrglue-ng 1.4.0, Spinsolve metadata identifies ``spectrum.1d``
   and ``spectrum_processed.1d`` as frequency-domain in ``guess_udic`` when the
   dictionary comes from ``read``. Avoid applying another FFT to those spectra.
   Legacy dictionaries without the selected filename keep their previous
   time-domain default. Calibration and the stored coordinate array are unchanged.
 
-* Development builds with the NUS validation fix reject repeated or out-of-grid
+* Since nmrglue-ng 1.4.0, NUS validation rejects repeated or out-of-grid
   increments, inconsistent trace counts and invalid acquisition or quadrature
   permutations. Check earlier expansions for overwritten or misplaced FIDs.
   Combine repeated acquisitions explicitly before calling ``expand_nus``.
   Narrow-integer NumPy coordinates are also expanded without scalar overflow;
   re-expand earlier grids if those coordinate dtypes were used.
-* Development builds with the Bruker integer-conversion fix scale very small
+* Since nmrglue-ng 1.4.0, Bruker integer conversion scales very small
   and large signals into the documented integer range instead of losing them
   to truncation or overflow. Nonfinite inputs are rejected and the conversion
   helper no longer modifies its input. Check earlier ``write_pdata`` exports
   made with automatic scaling. This normalization sets an arbitrary intensity
   scale; it does not infer or update ``NC_proc`` for absolute calibration.
 
-* Development builds with the nD JCAMP-DX FID recognition fix return pages
+* Since nmrglue-ng 1.4.0, nD JCAMP-DX FID recognition returns pages
   for ``DATA TYPE=nD NMR FID`` instead of reporting no data. For these FIDs,
   ``guess_udic()`` now identifies the direct dimension as time-domain and
   computes its spectral width as ``(size - 1) / (LAST - FIRST)`` in seconds.
@@ -255,34 +274,34 @@ versions. Use the checks below for workflows you rely on, and consult the
   the array order, with indirect F1 on rows and direct F2 on columns.
   Rebuild the axes and check any peak coordinates or exports based on the
   earlier metadata order.
-* In development builds with the Tecmag axis fix, unit conversion recovers
+* Since nmrglue-ng 1.3.1, Tecmag unit conversion recovers
   the referenced frequency axis for even-length processed 1D TNT
   spectra stored in descending TNMR order with valid reference metadata.
   Rebuild the axis and compare peak positions with the referenced TNMR
   spectrum. See :doc:`release notes <whats-new>` for release availability.
 
-* In development builds with the Bruker strip fix,
+* Since nmrglue-ng 1.3.1,
   ``bruker.guess_udic(..., strip_fake=True, pdata=True)`` retains the
   calibrated axis derived from processing parameters. Use ``pdata=True``
   to select those parameters when acquisition parameters are also present.
   Rebuild the axis and check previously reported peak positions and spectral
   widths.
-* Development builds with the compact JCAMP-DX fix can read 2D NTUPLES
+* Since nmrglue-ng 1.3.1, the JCAMP-DX reader accepts compact 2D NTUPLES
   with signed axis factors and truncated F2 line anchors. Re-import affected
   exports and check peak positions against the source. Re-read XYW and XYM
   tables if downstream results depend on peak widths or multiplicities.
-* Development builds with the interop mask fix reject arrays with active
+* Since nmrglue-ng 1.3.1, interop rejects arrays with active
   NumPy masks.
   Check earlier results if an input mask might have been discarded. Resolve
   the missing values explicitly before passing data to interop.
 
-* Development builds with the JEOL 2D fixes retain both ends of the valid
+* Since nmrglue-ng 1.3.2, JEOL 2D reads retain both ends of the valid
   acquisition window, preserve complete indirect quadrature pairs, and read
   regular float32 storage. Uniform complex/complex acquisitions can be
   normalized as two branches with calibrated time coordinates. Re-import
   affected JDF files and check array shapes, time axes and downstream
   transforms. The legacy presentation retains its historical signs.
-* Development builds with the JEOL parameter fix recover the final acquisition
+* Since nmrglue-ng 1.3.2, the JEOL reader recovers the final acquisition
   parameter when the declared block confirms an inclusive last index. Re-read
   affected JDF files before using previously missing acquisition metadata.
 
@@ -290,6 +309,24 @@ These versions describe when the fixes landed in nmrglue-ng. For a dated
 upstream reference, see the
 `nmrglue source at cd0c2c9 (8 October 2026)
 <https://github.com/jjhelmus/nmrglue/tree/cd0c2c9d1cac4f1125a89dbe6ecdcd8ca194b59d>`_.
+
+Limits still outside this correction campaign
+-----------------------------------------------
+
+The added regressions do not establish complete parity with every NMRPipe
+operation. In particular, fractional or complex-input FSH can differ from
+NMRPipe, and the historical GM coefficient remains ``0.6`` rather than its
+exact current NMRPipe counterpart.
+
+Known defects still affect RNMRTK complex big-endian data and one-dimensional
+low-memory reads; the corrected native-endian layout tests do not resolve
+those paths. Generic header-driven APOD dispatch, stabilized order-one LP,
+forward/backward averaging without root stabilization, and the wrapper's
+default LP point count also require further correction. Use the explicitly
+validated parameter paths and independently check results for other cases.
+Automatic quadrature estimation remains unsuitable at extreme channel
+imbalance and for some symmetric signals. These are limitations of the
+current campaign, not additional capabilities claimed by the release.
 
 Increasing JCAMP-DX frequency axes
 ----------------------------------
@@ -424,7 +461,7 @@ selected automatically. Adjacent-pair confirmation remains invalid for QF.
 Declared TPPI and QSEQ JCAMP FIDs
 ---------------------------------
 
-Development builds accept ``quadrature="tppi"`` or ``"qseq"`` for declared
+nmrglue-ng 1.6.0 accepts ``quadrature="tppi"`` or ``"qseq"`` for declared
 real-F1 JCAMP 2D FIDs with direct simultaneous QSIM or DQD acquisition. Supply
 ``indirect_dwell_s`` from independent acquisition provenance and choose
 ``conjugation`` explicitly. The exported T1 row interval does not establish
