@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Allow real-valued LP filters in root finding, restoring real-input prediction
+  with stabilization, direction reversal and forward/backward averaging. (#324)
 - Add 42 autonomous UCSF/Sparky cases built from the published format
   specification: tiled 2D–4D reads, 2D/3D low-memory access, byte-exact writer
   round trips and independently calibrated axes. (#323)

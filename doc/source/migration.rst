@@ -54,6 +54,9 @@ Consult the release notes for availability in your installed version.
 * Forward/backward averaged linear prediction now uses one coefficient per
   pole even with ``bad_roots=None``. Retry ``mode="fb"`` or ``mode="bf"``
   predictions that previously failed because of coefficient broadcasting.
+* Real-valued linear-prediction filters now retain a real leading polynomial
+  coefficient. Retry real-input predictions that previously failed in
+  ``find_roots`` when converting a complex scalar into a real array.
 * The Cholesky method is accepted by ``proc_lp.lp_model``. Re-run models that
   previously failed before calculation with ``method="cholesky"``.
 * The mean-image callback and real-channel filters now complete instead of
