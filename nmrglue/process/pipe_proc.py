@@ -1491,6 +1491,9 @@ def ps(dic, data, p0=0.0, p1=0.0, inv=False, hdr=False, noup=False, ht=False,
     else:
         data = p.ps(data, p0=p0, p1=p1, inv=inv)
 
+    dic[fn + "QUADFLAG"] = 0.0
+    dic["FDQUADFLAG"] = 0.0
+
     if noup is False:
         dic[fn + "P0"] = p0
         dic[fn + "P1"] = p1

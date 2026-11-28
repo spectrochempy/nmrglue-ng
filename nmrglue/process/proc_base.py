@@ -953,14 +953,15 @@ def ps(data, p0=0.0, p1=0.0, inv=False):
     Returns
     -------
     ndata : ndarray
-        Phased NMR data.
+        Phased NMR data. Real input is promoted to complex output, treating
+        its initial imaginary component as zero.
 
     """
     p0 = p0 * pi / 180.  # convert to radians
     p1 = p1 * pi / 180.
     size = data.shape[-1]
     apod = np.exp(1.0j * (p0 + (p1 * np.arange(size) / size))
-                  ).astype(data.dtype)
+                  ).astype(_fft_dtype(data))
     if inv:
         apod = 1 / apod
     return apod * data
@@ -984,13 +985,14 @@ def ps_exp(data, p0=0.0, tc=0.0, inv=False):
     Returns
     -------
     ndata : ndarray
-        Phased NMR data.
+        Phased NMR data. Real input is promoted to complex output, treating
+        its initial imaginary component as zero.
 
     """
     p0 = p0 * pi / 180.  # convert to radians
     size = data.shape[-1]
     apod = np.exp(1.0j * (p0 * np.exp(-tc * np.arange(size) / size))
-                  ).astype(data.dtype)
+                  ).astype(_fft_dtype(data))
     if inv:
         apod = 1 / apod
     return apod * data

@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve complex rotations and inverse phase correction for real inputs to
+  `ps` and `ps_exp`; `pipe_proc.ps` also marks its complex output in the header.
+
 - Respect `dim_order` in RNMRTK dictionary creation and converter export,
   keeping layout labels, metadata and complex point counts on the right axes. (#312)
 
