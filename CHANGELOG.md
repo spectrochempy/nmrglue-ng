@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Restore numeric peak-table text reading and writing under Python 3 by using
+  text streams for schema headers, comments and rows. (#322)
 - Normalize coefficient shapes before forward/backward LP averaging when root
   stabilization is disabled, preventing accidental matrix broadcasting. (#321)
 - Keep order-one linear-prediction coefficients as a vector so root stabilization

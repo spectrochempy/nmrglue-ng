@@ -127,7 +127,7 @@ def read(filename):
 
     """
     # pull out the comment lines from the file (start with #)
-    f = open(filename, 'rb')
+    f = open(filename, 'r')
     comments = [l for l in f if l[0] == '#']
     f.close()
 
@@ -165,7 +165,7 @@ def write(filename, comments, rec, overwrite=False):
 
     """
     # open the file for writing
-    f = fileiobase.open_towrite(filename, overwrite)
+    f = fileiobase.open_towrite(filename, overwrite, mode='w')
 
     # write out the comment lines at the top of the file
     for c in comments:
