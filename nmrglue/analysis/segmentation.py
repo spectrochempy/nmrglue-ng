@@ -141,7 +141,7 @@ def mark_dseg(mdata, map, pt, mark, structure):
     """
     Mark downward-connected region on segment map starting at node pt.
 
-    Modifies mdata mask and map.
+    Modifies mdata mask and map. An already masked starting point is unchanged.
 
     Parameters
     ----------
@@ -155,7 +155,7 @@ def mark_dseg(mdata, map, pt, mark, structure):
         Integer to mark map with.
 
     """
-    if mdata.mask[pt] is True:
+    if ma.is_masked(mdata[pt]):
         return
     else:
         map[pt] = mark
@@ -258,7 +258,7 @@ def mark_useg(mdata, map, pt, mark, structure):
     """
     Mark upward-connected region on segment map starting at node pt
 
-    Modifies mdata mask and map.
+    Modifies mdata mask and map. An already masked starting point is unchanged.
 
     Parameters
     ----------
@@ -272,7 +272,7 @@ def mark_useg(mdata, map, pt, mark, structure):
         Integer to mark map with.
 
     """
-    if mdata.mask[pt] is True:
+    if ma.is_masked(mdata[pt]):
         return
     else:
         map[pt] = mark
