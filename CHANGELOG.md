@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Respect the Sparky tile-size budget when an axis contains one point; reject
+  budgets too small for a single float32 value. (#325)
 - Allow real-valued LP filters in root finding, restoring real-input prediction
   with stabilization, direction reversal and forward/backward averaging. (#324)
 - Add 42 autonomous UCSF/Sparky cases built from the published format
