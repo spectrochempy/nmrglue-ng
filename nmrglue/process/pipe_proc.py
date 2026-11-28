@@ -2738,9 +2738,12 @@ def img(dic, data, filter, dx=1.0, dy=1.0, kern=[1], conv=False, thres=None):
     if thres is not None:
         cutoff = 0.0 if thres is True else thres
         if conv:
-            selected = np.where(data.real > cutoff, data.real, 0)
             if np.iscomplexobj(data):
-                selected = selected + 1j * np.where(data.imag > cutoff, data.imag, 0)
+                selected = np.empty_like(data)
+                selected.real = np.where(data.real > cutoff, data.real, 0)
+                selected.imag = np.where(data.imag > cutoff, data.imag, 0)
+            else:
+                selected = np.where(data.real > cutoff, data.real, 0)
             data = p.conv(selected.astype(data.dtype, copy=False), kern, m="wrap")
         else:
             statistics = {

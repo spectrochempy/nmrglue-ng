@@ -121,3 +121,26 @@ def test_thresholded_invalid_filter_preserves_input():
     with pytest.raises(ValueError, match="Invalid filter"):
         ng.pipe_proc.img(ng.pipe.create_empty_dic(), data, "unknown", thres=True)
     np.testing.assert_array_equal(data, original)
+
+
+@pytest.mark.parametrize("dtype", ["complex64", "complex128"])
+@pytest.mark.parametrize("real,imag", [(5., np.inf), (np.inf, 5.), (np.inf, np.inf),
+                                      (5., -np.inf), (-np.inf, 5.)])
+def test_thresholded_identity_convolution_keeps_nonfinite_channels_independent(dtype, real, imag):
+    data = np.empty((1, 1), dtype=dtype)
+    data.real = real
+    data.imag = imag
+    original = data.copy()
+    expected = np.empty_like(data)
+    expected.real = real if real > 0 else 0
+    expected.imag = imag if imag > 0 else 0
+
+    with np.errstate(invalid="raise"):
+        _, actual = ng.pipe_proc.img(
+            ng.pipe.create_empty_dic(), data, "unused", conv=True, kern=[[1]], thres=True
+        )
+
+    np.testing.assert_array_equal(actual.real, expected.real)
+    np.testing.assert_array_equal(actual.imag, expected.imag)
+    np.testing.assert_array_equal(data.real, original.real)
+    np.testing.assert_array_equal(data.imag, original.imag)
