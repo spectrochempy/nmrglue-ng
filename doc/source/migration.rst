@@ -44,6 +44,13 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Byte-string table fields now write their ASCII content, without Python's
+  ``b'...'`` representation. Regenerate affected exports from original arrays;
+  values truncated during an earlier read cannot be recovered automatically.
+  Empty tokens, whitespace, ``#``, control characters and non-ASCII bytes now
+  raise ``ValueError`` before opening the output. Use Unicode fields for
+  non-ASCII labels; the table format has no quoting for whitespace or ``#``.
+
 * Text tables use UTF-8 explicitly and retain Unicode field widths in
   characters (``U3`` stays ``U3``, rather than becoming ``U12``). Convert
   legacy tables saved in another locale encoding to UTF-8 before reading.
