@@ -243,6 +243,13 @@ def sp(data, off=0, end=1.0, pow=1.0, inv=False, rev=False):
 sine = sp
 
 
+def _point_count(value):
+    points = int(value)
+    if points != value:
+        raise ValueError("point count must be an integer")
+    return points
+
+
 def tm(data, t1=0.0, t2=0.0, inv=False, rev=False):
     """
     Trapezoid Apodization
@@ -261,9 +268,9 @@ def tm(data, t1=0.0, t2=0.0, inv=False, rev=False):
     ----------
     data : ndarray
         Array of NMR data.
-    t1 : int
+    t1 : int or integer-valued float
         Length of left ramp in points.
-    t2 : int
+    t2 : int or integer-valued float
         Length of right ramp in points.
     inv : bool, optional
         True for inverse apodization.  False (default) for standard.
@@ -277,6 +284,7 @@ def tm(data, t1=0.0, t2=0.0, inv=False, rev=False):
 
     """
     size = data.shape[-1]
+    t1, t2 = _point_count(t1), _point_count(t2)
     apod = np.concatenate((np.linspace(0, 1, t1), np.ones(size - t1 - t2),
                            np.linspace(1, 0, t2))).astype(data.dtype)
     if rev:
@@ -303,7 +311,7 @@ def tri(data, loc="auto", lHi=0.0, rHi=0.0, inv=False, rev=False):
     ----------
     data : ndarray
         Array of NMR data.
-    loc : int or "auto"
+    loc : int, integer-valued float or "auto"
         Location of triangle apex. 'auto' set the apex to the middle of the
         trace (default).
     lHi : float
@@ -324,6 +332,7 @@ def tri(data, loc="auto", lHi=0.0, rHi=0.0, inv=False, rev=False):
     size = data.shape[-1]
     if loc == "auto":
         loc = int(size / 2.)
+    loc = _point_count(loc)
     apod = np.concatenate((np.linspace(lHi, 1., loc), np.linspace(1., rHi,
                           size - loc + 1)[1:])).astype(data.dtype)
     if rev:

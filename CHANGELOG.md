@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Accept integer-valued floating point counts in TM/TRI windows, including
+  counts read from NMRPipe headers and the default trapezoid parameters. (#328)
 - Replay generic APOD windows from integer-valued floating header codes without
   overwriting the saved Q1/Q2/Q3 parameters. (#327)
 - Make the default LP prediction count follow the append location: double
