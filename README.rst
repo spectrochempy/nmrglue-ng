@@ -52,8 +52,8 @@ Regression tests cover these changes, with selected workflows additionally
 compared against external datasets and NMR software. Coverage varies by
 format and operation. The `migration guide
 <https://nmrglue-ng.readthedocs.io/latest/migration.html>`_ explains which
-results to recheck; the `release notes
-<https://nmrglue-ng.readthedocs.io/latest/whats-new.html>`_ distinguish released
+results to recheck; the `development changelog
+<https://nmrglue-ng.readthedocs.io/latest/whats-new.html>`_ distinguishes released
 fixes from development changes. Existing scripts may produce different,
 corrected values even when their calls stay the same.
 
