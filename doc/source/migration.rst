@@ -37,6 +37,14 @@ FID and notebook in :doc:`getting-started/index`.
 Check results affected by fixes
 -------------------------------
 
+* Development builds with the RNMRTK export-order fix honor ``dim_order`` in
+  both ``create_dic`` and ``converter.to_rnmrtk``. Regenerate exports that used
+  this option: numbered metadata and storage-layout labels could disagree,
+  and the converter previously ignored the option. Array storage order is
+  retained; metadata numbering follows the requested permutation. Complex
+  direct-axis point counts are also preserved when odd. Invalid permutations
+  raise ``ValueError``.
+
 * Development builds with the RNMRTK sample-packing fix use the real/complex
   type of the fastest storage dimension in both ``read`` and ``read_lowmem``.
   Reload files with permuted layouts and mixed real/complex dimensions;
