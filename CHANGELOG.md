@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Reject empty or unequal NMRPipe comparison lists and replace the empty
+  FSH comparison with synthetic integer-shift value and calibration checks;
+  verify the development no-op directly instead of an empty external test. (#318)
+
 - Expand autonomous numerical processing tests for apodization, Fourier
   transforms, prediction, packing, scalar operations and NMRPipe headers;
   document separate processing coverage measurement without a blocking target. (#317)

@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import nmrglue as ng
+import numpy as np
 import pytest
 
 
@@ -31,6 +32,9 @@ def _perform_test(glue_script, pipe_script, glue_files, pipe_files,
                   ignore_pipe_display=False):
     """
     """
+    if not glue_files or len(glue_files) != len(pipe_files):
+        raise ValueError("comparison lists must be nonempty and have the same length")
+
     # execute the scripts and compare the files
     with open(glue_script) as source:
         exec(compile(source.read(), glue_script, 'exec'))
@@ -54,6 +58,8 @@ def _perform_test(glue_script, pipe_script, glue_files, pipe_files,
 
 def _standard_args(func_name, num_files):
     """ Generate a set of standard  """
+    if num_files <= 0:
+        raise ValueError("number of comparison files must be positive")
     glue_files = [func_name+str(i + 1)+'.glue' for i in range(num_files)]
     pipe_files = [func_name+str(i + 1)+'.dat' for i in range(num_files)]
     pipe_script = './' + func_name + '.com'
@@ -135,10 +141,34 @@ def test_cs():
     return _standard_test('cs', 8)
 
 
-# XXX fsh test 1-4 fail
-def test_fsh():
-    """ FSH function """
-    return _standard_test('fsh', 0)
+@pytest.mark.parametrize("size", [16, 32])
+@pytest.mark.parametrize("direction", ["rs", "ls"])
+@pytest.mark.parametrize("points", [1., 3.])
+def test_fsh(size, direction, points, tmp_path):
+    """Qualify integer FSH values and calibration against NMRPipe."""
+    udic = ng.fileiobase.create_blank_udic(1)
+    udic[0].update(size=size, complex=False, sw=8000., obs=400., car=1880.,
+                   time=False, freq=True)
+    header = ng.pipe.create_dic(udic)
+    data = np.zeros(size, dtype="float32")
+    data[6] = 1.
+    source = str(tmp_path / "fsh-input.ft1")
+    target = str(tmp_path / "fsh-reference.ft1")
+    ng.pipe.write(source, header, data, overwrite=True)
+    subprocess.run(["nmrPipe", "-in", source, "-fn", "FSH", "-" + direction,
+                    str(points), "-sw", "-out", target, "-ov"], check=True)
+    reference, expected = ng.pipe.read(target)
+    result, actual = ng.pipe_proc.fsh(dict(header), data.copy(), dir=direction,
+                                     pts=points, sw=True)
+    np.testing.assert_allclose(actual, expected, rtol=2e-6, atol=2e-6)
+    assert actual.shape == expected.shape == (size,)
+    assert actual.dtype == expected.dtype == np.dtype("float32")
+    peak = 6 + int(points) if direction == "rs" else 6 - int(points)
+    assert np.argmax(actual) == peak
+    assert actual[peak] == pytest.approx(1., abs=2e-6)
+    for key in ["FDF2CENTER", "FDF2ORIG", "FDF2SW", "FDF2CAR",
+                "FDF2QUADFLAG", "FDQUADFLAG"]:
+        assert result[key] == pytest.approx(reference[key], rel=2e-6, abs=2e-6)
 
 
 ##############
@@ -289,11 +319,6 @@ def test_coadd():
 def test_coad():
     """ COAD function """
     return _standard_test('coad', 2)
-
-
-def test_dev():
-    """ DEV function """
-    return _standard_test('dev', 0)
 
 
 def test_null():
