@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Apply strict segmentation thresholds to seeds as well as neighbors, excluding
+  seeds equal to the threshold or with an unordered NaN comparison. (#339)
 - Convert each RNMRTK low-memory output trace to the declared byte order and
   float32 sample format, including wider real/complex inputs. (#338)
 - Decode RNMRTK complex data using numeric byte-order conversion and pack

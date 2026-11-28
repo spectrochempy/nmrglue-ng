@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Seeded segmentation now uses the same strict threshold as whole-array
+  searches: above for connected/downward, below for nconnected/upward.
+  Recompute segments started at a value equal to the threshold or involving
+  a NaN comparison; an ineligible seed now returns no nodes instead of a false
+  segment. Values just past the threshold retain their previous eligibility.
+
 * Regenerate affected RNMRTK low-memory exports from original arrays when
   their input bytes did not match the declared format, especially a different
   byte order or precision wider than float32/complex64. ``write_lowmem`` now
