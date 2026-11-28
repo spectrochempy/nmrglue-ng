@@ -48,7 +48,7 @@ original nmrglue project and are preserved for attribution and continuity.
 
 - Summarize the numerical corrections and remaining limits for users migrating
   from nmrglue, and show the existing project badges at the foot of the
-  documentation home page.
+  documentation home page. (#319)
 
 ### Validation and coverage
 
