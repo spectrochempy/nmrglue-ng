@@ -10,6 +10,14 @@ limited memory. Inspect shape warnings before processing indirect axes.
 Use ``remove_digital_filter()`` for an approximate correction of the
 direct dimension when the acquisition used a digital filter.
 
+In ``write()``, ``acqus_files`` and ``procs_files`` select the acquisition
+and processing status files to export. Each selected name must have a matching
+key in the header dictionary; its non-status companion (for example,
+``acqu`` for ``acqus``) is written with the same parameters. Pass an empty
+list to omit a family, or leave ``None`` to select the available standard
+files. Processing files also require ``write_procs=True``. These paired-file
+options describe ``write()``, whose behavior differs from ``write_lowmem()``.
+
 For processed spectra, point ``read_pdata()`` at the ``pdata/<n>``
 directory. It detects standard 1D, 2D, and 3D files and applies the stored
 intensity scaling by default. It returns the all-real component by

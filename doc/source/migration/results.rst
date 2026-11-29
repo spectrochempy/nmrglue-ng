@@ -96,6 +96,13 @@ Binary storage, conversion and metadata
   as extra physical headers or inflated the declared block size. The original
   encoded word remains available in the dictionary and file header.
 
+* Retry Bruker ``write`` calls using explicit ``acqus_files`` or
+  ``procs_files`` selections. Previously these could raise ``UnboundLocalError``
+  after writing some parameter files. The writer now exports each selected
+  status file and its non-status companion; an empty list suppresses that
+  family. Use a new output directory, or inspect and replace incomplete exports
+  with ``overwrite=True``. Processing exports require ``write_procs=True``.
+
 * Regenerate Varian exports whose automatically generated block headers
   declared real floating-point data despite integer, complex or spectrum
   file flags. Both writers now preserve the six supported common file flags

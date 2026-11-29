@@ -9,6 +9,12 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+### Bug fixes: file formats
+
+- Honor explicit acquisition and processing file lists in `bruker.write`,
+  including empty lists, and write each selected status file and its non-status
+  companion without raising `UnboundLocalError`. (#376)
+
 - Declare single-channel QF (`AQ_mod=0`) when creating Bruker acquisition
   metadata for real axes, preserving real sample counts on reread. Complex
   axes retain DQD (`AQ_mod=3`). Regenerate affected real exports from their
