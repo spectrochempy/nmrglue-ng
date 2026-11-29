@@ -30,6 +30,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise NMRPipe-style constant-baseline and low-pass solvent wrappers with
+  scalar mean/convolution oracles, selected traces, skipped leading points,
+  strided complex arrays and metadata preservation. (#380)
 - Exercise processed Bruker component selection, tiled 2D/3D storage, byte
   order, numeric types and intensity scaling with independent synthetic binary
   fixtures. Cover incomplete geometry and scaling metadata explicitly. (#377)

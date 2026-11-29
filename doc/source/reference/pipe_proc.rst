@@ -59,6 +59,18 @@ Standard NMR
 Baseline
 --------
 
+``cbf`` estimates one constant per trace from ``reg`` (a sample slice) or
+from the trailing ``last`` percentage. The percentage convention includes
+one additional trailing sample, capped at the trace length. For 2D arrays,
+``slice`` selects which traces receive the correction; 1D correction applies
+to the whole vector.
+
+``sol`` implements low-pass solvent subtraction with boxcar, sine or squared
+sine weights. ``head`` leading points remain unchanged; filtering starts on
+the remaining region and uses zero extension at its edges. It updates display
+extrema and modifies the supplied array. This covers the implemented low-pass
+operation, rather than the full set of NMRPipe SOL modes.
+
 .. autosummary::
     :toctree: generated/
 
