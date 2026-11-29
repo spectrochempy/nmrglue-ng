@@ -128,3 +128,24 @@ Not Implemented
     poly
     xyz2zyx
     ztp
+
+
+Smoothing radius domain
+-----------------------
+
+``smo`` accepts an integer radius from zero through the last-axis length,
+including the historical equal-length case. The interior window spans
+``2*n+1`` samples. Its special left-edge normalization is preserved, also
+when edge windows overlap; it is not an ordinary clipped moving average.
+
+A larger or negative radius raises ``ValueError`` before processing or
+header updates. A non-integer raises ``TypeError``; convert explicitly to
+an integer only when that is the intended radius. Oversized radii previously
+failed with ``IndexError``. If a clipped mean for an arbitrary non-negative
+integer radius is required, use :func:`nmrglue.process.proc_base.smo`, or
+:func:`nmrglue.process.proc_base.center` for centering.
+
+This validation defines the Python wrapper's supported domain. It does not
+claim that native NMRPipe supports every boundary case: oversized native SMO
+windows have been observed to abort. The historical left-edge convention is
+retained rather than extrapolating a new averaging rule beyond this domain.

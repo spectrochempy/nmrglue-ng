@@ -2978,7 +2978,9 @@ def smo(dic, data, n=1, center=False):
     data : ndarray
         Array of NMR data.
     n : int
-        Size of smoothing window in points.
+        Non-negative integer smoothing radius in points, no larger than the
+        length of the last axis. The interior window contains 2*n+1 points.
+        The historical NMRPipe-style left-edge formula is preserved.
     center : bool
         True will perform perform a centering on the data (subtract the
         smoothed data).  False returns the smoothed data.
@@ -2990,7 +2992,20 @@ def smo(dic, data, n=1, center=False):
     ndata : ndarray
         Array of NMR data which has been smoothed or centered.
 
+    Raises
+    ------
+    TypeError
+        If the smoothing radius is not an integer.
+    ValueError
+        If the radius is negative or exceeds the last-axis length. Rejection
+        precedes smoothing and header updates. For arbitrary non-negative
+        radii with ordinary clipped means, use proc_base.smo instead.
+
     """
+    if not isinstance(n, numbers.Integral):
+        raise TypeError("smoothing radius must be an integer")
+    if n < 0 or n > data.shape[-1]:
+        raise ValueError("smoothing radius must be between zero and the last-axis length")
     a = p.smo(data, n=n)
     # NMRPipe doesn't truly smooth the left edge of the vector
     for i in range(n):
