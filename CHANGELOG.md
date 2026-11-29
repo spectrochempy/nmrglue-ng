@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Support simulation and fitting of one-point `scale` regions with empty shape
+  parameters. Amplitude uncertainty remains unavailable without residual degrees
+  of freedom. (#365)
+
 - Rename the documentation Reference Guide to API reference for consistency
   with its module and function documentation. (#361)
 
