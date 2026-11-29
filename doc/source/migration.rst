@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Recompute spectra processed by ``proc_base.roll``, ``proc_base.cs`` or
+  ``pipe_proc.cs`` with zero points and ``neg=True``: these calls now leave
+  all samples intact instead of negating the complete spectrum. Nonzero
+  integer shifts retain their wrapped-sample sign convention.
+
 * Callers using ``voigt_sigmagamma.pnames`` should use ``sigma`` and ``gamma``
   instead of ``fwhm_gauss`` and ``fwhm_lorentz``. These labels now describe the
   existing Gaussian standard deviation and Lorentzian half-width parameters;
