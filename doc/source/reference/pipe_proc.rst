@@ -26,6 +26,13 @@ Apodization
 Shifts
 ------
 
+``rs``, ``ls`` and ``cs`` shift by an integer number of samples. Point
+counts are truncated toward zero, and ``sw=True`` calibrates the frequency
+axis by that same integer displacement. For example, ``2.7`` shifts by two
+points and ``0.9`` leaves the samples and calibration unchanged. This preserves
+the historical nmrglue sample convention; NMRPipe rounds fractional counts to
+the nearest integer. Use ``fsh`` for a fractional Fourier shift.
+
 .. autosummary::
     :toctree: generated/
 

@@ -917,7 +917,8 @@ def rs(dic, data, rs=0.0, sw=False):
     data : ndarray
         Array of NMR data.
     rs : float
-        Number of points to right shift. Negative values will left shift.
+        Number of points to right shift, truncated toward zero. Negative
+        values will left shift.
     sw : bool
         True to update chemical shift calibration parameters in the frequency
         domain or APOD/TDSIZE in the time domain. Time sizes follow APOD
@@ -942,7 +943,7 @@ def rs(dic, data, rs=0.0, sw=False):
     if sw:
         if dic[fn + "FTFLAG"] == 1:
             # we are in freq domain and must update NDORIG and NDCENTER
-            dic[fn + "CENTER"] = dic[fn + "CENTER"] + rs
+            dic[fn + "CENTER"] = dic[fn + "CENTER"] + int(rs)
             dic = recalc_orig(dic, data, fn)
         else:
             size = dic[fn + "APOD"] or data.shape[-1]
@@ -962,7 +963,8 @@ def ls(dic, data, ls=0.0, sw=False):
     data : ndarray
         Array of NMR data.
     ls : float
-        Number of points to left shift. Negative values will right shift.
+        Number of points to left shift, truncated toward zero. Negative
+        values will right shift.
     sw : bool
         True to update chemical shift calibration parameters in the frequency
         domain or APOD/TDSIZE in the time domain. Time sizes follow APOD
@@ -986,7 +988,7 @@ def ls(dic, data, ls=0.0, sw=False):
         fn = "FDF" + str(int(dic["FDDIMORDER"][0]))  # F1, F2, etc
         if dic[fn + "FTFLAG"] == 1:   # freq domain
             # update NDORIG and NDCENTER
-            dic[fn + "CENTER"] = dic[fn + "CENTER"] - ls
+            dic[fn + "CENTER"] = dic[fn + "CENTER"] - int(ls)
             dic = recalc_orig(dic, data, fn)
         else:   # time domain
             size = dic[fn + "APOD"] or data.shape[-1]
@@ -1012,7 +1014,7 @@ def cs(dic, data, dir, pts=0.0, neg=False, sw=False):
         Direction to shift spectra, 'rs' for right shifting, 'ls' for left
         shifting.
     pts : float
-        Number of points to shift.
+        Number of points to shift, truncated toward zero.
     neg : bool
         True to negative points which are shifted.
     sw : bool
@@ -1038,7 +1040,7 @@ def cs(dic, data, dir, pts=0.0, neg=False, sw=False):
 
     if sw and dic[fn + "FTFLAG"] == 1:
         # freq domain update NDORIG and NDCENTER
-        dic[fn + "CENTER"] = dic[fn + "CENTER"] + pts
+        dic[fn + "CENTER"] = dic[fn + "CENTER"] + int(pts)
         dic = recalc_orig(dic, data, fn)
     return dic, data
 
