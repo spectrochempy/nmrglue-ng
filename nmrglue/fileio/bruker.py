@@ -305,7 +305,7 @@ def create_acqus_dic(adic, direct=False):
         else:
             TD = adic["size"]
     else:
-        AQ_mod = 1
+        AQ_mod = 0
         if direct:
             TD = int(np.ceil(adic["size"] / 256.) * 256)
         else:

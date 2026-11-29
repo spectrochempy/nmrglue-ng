@@ -9,6 +9,11 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Declare single-channel QF (`AQ_mod=0`) when creating Bruker acquisition
+  metadata for real axes, preserving real sample counts on reread. Complex
+  axes retain DQD (`AQ_mod=3`). Regenerate affected real exports from their
+  original arrays. (#375)
+
 ## 1.6.2 - 2026-11-29
 
 ### Bug fixes: processing and prediction
