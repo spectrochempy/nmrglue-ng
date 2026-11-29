@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve samples for zero-point circular shifts with wrapped-sample negation,
+  including the NMRPipe processing wrapper. (#344)
 - Report sigma and gamma parameter names for the corresponding Voigt model,
   instead of misleading Gaussian and Lorentzian FWHM labels. (#343)
 - Normalize the second intensity moment when estimating lineshape widths,

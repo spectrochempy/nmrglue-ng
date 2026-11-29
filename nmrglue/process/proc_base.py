@@ -446,7 +446,7 @@ def roll(data, pts=0, neg=False):
 
     """
     data = np.roll(data, int(pts), axis=-1)
-    if neg:
+    if neg and int(pts) != 0:
         if pts > 0:
             data[..., :int(pts)] = -data[..., :int(pts)]
         else:
