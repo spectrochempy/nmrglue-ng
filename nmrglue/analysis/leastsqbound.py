@@ -3,7 +3,8 @@
 import warnings
 
 from numpy import array, asarray, take, eye, triu, transpose, dot
-from numpy import empty_like, sqrt, cos, sin, arcsin
+from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
+from numpy import abs as absolute, atleast_2d
 from numpy.linalg import inv, LinAlgError
 
 try:
@@ -12,6 +13,8 @@ except ImportError:
     from scipy.optimize._minpack_py import _check_func
 
 from scipy.optimize import _minpack, leastsq
+from scipy.optimize._numdiff import approx_derivative
+from scipy.linalg import qr
 
 
 def _internal2external_grad(xi, bounds):
@@ -152,7 +155,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         Orthogonality desired between the function vector and the columns of
         the Jacobian.
     maxfev : int
-        The maximum number of calls to the function. If zero, then 100*(N+1) is
+        The maximum number of solver calls to the function. If zero, then 100*(N+1) is
         the maximum where N is the number of elements in x0.
     epsfcn : float
         A suitable step length for the forward-difference approximation of the
@@ -175,7 +178,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         estimate of the jacobian around the solution.  ``None`` if a
         singular matrix encountered (indicates very flat curvature in
         some direction).  This matrix must be multiplied by the
-        residual standard deviation to get the covariance of the
+        residual variance to get the covariance of the
         parameter estimates -- see curve_fit.
     infodict : dict
         a dictionary of optional outputs with the key s::
@@ -248,13 +251,29 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     Endpoints are detected before rounding in external reconstruction.
     In this case cov_x is None and fjac remains in internal coordinates.
 
+    For successful interior fits without Dfun and with at least one bound,
+    covariance is recomputed from a three-point numerical Jacobian in external
+    coordinates. Steps respect the bounds and use epsfcn (at least machine
+    precision) to the power 1/3, scaled by the external parameter magnitude
+    and capped by the bound interval width. This avoids loss of precision
+    when internal parameters approach zero. It assumes a smooth residual
+    function accurate at that step scale; supply Dfun for a known Jacobian.
+    Numerically rank-deficient Jacobians yield cov_x=None.
+
+    This calculation leaves the fitted parameters and solver status unchanged.
+    It adds up to 2*N residual evaluations after the solver, included in nfev
+    but outside maxfev. The reported fjac triangular block, ipvt and qtf are
+    rebuilt from the external Jacobian. Unused fjac entries are zero; they
+    should not be interpreted as MINPACK Householder vectors. Analytic-Dfun
+    and unsuccessful fits retain the existing transformed solver outputs.
+
     To Do
     -----
     Currently the ``factor`` and ``diag`` parameters scale the
     internal parameter list, but should scale the external parameter list.
 
-    The `qtf` vector in the infodic dictionary reflects internal parameter
-    list, it should be correct to reflect the external parameter list.
+    Outside the numerical interior covariance calculation described above,
+    qtf still reflects the internal solver factorization.
 
     References
     ----------
@@ -359,6 +378,32 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
             r = triu(transpose(retval[1]['fjac'])[:n, :]) / take(grad, pivots)
             for column in range(n):
                 retval[1]['fjac'][column, :column + 1] = r[:column + 1, column]
+        if (info in [1, 2, 3, 4] and can_transform and Dfun is None
+                and any(lower is not None or upper is not None for lower, upper in bounds)):
+            lower = array([-inf if lo is None else lo for lo, hi in bounds])
+            upper = array([inf if hi is None else hi for lo, hi in bounds])
+            scale = minimum(maximum(1., absolute(x)), upper - lower)
+            step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
+            evaluations = 0
+
+            def covariance_func(parameters, *arguments):
+                nonlocal evaluations
+                evaluations += 1
+                return func(parameters, *arguments)
+
+            jacobian = approx_derivative(
+                covariance_func, x, method='3-point', abs_step=step,
+                f0=retval[1]['fvec'], bounds=(lower, upper), args=args)
+            q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
+            origin = retval[1]['ipvt'].min()
+            retval[1]['ipvt'] = new_pivots + origin
+            pivots = new_pivots
+            retval[1]['fjac'] = retval[1]['fjac'] * 0.
+            retval[1]['fjac'][:, :n] = r.T
+            retval[1]['qtf'] = dot(q.T, retval[1]['fvec'])
+            retval[1]['nfev'] += evaluations
+            can_transform = (absolute(r.diagonal()) >
+                             finfo(float).eps * max(m, n) * absolute(r[0, 0])).all()
         if info in [1, 2, 3, 4] and can_transform:
             perm = take(eye(n), pivots, 0)
             R = dot(r, perm)
