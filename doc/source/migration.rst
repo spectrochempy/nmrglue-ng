@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Recompute widths from ``center_fwhm_bymoments``: the second raw moment is
+  now divided by total intensity before subtracting the squared center.
+  Single-sign profiles retain their width when their amplitude or polarity
+  changes. The historical Gaussian conversion factor 2.3548 is unchanged.
+
 * ``mark_dseg`` and ``mark_useg`` leave an already masked starting point
   unchanged. Recompute custom marking workflows whose prior labels were
   overwritten by repeated or masked seeds. Retry inputs with scalar

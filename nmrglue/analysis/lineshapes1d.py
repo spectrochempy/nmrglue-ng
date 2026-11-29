@@ -587,7 +587,10 @@ def center_fwhm(signal):
 
 def center_fwhm_bymoments(signal):
     """
-    Estimate the center and full-width half max of a signal using moments
+    Estimate center and Gaussian-equivalent width using normalized moments.
+
+    Single-sign profiles act as intensity weights. The historical approximate
+    conversion factor 2.3548 from standard deviation to FWHM is retained.
     """
     # calculate the zeroth, first and second moment
     x = np.arange(signal.size)
@@ -597,7 +600,7 @@ def center_fwhm_bymoments(signal):
 
     # mu (the center) is the first over the zeroth moment
     mu = m1 / m0
-    # sigma (the variance) is  sqrt( abs(m2)-mu**2)
-    sigma = np.sqrt(np.abs(m2) - mu ** 2)
+    # sigma is the standard deviation from the normalized second moment
+    sigma = np.sqrt(m2 / m0 - mu ** 2)
 
     return mu, sigma * 2.3548
