@@ -125,3 +125,12 @@ def test_rank_deficient_physical_model_has_no_covariance(matrix):
         lambda x: matrix @ x, [0., 0.], bounds=[(-1., 1.), (-1., 1.)], full_output=True)
     assert status in (1, 2, 3, 4)
     assert covariance is None
+
+
+def test_single_residual_single_parameter_covariance():
+    result, covariance, info, message, status = leastsqbound(
+        lambda x: [x[0]-1.], [.2], bounds=[(-2., 2.)], full_output=True)
+    assert status in (1, 2, 3, 4)
+    np.testing.assert_allclose(result, [1.], atol=1e-8)
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+    assert info["fjac"].shape == (1, 1)

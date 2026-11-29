@@ -4,7 +4,7 @@ import warnings
 
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
-from numpy import abs as absolute
+from numpy import abs as absolute, atleast_2d
 from numpy.linalg import inv, LinAlgError
 
 try:
@@ -394,7 +394,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
             jacobian = approx_derivative(
                 covariance_func, x, method='3-point', abs_step=step,
                 f0=retval[1]['fvec'], bounds=(lower, upper), args=args)
-            q, r, new_pivots = qr(jacobian, mode='economic', pivoting=True)
+            q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
             origin = retval[1]['ipvt'].min()
             retval[1]['ipvt'] = new_pivots + origin
             pivots = new_pivots
