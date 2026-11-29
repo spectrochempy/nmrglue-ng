@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Decode the physical Varian block-header count from the low four bits of
+  `nbheaders`, preserving its metadata flags. Fix flagged reads and physical
+  sizes written by the low-memory writer. (#371)
+
 - Restore default Varian block-header creation and preserve the supplied
   data/spectrum, integer/float and real/complex flags in generated block
   headers. Partial file dictionaries remain supported. (#368)

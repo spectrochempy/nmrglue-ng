@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Retry Varian reads whose ``nbheaders`` word contains metadata flags such as
+  ``S_NI3``. Readers now count only the low four bits when locating samples.
+  Regenerate affected exports whose header flags were previously interpreted
+  as extra physical headers or inflated the declared block size. The original
+  encoded word remains available in the dictionary and file header.
+
 * Regenerate Varian exports whose automatically generated block headers
   declared real floating-point data despite integer, complex or spectrum
   file flags. Both writers now preserve the six supported common file flags
