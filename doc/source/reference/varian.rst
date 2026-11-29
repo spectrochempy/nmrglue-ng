@@ -71,6 +71,12 @@ These functions are typically not used directly by users.  Developers who
 want fine control over Agilent/Varian files will be interested in these
 functions.
 
+With an explicit ``blockheader`` list and ``repack=True``, both writers repack
+the flag fields of each block's own header. Block indices, phases, counters,
+scale and drift metadata stay with their corresponding samples. Earlier
+versions reused the first header for every block in this mode. The
+``repack=False`` path retains its existing behavior.
+
 .. autosummary::
     :toctree: generated/
 
