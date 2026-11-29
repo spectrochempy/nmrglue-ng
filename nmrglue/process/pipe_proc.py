@@ -1742,7 +1742,7 @@ def base(dic, data, nl=None, nw=0, first=False, last=False):
     if first:
         nl = [1] + nl
     if last:
-        nl.append(data.shape[-1])
+        nl = nl + [data.shape[-1]]
 
     # change values in node list to start at 0
     nl = [i - 1 for i in nl]
