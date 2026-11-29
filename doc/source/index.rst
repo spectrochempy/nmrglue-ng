@@ -15,7 +15,7 @@
             <a class="ng-button ng-button-primary" href="install.html">Install</a>
             <a class="ng-button ng-button-secondary" href="getting-started/index.html">Get started</a>
             <a class="ng-button ng-button-secondary" href="migration.html">Coming from nmrglue?</a>
-            <a class="ng-button ng-button-secondary" href="tutorials/index.html">Explore tutorials</a>
+            <a class="ng-button ng-button-secondary" href="tutorials/index.html">Explore guides</a>
             <a class="ng-button ng-button-secondary" href="whats-new.html">What's new</a>
           </div>
        </div>
@@ -65,9 +65,9 @@
          </a>
          <a class="ng-path" href="tutorials/index.html">
            <span class="ng-path-label">Learn by doing</span>
-           <strong>Follow executable tutorials</strong>
+           <strong>Follow practical guides</strong>
            <span>Read file structures, inspect metadata, create axes, and plot spectra step by step.</span>
-           <b>View tutorials <span aria-hidden="true">→</span></b>
+           <b>View guides <span aria-hidden="true">→</span></b>
          </a>
          <a class="ng-path" href="reference/index.html">
            <span class="ng-path-label">Know what you need?</span>

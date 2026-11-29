@@ -20,7 +20,7 @@ J. Biomol. NMR,
 
 .. _article: http://dx.doi.org/10.1007/s10858-013-9718-x
 
-These listings are used throughout the :doc:`tutorial <../tutorials/index>`.
+These listings are used throughout the :doc:`guides <../tutorials/index>`.
 This index retains their publication order for readers following the article.
 Each example links to the original data and shows a result where available.
 Downloads are hosted by the Google Code Archive. The displayed sizes

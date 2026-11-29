@@ -227,4 +227,4 @@ synthetic NMRPipe fixture to the runtime so it is beside the notebook file.
 Next step
 ---------
 
-Continue to :doc:`tutorials/index` to begin the tutorial path.
+Continue to :doc:`tutorials/index` to choose a practical guide.
