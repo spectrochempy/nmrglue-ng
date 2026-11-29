@@ -17,7 +17,7 @@ original nmrglue project and are preserved for attribution and continuity.
   acquired samples and unstabilized predictions remain unchanged. (#357)
 - Add autonomous real Fourier-transform regression oracles for packed samples,
   inverse recovery, spectrum permutations and NMRPipe-wrapper flags, plus
-  separate native synthetic checks across quadrature and axis orders. (#359)
+  separate native synthetic checks across quadrature and axis orders. (#360)
 
 - Stabilize bounded-fit covariance at interior solutions by differentiating the
   physical residual function, preserving fitted values and endpoint guards.
