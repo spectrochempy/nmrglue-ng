@@ -39,6 +39,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Update serialized trace counts after LP2D extends the indirect dimension,
   preserving the real-direct/complex-indirect count convention and allowing
   NMRPipe output files to reopen with their full predicted shape. (#358)
+- Reject odd LP2D output row counts before prediction when real-direct,
+  complex-indirect NMRPipe storage requires complete row pairs. Use an even
+  `ySize` or the default; other layouts and array-only LP2D are preserved. (#363)
 - Count only selected observations in masked-fit uncertainty estimates; report
   unavailable errors when no residual degrees of freedom remain. (#352)
 - Preserve standard errors when translating regional fit coordinates, removing
