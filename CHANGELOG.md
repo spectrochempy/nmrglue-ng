@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Normalize the second intensity moment when estimating lineshape widths,
+  preserving width under amplitude changes and negative peak polarity. (#342)
 - Add 154 autonomous segmentation cases using independent graph oracles for
   1D–4D connectivity, monotone paths, extrema and segment bounds. (#341)
 - Respect NumPy seed masks in segmentation marking helpers: preserve already
