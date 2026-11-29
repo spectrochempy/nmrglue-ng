@@ -7,6 +7,11 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Add self-contained conversion regressions for channel/sign conventions,
+  dtypes, partial reads, axis reordering, inferred metadata and NMRPipe file
+  round trips. These synthetic contracts do not establish general vendor
+  equivalence. (#366)
+
 - Rename the documentation Reference Guide to API reference for consistency
   with its module and function documentation. (#361)
 
