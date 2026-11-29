@@ -24,6 +24,15 @@ raise ``TypeError`` while translating the documented unbounded forms.
 User Functions
 --------------
 
+For a one-point ``scale`` dimension, supply an empty parameter list: its
+shape is the constant one and only the peak amplitude is fitted. For example,
+``fit_NDregion(data, ['s'], [[[]]], [1.0])`` fits a one-element array.
+Simulation may sum several amplitudes, but one observed point cannot determine
+multiple free amplitudes separately. A single-point, single-amplitude fit has
+no residual degrees of freedom: with ``error_flag=True`` its amplitude error
+is ``None`` and its shape parameter/error lists are empty. Earlier versions
+raised ``ValueError`` while splitting the empty shape parameters.
+
 These are the functions the majority of users will use from the linesh module.
 
 .. autosummary::
