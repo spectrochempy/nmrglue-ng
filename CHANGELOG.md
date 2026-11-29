@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Return reusable, indexable peak parameter lists from table unpacking, restoring
+  direct table-to-fitting workflows under Python 3. (#351)
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,
   covering kernel alignment, normalization, wide windows and trace isolation. (#349)
 - Add 61 autonomous phase-estimation cases for signed DISPA recovery,
