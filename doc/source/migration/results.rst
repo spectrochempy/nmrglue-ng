@@ -200,6 +200,12 @@ Transforms, phasing and quadrature
   all samples intact instead of negating the complete spectrum. Nonzero
   integer shifts retain their wrapped-sample sign convention.
 
+* Retry ``pipe_proc.base`` with an omitted or ``None`` node list.
+  Endpoint selection with ``first=True, last=True`` now subtracts the line
+  between the endpoint-window means. With fewer than two selected nodes,
+  samples remain unchanged. Previously these calls raised ``TypeError``
+  before baseline calculation; explicit node-list behavior is preserved.
+
 * Rebuild chemical-shift axes or repeat ``pipe_proc.ls``, ``rs`` and ``cs``
   calls that used fractional point counts with ``sw=True``. ``CENTER`` and
   ``ORIG`` now follow the actual integer sample displacement. Earlier headers

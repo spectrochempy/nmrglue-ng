@@ -11,6 +11,8 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Accept default `nl=None` in `pipe_proc.base`, including endpoint-only
+  baselines with `first=True, last=True`. Fewer than two nodes are a no-op. (#382)
 - Calibrate `LS`, `RS` and `CS` by their actual integer sample displacement
   when point counts have fractional parts. Preserve existing truncation and
   sample values; rebuild axes from corrected headers. (#381)
