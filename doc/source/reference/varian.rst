@@ -23,6 +23,16 @@ and ``write_lowmem()`` to write data trace by trace. Both writers use
 one trace per block. Use the regular reader for FIDs with multiple
 traces per block.
 
+Generated block headers preserve the six supported common file flags
+(``S_DATA``, ``S_SPEC``, ``S_32``, ``S_FLOAT``, ``S_COMPLEX`` and
+``S_HYPERCOMPLEX``). Explicit flag entries take precedence; missing entries
+are decoded from ``status``, or use the float-data defaults if no status is
+provided. ``make_blockheader()`` without a file dictionary uses these defaults.
+Earlier versions reversed this selection, raising an error for the default
+call and using real floating-point flags even for supplied integer/complex
+file dictionaries. The common flag definitions are specified by
+`OpenVnmrJ data.h <https://github.com/OpenVnmrJ/OpenVnmrJ/blob/0f6b0a4664def0cdf2ee9eb37cb2df7369f38ca3/src/vnmr/data.h>`_.
+
 User Information
 ----------------
 

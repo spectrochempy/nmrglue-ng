@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Restore default Varian block-header creation and preserve the supplied
+  data/spectrum, integer/float and real/complex flags in generated block
+  headers. Partial file dictionaries remain supported. (#368)
+
 - Add self-contained conversion regressions for channel/sign conventions,
   dtypes, partial reads, axis reordering, inferred metadata and NMRPipe file
   round trips. These synthetic contracts do not establish general vendor
