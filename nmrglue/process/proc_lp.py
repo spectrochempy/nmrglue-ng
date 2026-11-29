@@ -409,8 +409,8 @@ def extrapolate_2d(x, C, pred, fix_points, mirror):
                 predicted = new[i + P - 1, j + M]
                 magnitude = np.abs(predicted)
                 if magnitude > x_max:
-                    new[i + P - 1, j + M] = ((predicted / magnitude) * x_max *
-                                             (x_max / magnitude))
+                    scale = x_max / magnitude
+                    new[i + P - 1, j + M] = (predicted * scale) * scale
 
         # fill the column with the mirrored column so it can be read in the
         # next iteration of the loop
