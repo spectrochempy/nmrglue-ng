@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Report sigma and gamma parameter names for the corresponding Voigt model,
+  instead of misleading Gaussian and Lorentzian FWHM labels. (#343)
 - Normalize the second intensity moment when estimating lineshape widths,
   preserving width under amplitude changes and negative peak polarity. (#342)
 - Add 154 autonomous segmentation cases using independent graph oracles for
