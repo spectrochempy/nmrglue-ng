@@ -2508,7 +2508,7 @@ def smo(data, n):
     data : ndarray
         Array of NMR data.
     n : int
-        Size of smoothing window (+/- points)
+        Nonnegative smoothing radius (+/- points), clipped to available samples
 
     Returns
     -------
@@ -2516,23 +2516,13 @@ def smo(data, n):
         Array of smoothed NMR data.
 
     """
-    # XXX this can probably be accomplished by a median_filter
-    n = int(n)
-
-    # a is the accumulator
+    n = min(int(n), max(0, data.shape[-1] - 1))
     a = np.copy(data)
-
     for i in range(1, n + 1):
         a = a + rs(data, i) + ls(data, i)
-
-    # divide the interior by 2*n+1 to get mean
-    a[..., n:-n] = a[..., n:-n] / (2 * n + 1)
-    # divide the left edges by 2n+1-i where i is the distance from the interior
-    for i in range(1, n + 1):
-        a[..., n - i] = a[..., n - i] / (2. * n + 1 - i)
-    # divide the right edge similarly
-    for i in range(-n, 0):
-        a[..., i] = a[..., i] / (n - i)
+    indices = np.arange(data.shape[-1])
+    counts = np.minimum(indices, n) + np.minimum(data.shape[-1] - 1 - indices, n) + 1
+    a[...] = a / counts
     return a
 
 

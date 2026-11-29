@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Normalize moving-average smoothing once per point using the available samples,
+  fixing overlapping edge windows and oversized radii in low-level centering. (#345)
 - Preserve samples for zero-point circular shifts with wrapped-sample negation,
   including the NMRPipe processing wrapper. (#344)
 - Report sigma and gamma parameter names for the corresponding Voigt model,
