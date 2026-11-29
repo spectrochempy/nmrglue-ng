@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Recompute masked ``linesh.fit_NDregion`` and ``linesh.fit_spectrum`` uncertainty
+  estimates. Residual variance now uses the selected sample count rather than
+  the full array size. Fits with no residual degrees of freedom return ``None``
+  uncertainties, consistently with unavailable covariance. Fitted peak values
+  retain their existing meaning.
+
 * Recompute center uncertainties from ``linesh.fit_spectrum(..., error_flag=True)``.
   Standard errors no longer include the region origin; peak coordinates still
   use the full spectrum coordinate system.
