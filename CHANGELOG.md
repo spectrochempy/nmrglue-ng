@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Calibrate `LS`, `RS` and `CS` by their actual integer sample displacement
+  when point counts have fractional parts. Preserve existing truncation and
+  sample values; rebuild axes from corrected headers. (#381)
 - Preserve caller-owned baseline node lists when `pipe_proc.base(last=True)`
   includes the final point, so the same configuration can be reused. (#379)
 - Update NMRPipe time-domain `LS`/`RS` sizes from the existing apodization

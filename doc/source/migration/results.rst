@@ -200,6 +200,14 @@ Transforms, phasing and quadrature
   all samples intact instead of negating the complete spectrum. Nonzero
   integer shifts retain their wrapped-sample sign convention.
 
+* Rebuild chemical-shift axes or repeat ``pipe_proc.ls``, ``rs`` and ``cs``
+  calls that used fractional point counts with ``sw=True``. ``CENTER`` and
+  ``ORIG`` now follow the actual integer sample displacement. Earlier headers
+  used the untruncated request, so a count such as ``0.9`` changed the axis
+  despite leaving all samples unchanged. Sample values and their truncation
+  toward zero are preserved; NMRPipe's nearest-integer rounding remains a
+  documented compatibility difference. ``fsh`` continues to support fractions.
+
 * Re-run temporal ``pipe_proc.ls`` or ``rs`` shifts with ``sw=True``
   before subsequent apodization or time-size-dependent processing. Their
   ``APOD`` and ``TDSIZE`` now follow the previous apodization count, using
