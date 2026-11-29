@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Rebuild ppm, Hz and time scales or limits from ``pipe_proc.make_uc`` and
+  ``pipe_proc.unit_conversion``. Their endpoints now correspond to samples
+  1 through N, matching the existing scalar conversions. Remove manual
+  one-point axis compensations when adopting the corrected scales.
+
 * Recompute masked ``linesh.fit_NDregion`` and ``linesh.fit_spectrum`` uncertainty
   estimates. Residual variance now uses the selected sample count rather than
   the full array size. Fits with no residual degrees of freedom return ``None``

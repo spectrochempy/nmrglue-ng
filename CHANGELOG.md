@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Align NMRPipe unit-converter scales and limits with one-based sample indices,
+  correcting the one-point offset in ppm, Hz and time axes. (#353)
 - Count only selected observations in masked-fit uncertainty estimates; report
   unavailable errors when no residual degrees of freedom remain. (#352)
 - Preserve standard errors when translating regional fit coordinates, removing
