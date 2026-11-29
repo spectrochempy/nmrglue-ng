@@ -789,12 +789,12 @@ def write(dir, dic, data, bin_file=None, acqus_files=None, procs_files=None,
     if acqus_files is None:
         acq = ["acqus", "acqu2s", "acqu3s", "acqu4s"]
         acqus_files = [k for k in acq if (k in dic)]
-        acqu_files = [k[:-1] for k in acqus_files]
+    acqu_files = [k[:-1] for k in acqus_files]
 
     if procs_files is None:
         proc = ["procs", "proc2s", "proc3s", "proc4s"]
         procs_files = [k for k in proc if (k in dic)]
-        proc_files = [k[:-1] for k in procs_files]
+    proc_files = [k[:-1] for k in procs_files]
 
     if pprog_file is None:
         pprog_file = "pulseprogram"
