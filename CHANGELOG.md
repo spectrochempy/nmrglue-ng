@@ -15,6 +15,11 @@ original nmrglue project and are preserved for attribution and continuity.
   parameter guessing, region translation and half-height edge coverage. (#346)
 - Normalize moving-average smoothing once per point using the available samples,
   fixing overlapping edge windows and oversized radii in low-level centering. (#345)
+- Restore Python 2.7/Jython compatibility in the TopSpin `xcpy` bridge,
+  including configuration errors, cancelled dialogs, named-script execution
+  and external-program exit status. Add autonomous utility tests and opt-in
+  checks with the installed TopSpin runtime and running host. (#348)
+
 - Preserve samples for zero-point circular shifts with wrapped-sample negation,
   including the NMRPipe processing wrapper. (#344)
 - Report sigma and gamma parameter names for the corresponding Voigt model,
