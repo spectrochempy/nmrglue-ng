@@ -3305,6 +3305,12 @@ def lp2d(dic, data, xOrd=8, yOrd=8, xSize="default", ySize="default",
     dic[fn + "APOD"] = s
     dic[fn + "TDSIZE"] = s
 
+    dic["FDSLICECOUNT"] = data.shape[0]
+    direct_fn = "FDF" + str(int(dic["FDDIMORDER"][0]))
+    if dic[direct_fn + "QUADFLAG"] == 1 and dic["FDQUADFLAG"] == 0:
+        dic["FDSPECNUM"] = data.shape[0] / 2.
+    else:
+        dic["FDSPECNUM"] = data.shape[0]
     dic = update_minmax(dic, data)
     return dic, data
 
