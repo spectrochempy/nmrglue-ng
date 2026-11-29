@@ -32,7 +32,7 @@ def sim_gauss_sigma(x, x0, sigma):
     x0 : float
         Center (mean) of Gaussian distribution.
     sigma : float
-        Scale (variance) of the Gaussian distribution.
+        Scale (standard deviation) of the Gaussian distribution.
 
     Returns
     -------
@@ -200,7 +200,7 @@ def sim_voigt_sigmagamma(x, x0, sigma, gamma):
     x0 : float
         Center of the distribution
     sigma : float
-        Gaussian scale component of Voigt profile.  Variance of the Gaussian
+        Gaussian scale component of Voigt profile.  Standard deviation of the Gaussian
         distribution.
     gamma : float
         Lorentzian scale component of Voigt profile.  Half-width at
@@ -453,7 +453,7 @@ class voigt_sigmagamma(location_2params):
         return (c, fwhm / 2.35482004503 * 0.5, fwhm * 0.5 * 0.5)
 
     def pnames(self, M):
-        return ("x0", "fwhm_gauss", "fwhm_lorentz")
+        return ("x0", "sigma", "gamma")
 
 
 class pvoigt_fwhm(location_2params):

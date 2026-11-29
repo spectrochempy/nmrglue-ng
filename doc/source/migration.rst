@@ -44,6 +44,11 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Callers using ``voigt_sigmagamma.pnames`` should use ``sigma`` and ``gamma``
+  instead of ``fwhm_gauss`` and ``fwhm_lorentz``. These labels now describe the
+  existing Gaussian standard deviation and Lorentzian half-width parameters;
+  positional simulation values and ``voigt_fwhm`` labels are unchanged.
+
 * Recompute widths from ``center_fwhm_bymoments``: the second raw moment is
   now divided by total intensity before subtracting the squared center.
   Single-sign profiles retain their width when their amplitude or polarity
