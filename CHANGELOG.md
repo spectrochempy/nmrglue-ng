@@ -10,7 +10,7 @@ original nmrglue project and are preserved for attribution and continuity.
 - Restore Python 2.7/Jython compatibility in the TopSpin `xcpy` bridge,
   including configuration errors, cancelled dialogs, named-script execution
   and external-program exit status. Add autonomous utility tests and opt-in
-  checks with the installed TopSpin runtime and running host.
+  checks with the installed TopSpin runtime and running host. (#348)
 
 - Add 59 autonomous lineshape cases with analytical and convolution oracles,
   parameter guessing, region translation and half-height edge coverage. (#346)
