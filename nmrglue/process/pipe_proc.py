@@ -1724,8 +1724,9 @@ def base(dic, data, nl=None, nw=0, first=False, last=False):
         Dictionary of NMRPipe parameters.
     data : ndarray
         Array of NMR data.
-    nl : list
-        List of baseline node points.
+    nl : list or None
+        List of baseline node points. None starts with an empty list before
+        adding first/last endpoints; fewer than two nodes leave data unchanged.
     nw : int
         Node width in points.
     first : bool
@@ -1741,6 +1742,8 @@ def base(dic, data, nl=None, nw=0, first=False, last=False):
         Array of NMR data with a linear baseline correction applied.
 
     """
+    if nl is None:
+        nl = []
     if first:
         nl = [1] + nl
     if last:
