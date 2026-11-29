@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Preserve standard errors when translating regional fit coordinates, removing
+  the spurious region-origin offset from peak-center uncertainty. (#351)
 - Return reusable, indexable peak parameter lists from table unpacking, restoring
   direct table-to-fitting workflows under Python 3. (#350)
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,

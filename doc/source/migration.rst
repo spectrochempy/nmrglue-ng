@@ -44,6 +44,10 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Recompute center uncertainties from ``linesh.fit_spectrum(..., error_flag=True)``.
+  Standard errors no longer include the region origin; peak coordinates still
+  use the full spectrum coordinate system.
+
 * ``linesh.unpack_table`` now returns the documented reusable parameter list,
   suitable for direct fitting and indexing. Wrap it in ``iter(params)`` if a
   custom consumer specifically needs an iterator.
