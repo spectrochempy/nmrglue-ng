@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Rename the documentation Reference Guide to API reference for consistency
+  with its module and function documentation. (#361)
+
 - Group the documentation sidebar by workflow and rename Tutorials to Guides,
   preserving existing page URLs. (#359)
 

@@ -1,8 +1,8 @@
 .. _reference_guide:
 
-###############
-Reference Guide
-###############
+#############
+API reference
+#############
 
 fileio modules
 --------------
