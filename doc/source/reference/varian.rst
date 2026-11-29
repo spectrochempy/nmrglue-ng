@@ -23,6 +23,14 @@ and ``write_lowmem()`` to write data trace by trace. Both writers use
 one trace per block. Use the regular reader for FIDs with multiple
 traces per block.
 
+The ``nbheaders`` dictionary entry retains the encoded file-header word.
+Only its low four bits count physical headers; higher bits carry metadata,
+including OpenVnmrJ's ``S_NI3`` flag. Binary readers and writers use that
+physical count for offsets and block sizes while preserving the encoded word.
+Earlier versions treated flags as additional headers, which could consume
+sample data or produce incorrect block sizes. This correction does not add
+low-memory support for multi-trace blocks or qualify complete 4D processing.
+
 Generated block headers preserve the six supported common file flags
 (``S_DATA``, ``S_SPEC``, ``S_32``, ``S_FLOAT``, ``S_COMPLEX`` and
 ``S_HYPERCOMPLEX``). Explicit flag entries take precedence; missing entries

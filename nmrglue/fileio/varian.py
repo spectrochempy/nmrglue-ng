@@ -1030,7 +1030,7 @@ def write_fid_lowmem(filename, dic, data, torder='f', repack=False,
     expected_ebytes = dt.itemsize
     expected_tbytes = expected_np * expected_ebytes
     blockheader_bytes = struct.calcsize('>4hl4f')
-    expected_bbytes = (dic["nbheaders"] * blockheader_bytes +
+    expected_bbytes = ((dic["nbheaders"] & 0xf) * blockheader_bytes +
                        expected_ntraces * expected_tbytes)
 
     # verify data and structural file-header values
@@ -1169,6 +1169,7 @@ def get_block(f, pts, nbheaders, dt, read_blockhead=False):
         Array of read block.
 
     """
+    nbheaders &= 0xf
     if read_blockhead is False:  # do not return blockheaders
         for i in range(nbheaders):
             skip_blockheader(f)
@@ -1272,6 +1273,7 @@ def get_block_ntraces(f, ntraces, pts, nbheaders, dt, read_blockhead=False):
 
     """
 
+    nbheaders &= 0xf
     if read_blockhead is False:  # do not return blockheaders
         for i in range(nbheaders):
             skip_blockheader(f)
@@ -1417,6 +1419,7 @@ def put_block(f, trace, nbheaders, bh, hh=False):
     When nbheaders > 2, additional headers are written as all zeros.
 
     """
+    nbheaders &= 0xf
     # write the block headers
     if nbheaders >= 1:
         put_blockheader(f, bh)
