@@ -1,0 +1,4 @@
+sample,pdata,condition
+sample_A,/path/to/data/sample_A/1/pdata/1,0
+sample_B,/path/to/data/sample_B/1/pdata/1,5
+sample_C,/path/to/data/sample_C/1/pdata/1,10

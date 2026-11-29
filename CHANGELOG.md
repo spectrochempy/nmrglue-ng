@@ -7,6 +7,11 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Recommend TopSpin's native `xpy3` for new Python 3 scripts while keeping
+  `xcpy` supported. Add setup guidance and examples for the current dataset,
+  processed 1D export/plotting, signed ppm-region integration and named-region
+  monitoring across an explicit sample/condition list. (#356)
+
 - Stabilize bounded-fit covariance at interior solutions by differentiating the
   physical residual function, preserving fitted values and endpoint guards.
   Full-output fits include additional covariance probes in `nfev`; their
