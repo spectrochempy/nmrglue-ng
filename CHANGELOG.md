@@ -51,6 +51,9 @@ original nmrglue project and are preserved for attribution and continuity.
   the spurious region-origin offset from peak-center uncertainty. (#351)
 - Return reusable, indexable peak parameter lists from table unpacking, restoring
   direct table-to-fitting workflows under Python 3. (#350)
+- Accept unbounded `None` forms in `fit_spectrum` at full, peak, dimension
+  and parameter levels, including amplitude bounds. Translate finite location
+  limits without mutating caller data or assuming a fixed parameter count. (#364)
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,
   covering kernel alignment, normalization, wide windows and trace isolation. (#349)
 - Add 61 autonomous phase-estimation cases for signed DISPA recovery,
