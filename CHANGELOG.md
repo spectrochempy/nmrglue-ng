@@ -24,6 +24,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Use the matching processing `MC2` for indirect Bruker encoding when
+  acquisition `FnMODE` is undefined, preserving explicit acquisition modes
+  and unknown encodings without a defined fallback. (#385)
+
 - Honor explicit acquisition and processing file lists in `bruker.write`,
   including empty lists, and write each selected status file and its non-status
   companion without raising `UnboundLocalError`. (#376)

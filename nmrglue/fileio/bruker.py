@@ -199,6 +199,10 @@ def add_axis_to_udic(udic, dic, udim, strip_fake, pdata=None):
         else:
             aq_mod = dic[acq_file]["FnMODE"]
             if aq_mod == 0:
+                mc2 = dic.get(pro_file, {}).get("MC2")
+                if mc2 in (0, 1, 2, 3, 4, 5):
+                    aq_mod = mc2 + 1
+            if aq_mod == 0:
                 udic[udim]["encoding"] = "undefined"
             elif aq_mod == 1:
                 udic[udim]["encoding"] = "magnitude"  # qf
