@@ -18,6 +18,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Stabilize LP2D predictions by modulus, preserving the phase or sign of
   oversized points. Avoid overflow/underflow from squaring the signal scale;
   acquired samples and unstabilized predictions remain unchanged. (#357)
+- Keep LP2D stabilization finite for representable complex subnormal signals
+  by applying successive real scale factors instead of a complex division by
+  a tiny modulus. Preserve the same reciprocal magnitude-reduction rule. (#362)
 - Add autonomous real Fourier-transform regression oracles for packed samples,
   inverse recovery, spectrum permutations and NMRPipe-wrapper flags, plus
   separate native synthetic checks across quadrature and axis orders. (#360)

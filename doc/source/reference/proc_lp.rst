@@ -18,7 +18,14 @@ With ``fix_points=True``, LP2D compares each predicted modulus ``r`` with
 by ``A**2/r`` while retaining the predicted phase (or sign for real data).
 This is the historical positive-real reciprocal reduction extended consistently
 to negative and complex signals. The acquired points are unchanged.
-The implementation uses ratios to avoid explicitly squaring the signal scale.
+The implementation applies two successive real scale factors ``A/r``. It
+avoids both explicitly squaring the signal scale and dividing a complex value
+by a tiny real modulus (which can overflow an intermediate reciprocal).
+Subnormal outputs retain only their representable precision; tests use an
+absolute error budget based on the dtype's smallest subnormal spacing and
+normal machine precision, as described by :class:`numpy.finfo`. This does
+not guarantee exact phase or relative accuracy at the smallest representable
+values, nor prevent overflow in the prediction recurrence itself.
 
 The calculation is invariant under a global phase rotation of the input:
 changing the global phase does not change which predictions are stabilized.
