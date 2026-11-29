@@ -10,6 +10,28 @@ array, ``lp2d()`` for two-dimensional extrapolation, and
 ``lp_model()`` to estimate signal parameters from a trace.
 ``cadzow()`` denoises a trace or each row of a 2D array.
 
+LP2D point stabilization
+------------------------
+
+With ``fix_points=True``, LP2D compares each predicted modulus ``r`` with
+``A``, the largest acquired modulus. If ``r > A``, it replaces that modulus
+by ``A**2/r`` while retaining the predicted phase (or sign for real data).
+This is the historical positive-real reciprocal reduction extended consistently
+to negative and complex signals. The acquired points are unchanged.
+The implementation uses ratios to avoid explicitly squaring the signal scale.
+
+The calculation is invariant under a global phase rotation of the input:
+changing the global phase does not change which predictions are stabilized.
+Set ``fix_points=False`` to retain the raw recurrence. Earlier versions compared
+signed/complex values directly and could leave excessive negative predictions
+unchanged or modify their phase. Results can therefore change for those inputs.
+
+This convention belongs to this implementation of the Zhu--Bax recurrence.
+It does not establish equivalence with native NMRPipe LP2D, whose parameters
+and algorithm are not replicated here (see :func:`nmrglue.process.pipe_proc.lp2d`).
+The documented magnitude-reduction contract is also present in the
+`historical nmrglue API <https://nmrglue.readthedocs.io/en/latest/reference/generated/nmrglue.process.pipe_proc.lp2d.html>`_.
+
 User Functions
 --------------
 

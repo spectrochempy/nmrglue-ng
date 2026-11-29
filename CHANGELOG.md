@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Stabilize LP2D predictions by modulus, preserving the phase or sign of
+  oversized points. Avoid overflow/underflow from squaring the signal scale;
+  acquired samples and unstabilized predictions remain unchanged. (#357)
+
 - Stabilize bounded-fit covariance at interior solutions by differentiating the
   physical residual function, preserving fitted values and endpoint guards.
   Full-output fits include additional covariance probes in `nfev`; their
