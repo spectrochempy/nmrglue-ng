@@ -25,54 +25,23 @@ nmrglue-ng
 
 Read, write, convert, process, and analyse NMR data in Python. nmrglue-ng is
 an independent continuation of `nmrglue <https://github.com/jjhelmus/nmrglue>`_,
-originally developed by Jonathan J. Helmus and contributors.
-
-What nmrglue-ng adds
-====================
-
-nmrglue-ng retains the historical import and reader interfaces while correcting
-I/O, processing and analysis defects that can change numerical results.
-Representative additions and corrections include:
-
-* Spectral-axis calibration and dimension order for JCAMP-DX, JEOL and RNMRTK,
-  including permuted RNMRTK layouts, sample packing and converter exports.
-* Bruker low-memory trace addressing and preservation of real float64 data.
-* Complete complex FFT, phase and low-level frequency-shift results for real
-  inputs, corrected wrapper shift directions, and quadrature packing.
-* Automatic quadrature balancing, working arithmetic-mean and real-channel
-  filters, and restored Cholesky signal modeling.
-* Consistent bounded analytic-Jacobian fits and corrected fitting covariance;
-  uncertainties are unavailable when fitted parameters reach a bound.
-* Corrected integration uncertainties, baseline edge windows and peak
-  segmentation.
-* Additional JCAMP-DX decoding and explicit interop profiles that expose
-  samples, physical axes, component conventions and normalization provenance.
-
-Regression tests cover these changes, with selected workflows additionally
-compared against external datasets and NMR software. Coverage varies by
-format and operation. The `migration guide
-<https://nmrglue-ng.readthedocs.io/latest/migration.html>`_ explains which
-results to recheck; the `development changelog
-<https://nmrglue-ng.readthedocs.io/latest/whats-new.html>`_ distinguishes released
-fixes from development changes. Existing scripts may produce different,
-corrected values even when their calls stay the same.
-
-The coverage badge measures the self-contained tests on Ubuntu with Python
-3.13, including branch coverage. Tests requiring the external corpus, NMRPipe
-or unavailable optional dependencies are outside this indicator's scope.
+originally developed by Jonathan J. Helmus and contributors. The distribution
+is ``nmrglue-ng``; the Python import remains ``nmrglue``.
 
 Quick start
 ===========
 
-Install the ``nmrglue-ng`` distribution in a Python 3.10+ environment::
+Install in a Python 3.10+ environment::
 
     python -m pip install nmrglue-ng
 
-The Python import remains ``nmrglue``. For example, read an NMRPipe FID:
+Use one distribution per environment: historical ``nmrglue`` and ``nmrglue-ng``
+install the same Python package. The `installation guide
+<https://nmrglue-ng.readthedocs.io/stable/install.html>`_ covers uv, pip and Conda.
 
 `Download the sample FID
 <https://github.com/spectrochempy/nmrglue-ng/raw/v1.1.2/doc/source/getting-started/synthetic_1d_time.fid>`_
-and save it beside your script.
+and save it beside your script:
 
 .. code-block:: python
 
@@ -80,40 +49,50 @@ and save it beside your script.
 
     dic, data = ng.pipe.read("synthetic_1d_time.fid")
 
-The reader returns a dictionary of NMRPipe header values and a NumPy array.
-Use separate environments for the historical ``nmrglue`` distribution and
-``nmrglue-ng``, since both install the same Python package.
-The `installation guide <https://nmrglue-ng.readthedocs.io/stable/install.html>`_
-covers uv, pip, and Conda.
+This returns a header dictionary and NumPy array. The `first-spectrum notebook
+<https://nmrglue-ng.readthedocs.io/stable/getting-started/index.html>`_
+continues through processing and plotting.
 
-For new integrations, ``nmrglue.interop`` provides structured results with
-samples, axes, metadata, and diagnostics. Check the
-`supported profiles <https://nmrglue-ng.readthedocs.io/stable/reference/interop.html#interop-profile-table>`_
-for format coverage and limitations.
+What nmrglue-ng adds
+====================
 
-Documentation
-=============
+* **Read and convert:** additional JCAMP-DX decoding; corrected axes, dimension
+  order, sample packing and low-memory access across supported Bruker,
+  Agilent/Varian, JEOL, RNMRTK and other format paths.
+* **Process:** complete complex results for real-input FFTs, phase and low-level
+  frequency shifts; corrected quadrature, window/filter and prediction paths.
+* **Analyse:** corrected bounded fitting and covariance, integration
+  uncertainties, baseline edges, lineshape estimates and peak segmentation.
+  Covariance remains unavailable at fitted parameter bounds.
+* **Integrate with other tools:** optional ``nmrglue.interop`` profiles expose
+  samples, physical axes, components, metadata and normalization provenance.
+  Check the `profile table
+  <https://nmrglue-ng.readthedocs.io/stable/reference/interop.html#interop-profile-table>`_
+  for their supported scope.
 
-* `Getting started <https://nmrglue-ng.readthedocs.io/stable/getting-started/index.html>`_
-  walks through reading, processing, and plotting a first spectrum in a
-  downloadable notebook.
-* `Tutorials <https://nmrglue-ng.readthedocs.io/stable/tutorials/index.html>`_
-  cover reading, processing, conversion, and analysis with worked examples.
-* `Coming from nmrglue? <https://nmrglue-ng.readthedocs.io/stable/migration.html>`_
-  explains how to set up a separate environment and which changes can
-  affect existing workflows.
-* `API reference <https://nmrglue-ng.readthedocs.io/stable/reference/index.html>`_
-  covers the format readers, processing, analysis, and interop interfaces.
-* `Release notes <https://nmrglue-ng.readthedocs.io/stable/whats-new.html>`_
-  describe changes by release. See the `development documentation
-  <https://nmrglue-ng.readthedocs.io/latest/>`_ for unreleased features.
+Existing reader interfaces are retained where practical, but corrections can
+change numerical results. The `migration guide
+<https://nmrglue-ng.readthedocs.io/latest/migration.html>`_ groups the results to
+recheck by workflow. Coverage varies by format and operation; selected checks
+against datasets and external NMR software do not establish general vendor parity.
 
-Contributing
-============
+Find the right documentation
+============================
 
-Use the `Contribute section <https://nmrglue-ng.readthedocs.io/latest/contribute/index.html>`_
-for issue reports, development setup, tests, documentation builds, and
-pull requests.
+* `Guides <https://nmrglue-ng.readthedocs.io/stable/tutorials/index.html>`_:
+  worked examples for reading, processing, conversion and analysis.
+* `API reference <https://nmrglue-ng.readthedocs.io/stable/reference/index.html>`_:
+  reader, processing, analysis and interop interfaces.
+* `Release notes <https://nmrglue-ng.readthedocs.io/stable/whats-new.html>`_:
+  published changes. The `development changelog
+  <https://nmrglue-ng.readthedocs.io/latest/whats-new.html>`_ also contains
+  unreleased changes and release preparations.
+* `Contribute <https://nmrglue-ng.readthedocs.io/latest/contribute/index.html>`_:
+  issue reports, development setup, tests, documentation and pull requests.
+
+The global coverage badge measures self-contained tests on Ubuntu/Python 3.13,
+including branches. External-corpus and NMRPipe tests, and tests skipped for
+unavailable optional dependencies, are outside that indicator's scope.
 
 Citation and license
 ====================

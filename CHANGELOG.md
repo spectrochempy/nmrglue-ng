@@ -5,186 +5,132 @@ All notable changes to nmrglue-ng are documented in this file.
 nmrglue-ng is an independent continuation of nmrglue. Entries in the Historical nmrglue changelog section below belong to the
 original nmrglue project and are preserved for attribution and continuity.
 
+Versions without a published Git tag describe development or release preparation.
+
 ## Unreleased
 
-- Decode the physical Varian block-header count from the low four bits of
-  `nbheaders`, preserving its metadata flags. Fix flagged reads and physical
-  sizes written by the low-memory writer. (#371)
+## 1.6.2 - 2026-11-29
 
-- Correct Varian NI2 phase, absolute-value and power mode masks when decoding
-  and repacking block headers. Other supported mode fields retain their bits.
-  Regenerate affected exports from the original metadata. (#372)
+### Bug fixes: processing and prediction
 
-- Restore default Varian block-header creation and preserve the supplied
-  data/spectrum, integer/float and real/complex flags in generated block
-  headers. Partial file dictionaries remain supported. (#368)
+- Restore order-one and real-input linear prediction, forward/backward averaging
+  without root stabilization, and default prediction lengths based on append
+  location. Interpret model windows as inclusive original-vector coordinates;
+  reject selections outside retained input. (#320, #321, #324, #326, #329)
+- Stabilize oversized LP2D predictions by magnitude without changing sign or
+  phase, including extreme and subnormal signals. Record extended indirect
+  trace counts for NMRPipe round trips; reject odd row counts when storage
+  requires complete complex-indirect pairs. (#357, #358, #362, #363)
+- Replay saved APOD codes and parameters from headers, and accept integer-valued
+  floating counts in TM/TRI windows. Restore thresholded IMG filters with
+  ordinary arrays, contributor selection and zero for empty selections.
+  (#327, #328, #330)
+- Normalize moving averages once per point when edge windows overlap or radii
+  exceed the signal length. Reject invalid or oversized NMRPipe smoothing radii
+  explicitly; low-level smoothing retains arbitrary nonnegative radii. (#345, #355)
+- Preserve samples for zero-point circular shifts with wrapped-sample negation.
+  Align NMRPipe unit-converter scales and limits with existing one-based scalar
+  conversions; rebuild affected ppm, Hz and time axes. (#344, #353)
 
-- Add self-contained conversion regressions for channel/sign conventions,
-  dtypes, partial reads, axis reordering, inferred metadata and NMRPipe file
-  round trips. These synthetic contracts do not establish general vendor
-  equivalence. (#366)
+### Bug fixes: analysis and uncertainties
 
-- Add autonomous Bruker raw binary regressions for complete and partial reads,
-  axis reordering, int32/float64, byte order, explicit shapes and both writers,
-  checking independently packed sample words and directory round trips. (#373)
+- Apply strict segmentation thresholds to seeds, exclude unordered NaN seeds,
+  respect existing labels and accept NumPy's scalar no-mask representation.
+  (#339, #340)
+- Normalize intensity moments before estimating widths, and label Voigt
+  sigma/gamma parameters according to their actual meaning. (#342, #343)
+- Restore reusable parameter lists from table unpacking. Remove region-origin
+  offsets from center uncertainties and count only selected observations in
+  masked-fit residual variance; return unavailable errors without residual
+  degrees of freedom. (#350, #351, #352)
+- Compute interior bounded-fit covariance from the physical residual Jacobian;
+  preserve endpoint guards and report covariance probes in full-output `nfev`.
+  Accept `None` bounds at all supported nesting levels without mutating caller
+  data. Support one-point `scale` regions with empty shape parameters; amplitude
+  uncertainty still requires residual degrees of freedom. (#354, #364, #365)
 
-- Support simulation and fitting of one-point `scale` regions with empty shape
-  parameters. Amplitude uncertainty remains unavailable without residual degrees
-  of freedom. (#365)
+### Bug fixes: file formats and conversion
 
-- Rename the documentation Reference Guide to API reference for consistency
-  with its module and function documentation. (#361)
+- Restore numeric peak-table text I/O and empty-table exports. Preserve Unicode
+  field widths, UTF-8 text, non-ASCII single-column values and nonnative dtype
+  schemas. Write ASCII byte tokens without Python wrappers and reject invalid
+  tokens before opening an output. (#322, #331, #332, #333, #334, #335)
+- Restore RNMRTK 1D low-memory indexing and convert samples numerically before
+  complex packing or writing. Honor declared byte order and float32 storage for
+  nonnative, wider-precision and noncontiguous inputs. (#336, #337, #338)
+- Respect Sparky tile budgets for singleton axes and reject budgets smaller than
+  one float32 value. Preserve real data in low-memory conversion when imaginary
+  channel factors are configured. (#325, #367)
+- Restore Varian default block headers and their supported file flags, and repack
+  each supplied block's own metadata. Mask metadata flags out of the physical
+  `nbheaders` count while retaining the raw word; correct NI2 mode masks to
+  `0x800/0x1000/0x2000`. Regenerate affected exports from original metadata.
+  Phase-angle fields and general native 4D qualification remain outside this
+  correction. (#368, #369, #371, #372)
 
-- Add autonomous Varian binary-reader regressions for multiple traces and
-  headers, numeric storage types, phase-loop ordering, partial reads and
-  literal procpar shape inference, using independently generated bytes. (#370)
+### Bug fixes: TopSpin integration
 
-- Group the documentation sidebar by workflow and rename Tutorials to Guides,
-  preserving existing page URLs. (#359)
+- Restore Python 2.7/Jython compatibility in the `xcpy` bridge, including
+  configuration, cancellation and external-process handling. (#348)
 
-- Recommend TopSpin's native `xpy3` for new Python 3 scripts while keeping
-  `xcpy` supported. Add setup guidance and examples for the current dataset,
-  processed 1D export/plotting, signed ppm-region integration and named-region
-  monitoring across an explicit sample/condition list. (#356)
+### Documentation
 
-- Stabilize LP2D predictions by modulus, preserving the phase or sign of
-  oversized points. Avoid overflow/underflow from squaring the signal scale;
-  acquired samples and unstabilized predictions remain unchanged. (#357)
-- Keep LP2D stabilization finite for representable complex subnormal signals
-  by applying successive real scale factors instead of a complex division by
-  a tiny modulus. Preserve the same reciprocal magnitude-reduction rule. (#362)
-- Add autonomous real Fourier-transform regression oracles for packed samples,
-  inverse recovery, spectrum permutations and NMRPipe-wrapper flags, plus
-  separate native synthetic checks across quadrature and axis orders. (#360)
+- Recommend native TopSpin `xpy3` for new Python 3 scripts, with examples for
+  export, plotting, signed integration and monitoring named regions across
+  samples. (#356)
+- Group documentation navigation by workflow and use consistent Guides and API
+  reference labels. Reorganize the README and migration checklist, and classify
+  earlier nmrglue-ng release notes while retaining attribution and references.
+  (#359, #361, #374)
 
-- Stabilize bounded-fit covariance at interior solutions by differentiating the
-  physical residual function, preserving fitted values and endpoint guards.
-  Full-output fits include additional covariance probes in `nfev`; their
-  `fjac` triangular block, `ipvt` and `qtf` describe the external Jacobian. (#354)
+### Validation and coverage
 
-- Align NMRPipe unit-converter scales and limits with one-based sample indices,
-  correcting the one-point offset in ppm, Hz and time axes. (#353)
-- Validate NMRPipe smoothing radii before numerical work: reject non-integers,
-  negative values and radii exceeding the last-axis length, replacing oversized
-  index errors with a documented `ValueError`. Preserve supported edge behavior;
-  use `proc_base.smo` for arbitrary non-negative radii with clipped means. (#355)
-- Update serialized trace counts after LP2D extends the indirect dimension,
-  preserving the real-direct/complex-indirect count convention and allowing
-  NMRPipe output files to reopen with their full predicted shape. (#358)
-- Reject odd LP2D output row counts before prediction when real-direct,
-  complex-indirect NMRPipe storage requires complete row pairs. Use an even
-  `ySize` or the default; other layouts and array-only LP2D are preserved. (#363)
-- Count only selected observations in masked-fit uncertainty estimates; report
-  unavailable errors when no residual degrees of freedom remain. (#352)
-- Preserve standard errors when translating regional fit coordinates, removing
-  the spurious region-origin offset from peak-center uncertainty. (#351)
-- Return reusable, indexable peak parameter lists from table unpacking, restoring
-  direct table-to-fitting workflows under Python 3. (#350)
-- Accept unbounded `None` forms in `fit_spectrum` at full, peak, dimension
-  and parameter levels, including amplitude bounds. Translate finite location
-  limits without mutating caller data or assuming a fixed parameter count. (#364)
-- Preserve real-valued data during low-memory conversion when an imaginary
-  channel factor is configured, matching in-memory conversion instead of
-  raising `TypeError`. Existing sign alternation remains unchanged. (#367)
-- Repack the current Varian block header in each writer iteration instead of
-  duplicating the first block's index, phase, counters and other metadata
-  throughout the file. Preserve sample payloads and `repack=False`. (#369)
-- Add 132 autonomous solvent-filter cases using scalar convolution sums,
-  covering kernel alignment, normalization, wide windows and trace isolation. (#349)
-- Add 61 autonomous phase-estimation cases for signed DISPA recovery,
-  diagnostics, identifiable input domains and delay-unit conversion. (#347)
-- Add 59 autonomous lineshape cases with analytical and convolution oracles,
-  parameter guessing, region translation and half-height edge coverage. (#346)
-- Normalize moving-average smoothing once per point using the available samples,
-  fixing overlapping edge windows and oversized radii in low-level centering. (#345)
-- Restore Python 2.7/Jython compatibility in the TopSpin `xcpy` bridge,
-  including configuration errors, cancelled dialogs, named-script execution
-  and external-program exit status. Add autonomous utility tests and opt-in
-  checks with the installed TopSpin runtime and running host. (#348)
-
-- Preserve samples for zero-point circular shifts with wrapped-sample negation,
-  including the NMRPipe processing wrapper. (#344)
-- Report sigma and gamma parameter names for the corresponding Voigt model,
-  instead of misleading Gaussian and Lorentzian FWHM labels. (#343)
-- Normalize the second intensity moment when estimating lineshape widths,
-  preserving width under amplitude changes and negative peak polarity. (#342)
-- Add 154 autonomous segmentation cases using independent graph oracles for
-  1D–4D connectivity, monotone paths, extrema and segment bounds. (#341)
-- Respect NumPy seed masks in segmentation marking helpers: preserve already
-  masked labels and accept the scalar ``nomask`` representation. (#340)
-- Apply strict segmentation thresholds to seeds as well as neighbors, excluding
-  seeds equal to the threshold or with an unordered NaN comparison. (#339)
-- Convert each RNMRTK low-memory output trace to the declared byte order and
-  float32 sample format, including wider real/complex inputs. (#338)
-- Decode RNMRTK complex data using numeric byte-order conversion and pack
-  nonnative or double-precision complex inputs as float32 components. (#337)
-- Read one-dimensional RNMRTK low-memory traces by assigning ordinal zero
-  to an empty set of indirect coordinates. (#336)
-- Preserve explicit nonnative byte order in text-table field schemas during
-  writer round trips, including Unicode fields. (#335)
-- Read non-ASCII values in tables with a single Unicode field, retaining their
-  named dtype instead of converting failed structured tokens to ``None`` text. (#334)
-- Write byte-string table tokens as their ASCII content, preserving labels;
-  reject unrepresentable tokens before creating or overwriting a file. (#333)
-- Preserve Unicode table field widths in characters and use UTF-8 explicitly
-  for table text, independently of the process locale. (#332)
-- Write empty named tables while preserving their schema and comments. (#331)
-- Make thresholded IMG filters and convolution select contributing neighbors
-  without passing an unsupported MaskedArray to SciPy; empty selections are zero. (#330)
-- Interpret LP model windows as inclusive original-vector coordinates, including
-  the offset before a replaced prefix; reject windows outside retained data. (#329)
-- Accept integer-valued floating point counts in TM/TRI windows, including
-  counts read from NMRPipe headers and the default trapezoid parameters. (#328)
-- Replay generic APOD windows from integer-valued floating header codes without
-  overwriting the saved Q1/Q2/Q3 parameters. (#327)
-- Make the default LP prediction count follow the append location: double
-  the vector after it, or replace one point before it. (#326)
-- Respect the Sparky tile-size budget when an axis contains one point; reject
-  budgets too small for a single float32 value. (#325)
-- Allow real-valued LP filters in root finding, restoring real-input prediction
-  with stabilization, direction reversal and forward/backward averaging. (#324)
-- Add 42 autonomous UCSF/Sparky cases built from the published format
-  specification: tiled 2D–4D reads, 2D/3D low-memory access, byte-exact writer
-  round trips and independently calibrated axes. (#323)
-- Restore numeric peak-table text reading and writing under Python 3 by using
-  text streams for schema headers, comments and rows. (#322)
-- Normalize coefficient shapes before forward/backward LP averaging when root
-  stabilization is disabled, preventing accidental matrix broadcasting. (#321)
-- Keep order-one linear-prediction coefficients as a vector so root stabilization
-  and filter reversal can extrapolate single-pole signals. (#320)
+- Add autonomous storage contracts for UCSF/Sparky, Varian and Bruker, plus
+  conversion checks for channel/sign conventions, dtypes, partial reads,
+  reordered axes and NMRPipe round trips. Synthetic storage contracts do not
+  establish general vendor equivalence. (#323, #366, #370, #373)
+- Add independent oracles for segmentation, lineshapes, phase estimation,
+  solvent filtering and real Fourier transforms, with separate native synthetic
+  checks for quadrature and axis orders. (#341, #346, #347, #349, #360)
 
 ## 1.6.1 - 2026-11-28
 
-### Processing corrections
+### Bug fixes: processing
 
 - Preserve complete complex results for real-input FFTs, phase rotations and
   low-level frequency shifts, including inverse operations. The phase wrapper
   records complex packing so results survive NMRPipe write/read. Recompute
   affected spectra and select the real channel explicitly when needed. (#304, #309, #313)
+
 - Correct `pipe_proc.fsh` right/left directions to agree with its calibration;
   the low-level positive-to-left convention is retained. Remove manual sign
   workarounds when reprocessing earlier wrapper shifts. (#310)
+
 - Balance automatic quadrature using Gram-Schmidt projection and amplitude
   normalization, preserve already balanced data, and reject undefined
   corrections. Manual correction coefficients retain their meaning. (#303)
+
 - Restore the arithmetic-mean filter, accept real arrays in channelwise filters
   and sign utilities, and normalize IMG window sizes consistently across all
   eight filters, including default floating widths. (#314, #315, #316)
+
 - Restore the valid Cholesky method in `lp_model`. (#300)
 
-### RNMRTK calibration and layout
+### Bug fixes: RNMRTK calibration and layout
 
 - Correct carrier conversion from ppm to Hz and associate array axes with
   their numbered metadata, including cyclic 3D/4D layouts. Rebuild affected
   axes and universal dictionaries. (#301, #306)
+
 - Read sample packing from the fastest layout dimension and honor `dim_order`
   during dictionary creation and converter export. Preserve complex direct-axis
   point counts, including odd sizes, and reject invalid permutations. (#311, #312)
 
-### Fitting and uncertainties
+### Bug fixes: fitting and uncertainties
 
 - Evaluate bounded analytic Jacobians in the same transformed coordinates as
   residuals; refit earlier models that combined bounds with `Dfun`. (#302)
+
 - Restore complete fitting output with current NumPy and compute covariance
   using the correct pivot and external parameter scales. Covariance and
   derived uncertainties remain unavailable at parameter bounds, including
@@ -202,34 +148,43 @@ original nmrglue project and are preserved for attribution and continuity.
   prediction, channel packing and header calibration. Reject empty or unequal
   external comparisons, qualify integer real-input FSH against NMRPipe, and
   verify the development no-op directly. (#317, #318)
+
 - Report autonomous branch coverage through the existing global Codecov badge;
   checks remain informational, with no new blocking percentage. (#308)
 
 ## 1.6.0 - 2026-11-25
 
+### Features
+
 - Accept declared simultaneous QSIM as well as DQD for TPPI/QSEQ JCAMP
   normalization. Preserve JCAMP sample units and keep sequential/unknown modes
   rejected; native Bruker NC is not an implicit normalization scale. (#298)
+
+- Normalize declared JCAMP-DX TPPI and QSEQ DQD FIDs with an explicit physical
+  indirect dwell and conjugation. Record QSEQ sign alternation and retain the
+  declared sampling grid and unapplied filter metadata. (#294)
+
+### Bug fixes
 
 - Reject a nonfinite initial or fitted ACME score explicitly instead of
   returning misleading phase angles. Exclude undefined or overflowing trial
   scores without changing the historical finite objective; adjust initial
   phases or rescale the input when needed. (#297)
 
+### Documentation and qualification
+
 - Document native experimental TPPI JCAMP decoding checks against two public
   CC0 Bruker NOESY acquisitions and TopSpin 4.5.0 exports. Distinguish exact
   raw/stored-spectrum parity from unapplied filtering, phase and native QSEQ
   qualifications. (#295)
-
-- Normalize declared JCAMP-DX TPPI and QSEQ DQD FIDs with an explicit physical
-  indirect dwell and conjugation. Record QSEQ sign alternation and retain the
-  declared sampling grid and unapplied filter metadata. (#294)
 
 - Document the separately qualified plugin TPPI phase compensation against
   TopSpin PKNL on the two public 76-point-delay acquisitions. Keep reading
   free of implicit correction and distinguish remaining filter/phase limits. (#296)
 
 ## 1.5.0 - 2026-11-23
+
+### Features
 
 - Accept an explicit physical indirect dwell for QF JCAMP-DX FID normalization,
   retaining declared-grid provenance and unchanged sample values. Default QF
@@ -255,6 +210,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## 1.4.0 - 2026-11-23
 
+### Features
+
 - Add the explicit `jcampdx-fid-2d` interop profile for regular T1/T2 R/I
   pages and bounded QF normalization. Require the declared acquisition
   scheme, explicit QF confirmation and complex-sign choice; leave echo/anti-echo
@@ -264,6 +221,8 @@ original nmrglue project and are preserved for attribution and continuity.
   `show_all_data=True`. Recognize their direct dimension as time-domain in
   `guess_udic()` and derive its spectral width from the sampling interval.
   The legacy universal dictionary still describes only the direct dimension. (#285)
+
+### Bug fixes
 
 - Restore distribution-based baseline correction with point-aligned centered
   noise windows, interpolation between both segment boundaries and mean
@@ -281,17 +240,8 @@ original nmrglue project and are preserved for attribution and continuity.
 - Build one positive-threshold segment per peak in the slow detector instead
   of passing the complete peak list to the single-segment helper. (#280)
 
-- Check exact peak-position tuples and counts in synthetic regression tests
-  instead of permissive relative tolerances and independent axis sorting. (#276)
-
-- Validate Gaussian fitting convergence, recovered parameters and residuals
-  against a reproducible analytic synthetic signal. (#277)
-
 - Compare metadata dictionary keys symmetrically, excluding only the explicit
   NMRPipe display fields when requested. (#278)
-
-- Isolate NMRPipe comparison writes in temporary copies, restore their working
-  directory on failure and reject failed external commands before comparison. (#279)
 
 - Preserve `autops` return values when SciPy solver diagnostic options
   `full_output` or `retall` are requested. (#273)
@@ -321,28 +271,45 @@ original nmrglue project and are preserved for attribution and continuity.
 
 - Remove the complete constant baseline at `cbf(last=100)`, support floating
   percentages and reject invalid percentages or empty traces. (#264)
+
 - Preserve the selected Spinsolve binary filename and mark known processed
   spectra as frequency-domain in `guess_udic`. (#265)
 
 - Reject inconsistent NUS expansion geometry before allocating the full grid,
   preventing silent trace loss, branch overwrites and negative-index placement. (#262)
   Compute valid narrow-integer NumPy coordinates without index overflow. (#266)
+
 - Normalize Bruker integer conversion safely across the float64 dynamic range,
   without mutating the input or silently overflowing large signals. (#263)
 
+### Validation
+
+- Check exact peak-position tuples and counts in synthetic regression tests
+  instead of permissive relative tolerances and independent axis sorting. (#276)
+
+- Validate Gaussian fitting convergence, recovered parameters and residuals
+  against a reproducible analytic synthetic signal. (#277)
+
+- Isolate NMRPipe comparison writes in temporary copies, restore their working
+  directory on failure and reject failed external commands before comparison. (#279)
+
 ## 1.3.2 - 2026-11-20
+
+### Features
 
 - Read JEOL 2D float32 storage without widening its raw sections. Normalize
   regular real_complex/real_complex acquisitions with the historical signs
   available through the legacy presentation. (#259)
 
-- Recover the final JEOL JDF acquisition parameter in the legacy reader
-  when the declared block confirms an inclusive last index and the record
-  can be decoded. (#257)
-
 - Normalize uniform complex/complex JEOL 2D acquisitions as two stored
   branches with calibrated F1 and F2 times. The optional legacy presentation
   preserves the historical signs and repeats each F1 time for its two rows. (#256)
+
+### Bug fixes
+
+- Recover the final JEOL JDF acquisition parameter in the legacy reader
+  when the declared block confirms an inclusive last index and the record
+  can be decoded. (#257)
 
 - Respect both ends of the JEOL 2D valid window. Keep complete indirect
   quadrature pairs when selecting a window in complex/complex data, and
@@ -350,16 +317,24 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## 1.3.1 - 2026-11-14
 
+### Bug fixes
+
 - Recover the referenced frequency axis for even-length processed 1D Tecmag
   TNT spectra in descending TNMR order. Warn when multidimensional TNT
   axis calibration and FFT flags still need TNMR verification. (#235, #240)
+
 - Preserve the calibrated axis and strip width of processed Bruker strips
   when using `strip_fake=True` with processing parameters. (#238)
+
 - Read compact JCAMP-DX 2D NTUPLES exports with signed axis factors and
   truncated F2 line anchors. Preserve widths and multiplicities in XYW and
   XYM coordinate tables. (#239, #241)
+
 - Reject active NumPy masks on interop axes, reader data, components, and
   normalized acquisition data before ndarray conversion. (#253)
+
+### Documentation
+
 - Expand the format references and Bruker interoperability tutorial.
   Clarify Colab installation, example downloads, and contributor validation
   and migration guidance. (#242, #243, #244, #245, #246, #247, #248, #249,
@@ -367,15 +342,22 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## 1.3.0 - 2026-11-11
 
-- Reject multidimensional inputs to the built-in ACME score in `autops()`.
-  Pass a single trace or an explicit custom score for multidimensional data.
-
-- Publish the Conda package automatically after the GitHub release, with
-  manual publication available for historical tags.
+### Features
 
 - Estimate zero- and first-order phase corrections with masked ACME or local
   DISPA references. Both can account for a provisional linear background and
   fit zero-order phase with a fixed slope derived from acquisition timing. (#236)
+
+- Normalize complete uniform Bruker States SER acquisitions with direct DQD,
+  preserving the stored branches without applying TPPI alternation.
+
+- Record manual or source-verified Agilent 2D States quadrature in interop
+  while preserving the stored complex branches.
+
+### Bug fixes
+
+- Reject multidimensional inputs to the built-in ACME score in `autops()`.
+  Pass a single trace or an explicit custom score for multidimensional data.
 
 - Match JEOL 2D universal-dictionary metadata to the NumPy array order,
   with indirect F1 on rows and direct F2 on columns. (#234)
@@ -392,53 +374,73 @@ original nmrglue project and are preserved for attribution and continuity.
   States-TPPI and echo/anti-echo profiles, including with explicit acquisition
   file lists. (#229)
 
-- Normalize complete uniform Bruker States SER acquisitions with direct DQD,
-  preserving the stored branches without applying TPPI alternation.
-
-- Record manual or source-verified Agilent 2D States quadrature in interop
-  while preserving the stored complex branches.
+### Documentation
 
 - Demonstrate automatic phasing of a synthetic spectrum in the processing
   tutorial. (#233)
 
+### Packaging and maintenance
+
+- Publish the Conda package automatically after the GitHub release, with
+  manual publication available for historical tags.
+
 ## 1.2.4 - 2026-11-10
+
+### Features and bug fixes
 
 - Read short indexed SIMPSON XREIM files, padded headers, and complete
   XYREIM grids with or without blank separators. Set `legacy_layout=True`
   to sort both XYREIM axes for SpectroChemPy compatibility. Reject incomplete
   TEXT blocks and incomplete or duplicated XYREIM samples. (#223)
+
 - Expose the JEOL complex 1D carrier offset and opt-in historical
   presentation. Qualify the direct F2 convention for regular and listed 2D
   acquisitions. The listed presentation pairs each acquired F1 time with
   its two historical rows. F1 remains unqualified. (#220, #221, #222)
+
+### Documentation
+
 - Organize the workflow guides and JBNMR examples under Tutorials, restore
   historical data links, and document verified experimental results. (#216)
 
 ## 1.2.3 - 2026-11-09
 
+### Features
+
 - Normalize Agilent/Varian States, TPPI and flat FID series from verified
   binary storage. Expose the physical time grid where declared, preserve
   trace order, and offer explicit historical display and NS/NE scaling.
   (#213, #214, #217)
+
+- Offer an opt-in Agilent 1D FID presentation with explicit NS/NE scaling
+  and the historical direct FFT convention. (#210)
+
+### Bug fixes
+
 - Preserve all raw Varian traces when declared 3D or 4D geometry disagrees
   with the binary matrix. Derive the third phase count from `phase3` and
   offer the legacy presentation of a single stored trace. (#218)
-- Offer an opt-in Agilent 1D FID presentation with explicit NS/NE scaling
-  and the historical direct FFT convention. (#210)
+
 - Keep integration uncertainty nonnegative after signed normalization and
   reject a zero reference integral. (#208)
+
 - Fix automatic peak-minima phasing when a scoring window reaches a
   spectrum boundary. (#207)
+
+### Documentation
+
 - Link to PyPI and Conda releases from the documentation toolbar, remove
   page downloads and improve dark-mode visibility in mobile navigation.
   (#215)
+
 - Document the Cadzow 2D result change in the migration guide and require
   a migration-note review for each release. (#212)
+
 - Improve the homepage FID contrast in light and dark themes. (#211)
 
 ## 1.2.2 - 2026-11-09
 
-- Fix Cadzow enhancement for 2D arrays by processing each row independently. (#205)
+### Features
 
 - Allow Bruker raw readers to retain flat samples after a declared shape
   mismatch, select the historical layout, and skip opening the NUS schedule
@@ -459,73 +461,94 @@ original nmrglue project and are preserved for attribution and continuity.
 - Normalize complete uncorrected Bruker QF SER grids for interop while
   preserving the stored complex convention and calibrated time axes. (#199)
 
-- Describe deferred DC, digital-filter and scan/gain preparation for
-  normalized Bruker 1D FIDs without applying the corrections at import. (#198)
-
 - Extend Bruker 1D FID interop with optional storage-length preservation,
   DC removal before digital filtering, and scan/gain normalization. (#197)
 
+### Bug fixes
+
+- Fix Cadzow enhancement for 2D arrays by processing each row independently. (#205)
+
+### Documentation
+
+- Describe deferred DC, digital-filter and scan/gain preparation for
+  normalized Bruker 1D FIDs without applying the corrections at import. (#198)
+
 ## 1.2.1 - 2026-11-08
+
+### Features
 
 - Offer acquisition-centered axes and optional receiver-gain normalization for
   the Bruker 1D processed interop profile. (#195)
 
+- Normalize complete raw NMRPipe QF 2D grids after explicit confirmation. (#193)
+
+### Documentation
+
 - Document the Bruker post-FFT digital-filter phase convention and how to use
   it with NMRPipe-style positive-exponent FFTs. (#194)
 
-- Normalize complete raw NMRPipe QF 2D grids after explicit confirmation. (#193)
-
 ## 1.2.0 - 2026-11-08
 
-### Interoperability
+### Features: interoperability
 
 - Use `nmrglue.interop.read(path, profile=None, **options)` to select a profile
   explicitly or detect recognized headers and dataset directories. Use
   `nmrglue.interop.normalize(result, **options)` to validate and normalize a
   supported result using its reported profile. Profile-specific options and
   confirmations still apply. (#180, #181)
+
 - **Bruker/TopSpin:** Read raw 1D FIDs, stored 2D SER traces, and qualified QF
   and States-TPPI acquisitions. Normalize complex QSIM/DQD 1D FIDs with
   documented padding, sign, and optional digital-filter handling. Read
   processed 1D and stored 2D data and normalize complete 1D spectra and
   qualified four-component 2D int32 spectra with calibrated axes.
   (#140, #142, #144, #156, #158, #162, #164)
+
 - **Agilent/Varian:** Read stored traces, descriptive 2D States acquisitions,
   and complex 1D FIDs. Normalize the supported 1D profile without rescaling
   samples and expose reference candidates and requested and completed
   scan-count evidence. Use the observed transmitter nucleus `tn` for the
   acquisition label, leaving it unknown when absent. (#146, #151, #152, #153, #154, #155, #164)
+
 - **NMRPipe:** Read and normalize complete processed 1D spectra with
   last-point ORIG calibration. Read 2D storage in file order and normalize
   qualified frequency, time, and mixed-domain grids, including supported
   States and pure TPPI layouts. Export qualified 1D and raw 2D QF and
   States-TPPI `ReadResult` profiles to float32 NMRPipe storage.
   (#141, #143, #145, #159, #161, #165, #166, #167)
+
 - **nmrML:** Extend 1D reading and add a precision-preserving writer with
   optional XSD validation. Interop supports raw and processed 1D, real
   processed 2D, and qualified raw 2D echo/anti-echo pairs. Reduce decoding
   time and peak memory for the official 2D HSQC compatibility profile.
   (#160, #168, #169, #185)
+
 - **JEOL JDF:** Read and normalize complex 1D FIDs and qualified regular or
   listed-axis 2D acquisitions. Preserve 2D storage geometry and the
   acquired indirect branches for NUS data. (#170, #171, #172)
+
 - **JCAMP-DX:** Read and normalize regular real 1D spectra, complex 1D
   NTUPLES FIDs, and real 2D NTUPLES spectra with explicit F1 pages.
   (#173, #174, #175)
+
 - **SIMPSON:** Read and normalize native complex 1D and 2D FIDs and spectra
   in TEXT and BINARY formats. (#176, #177, #178, #179)
 
-### Compatibility and fixes
+### Bug fixes and compatibility
 
 - Fix indexing and slicing of 1D Bruker FIDs opened with `read_lowmem()`. (#189, #190)
+
 - Fix Bruker low-memory trace offsets for real int32 and real or complex
   float64 data. Preserve fractional values in real float64 reads. (#191)
+
 - The package attribute `nmrglue.interop.normalize` now refers to the generic
   function. Import individual normalizers from `nmrglue.interop.normalize`
   or from `nmrglue.interop`. (#180)
+
 - Automatic Bruker pdata 1D detection uses stored scale
   (`scale_data=False`). Pass `scale_data` explicitly when the scale matters,
   especially when comparing with the specialized reader. (#181)
+
 - Preserve real and imaginary samples independently when decoding NMRPipe
   complex traces containing infinities or NaNs. (#165)
 
@@ -533,58 +556,88 @@ original nmrglue project and are preserved for attribution and continuity.
 
 - Put installation, a runnable example, and the additions in released
   versions of nmrglue-ng at the top of the repository and PyPI README. (#186)
+
 - Add a home-page migration guide for users of the historical nmrglue distribution. (#188)
+
 - Clarify the interop workflow and restore mobile documentation navigation.
   Shorten the tutorial and add a profile table covering detection, reader
   options, and normalization, with format conventions on a separate page.
   (#163, #187)
 
-### Project infrastructure
+### Packaging and maintenance
 
 - Derive the Conda package version from the release tag and automate PyPI
   and GitHub Release publication from validated tags. (#134, #136, #139)
+
 - Align commit-subject and pull-request-title prefixes with SpectroChemPy and
   validate pull-request titles in CI. (#157)
 
 ## 1.1.2 - 2026-10-23
 
+### Documentation
+
 - Link the complete release notes from the documentation home page.
+
+### Packaging and maintenance
+
 - Update the publication and artifact workflows to a hash-verified pip
   security release and document temporary certificate guidance. (#130)
 
 ## 1.1.1 - 2026-10-23
 
+### Features
+
 - Publish noarch Conda packages on `spectrocat`, with a constraint against
   installing both distributions in one environment. (#117)
+
+### Bug fixes
+
 - Correct 1D and multidimensional integration noise estimates to use the
   same bin width or volume as the integral. Fix multidimensional noise-region
   indexing. (upstream #295, #296, fork #128)
+
 - Restore slicing, iteration and axis transforms for the HDF5 low-memory
   wrappers `glue_2d` and `glue_3d`. Their `order` argument uses numeric
   file-axis indices. (#122)
+
+### Documentation
+
 - Simplify the documentation home page labels. (#127)
+
+### Validation and maintenance
+
 - Add spelling and import checks for maintained sources and extend static
   typing checks from interop to the whole package. Improve the missing-key
   error for Spinsolve acquisition metadata. (#118, #120, #121, #124, #125)
 
 ## 1.1.0 - 2026-10-16
 
+### Features
+
 - Introduce the optional `nmrglue.interop` API with `ReadResult`. Its first
   profile reads processed Bruker/TopSpin 1D data with a calibrated Hz axis,
   named components and validated diagnostics. Historical `(dic, data)`
   readers keep their existing return values. (#113)
+
+### Documentation
+
 - Publish the public documentation in English at the version root, clarify
   the project's relationship to upstream, and explain Bruker status
   parameter files and explicit `procs_files` selection. (#104, #114, #115)
 
 ## 1.0.2 - 2026-10-14
 
+### Packaging and documentation
+
 - Derive the package version from Git tags with setuptools-scm. Display the
   version in the documentation navigation, or `dev` for development builds.
+
 - Point package metadata to the stable documentation and publish release
   notes generated from the changelog.
 
 ## 1.0.1 - 2026-10-14
+
+### Documentation
 
 - Point the README and package metadata to stable Read the Docs. Build the
   English API reference at the version root and keep the historical JBNMR
@@ -592,23 +645,32 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## 1.0.0 - 2026-10-14
 
+### Bug fixes
+
 - Preserve descending processed JCAMP-DX `FIRSTX` and `LASTX` coordinates
   when building axes with `guess_udic()` and `uc_from_udic()`.
   (#87, issue #86)
+
+### Documentation
+
 - Introduce tutorial-first documentation with downloadable MyST-NB notebooks
   and reproducible inputs. Cover reading and calibrated axes, plotting,
   conversion, processing, quantification, simulation and low-memory access.
   Keep historical examples available and provide a fast documentation build.
   (#85, #90, #92, #93, #94, #95)
+
 - Publish English and French documentation builds and provide a dedicated
   contributor guide. (#96)
+
+### Validation and packaging
+
 - Add the CC0 JEOL epicatechin fixture and verify its samples and metadata.
   Stop retaining built distributions from routine CI and release dry runs
   while continuing to validate them. (#89, #91)
 
 ## 1.0.0rc1 - 2026-10-11
 
-### Installation and compatibility
+### Packaging and compatibility
 
 - Publish under the distribution name `nmrglue-ng` with a `pyproject.toml`
   build, retaining the `nmrglue` import. Update source installation
@@ -616,7 +678,7 @@ original nmrglue project and are preserved for attribution and continuity.
   `nmrglue.fileio.tests` and `nmrglue.analysis.tests` namespaces. Tests and
   fixtures remain in the source distribution. (#3, #11, #64)
 
-### File formats and processing
+### Features and bug fixes
 
 - **Bruker:** Support explicit processing-parameter axis selection with
   `pdata=True`, preserving default acquisition precedence. Add optional
@@ -625,6 +687,7 @@ original nmrglue project and are preserved for attribution and continuity.
   default. Make JCAMP text decoding locale-independent and handle CR-only
   records. The decoding fixes adapt jjhelmus/nmrglue#261 (harivyasi).
   (#50, #51, #53, #55, #81)
+
 - **JCAMP-DX:** Read multiple and nested LINK blocks, multidimensional
   NTUPLES pages, and XYPOINTS/PEAKTABLE coordinate pairs with scaling and
   decimal commas. Add configurable decoding errors via `read_err`.
@@ -633,39 +696,46 @@ original nmrglue project and are preserved for attribution and continuity.
   data and domain metadata, and derive the carrier for processed spectra.
   Related upstream work includes jjhelmus/nmrglue#231, #284 and #291.
   (#46, #47, #49, #52, #54, #63)
+
 - **NMRPipe:** Preserve `FDDMXVAL` in conversions and write compatible
   `FDPIPECOUNT` metadata. Correct 2D extraction bounds and indirect sizes,
   including rounded-window placement after clipping. The extraction fix
   adapts jjhelmus/nmrglue#289 (reneeotten). Match NMRPipe's ZD width and
   `HT -ps90-180` conventions. (#9, #13, #15, #62, #65)
+
 - **SIMPSON:** Return shape `(NP,)` for single-element 1D TEXT and BINARY
   data, matching XREIM and RAWBIN. Multi-element 1D and 2D shapes are
   unchanged. (#66)
+
 - **Agilent/Varian:** Fix multi-trace block-header reads and preserve each
   block's header in low-memory writes. Add the `correct` option and derive
   structural header fields from the written data layout. Includes
   adaptations of jjhelmus/nmrglue#268 and #270. (#36, #37, #38)
+
 - **Low-memory access:** Repair copying and negative-axis handling, including
   Bruker and RNMRTK subclasses, based on jjhelmus/nmrglue#272. Match NumPy
   for 1D transpose and reject floating-point axes. Restore linear prediction
   with current SciPy. (#14, #33, #56, #57)
 
-### Validation and documentation
+### Validation, documentation and maintenance
 
 - Define self-contained, external dataset, optional dependency and NMRPipe
   test profiles. Add a versioned manifest with integrity, availability and
   redistribution evidence. Separate local corpus use from redistribution
   and make the verifier report incomplete critical coverage separately.
   (#5, #39, #61, #67, #68)
+
 - Package redistributable Bruker, JEOL and JCAMP-DX fixtures, including
   nmrXiv P33 and P52, Harvard Dataverse Rutin, and MIT-licensed cheminfo
   JEOL samples. Replace release-critical Bruker pdata and JCAMP-DX corpus
   dependencies with checked fixtures and document unavailable real-axis
   JEOL cases. (#18, #40, #41, #42, #43, #44, #45, #69, #74)
+
 - Expand autonomous coverage for Bruker, JCAMP-DX, CSDM, NMRPipe, RNMRTK and
   SIMPSON, and use symmetric numerical tolerances. Validate on Windows and
   macOS and test the wheel built from the source distribution.
   (#21, #22, #23, #24, #25, #29, #34)
+
 - Restore Read the Docs builds, add a release-artifact dry run and
   pre-commit checks, and document the contribution process, roadmap,
   changelog policy and agent workflow. Replace Travis CI and TODO.txt.
