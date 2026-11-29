@@ -20,6 +20,12 @@ Versions without a published Git tag describe development or release preparation
   axes retain DQD (`AQ_mod=3`). Regenerate affected real exports from their
   original arrays. (#375)
 
+### Tests
+
+- Exercise processed Bruker component selection, tiled 2D/3D storage, byte
+  order, numeric types and intensity scaling with independent synthetic binary
+  fixtures. Cover incomplete geometry and scaling metadata explicitly. (#377)
+
 ## 1.6.2 - 2026-11-29
 
 ### Bug fixes: processing and prediction
