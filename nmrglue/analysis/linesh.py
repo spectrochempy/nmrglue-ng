@@ -275,9 +275,7 @@ def fit_spectrum(spectrum, lineshapes, params, amps, bounds, ampbounds,
         t = fit_NDregion(region, ls_classes, ecparams, camps, ecbounds,
                          campbounds, wmask, error_flag, **kw)
         if error_flag:
-            ecpbest, acbest, ecpbest_err, acbest_err, ier = t
-            cpbest_err = [[ls.remove_edge(p, (mn, mx)) for ls, mn, mx, p in
-                          zip(ls_classes, rmin, rmax, g)] for g in ecpbest_err]
+            ecpbest, acbest, cpbest_err, acbest_err, ier = t
         else:
             ecpbest, acbest, ier = t
 
