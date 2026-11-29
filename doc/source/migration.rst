@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Recompute ``proc_base.smo`` and ``proc_base.center`` results when the radius
+  makes both edge windows overlap or exceeds the vector length. Each moving
+  mean now counts the available samples once, without double normalization or
+  out-of-bounds indexing. Output dtype is retained; the NMRPipe wrapper keeps
+  its separately defined left-edge treatment.
+
 * Recompute spectra processed by ``proc_base.roll``, ``proc_base.cs`` or
   ``pipe_proc.cs`` with zero points and ``neg=True``: these calls now leave
   all samples intact instead of negating the complete spectrum. Nonzero
