@@ -595,7 +595,7 @@ class udata_nd(fileiobase.data_nd):
 
         if "realfactor" in self._iproc:
             data.real = data.real * self._iproc['realfactor']
-        if "imagfactor" in self._iproc:
+        if "imagfactor" in self._iproc and np.iscomplexobj(data):
             data.imag = data.imag * self._iproc['imagfactor']
 
         # output processing
@@ -612,7 +612,7 @@ class udata_nd(fileiobase.data_nd):
 
         if "realfactor" in self._oproc:
             data.real = data.real * self._oproc['realfactor']
-        if "imagfactor" in self._oproc:
+        if "imagfactor" in self._oproc and np.iscomplexobj(data):
             data.imag = data.imag * self._oproc['imagfactor']
 
         return data.astype(self._odtype)

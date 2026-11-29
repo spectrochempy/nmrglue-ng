@@ -54,6 +54,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Accept unbounded `None` forms in `fit_spectrum` at full, peak, dimension
   and parameter levels, including amplitude bounds. Translate finite location
   limits without mutating caller data or assuming a fixed parameter count. (#364)
+- Preserve real-valued data during low-memory conversion when an imaginary
+  channel factor is configured, matching in-memory conversion instead of
+  raising `TypeError`. Existing sign alternation remains unchanged. (#367)
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,
   covering kernel alignment, normalization, wide windows and trace isolation. (#349)
 - Add 61 autonomous phase-estimation cases for signed DISPA recovery,
