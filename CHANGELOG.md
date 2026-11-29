@@ -11,6 +11,8 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Preserve caller-owned baseline node lists when `pipe_proc.base(last=True)`
+  includes the final point, so the same configuration can be reused. (#379)
 - Update NMRPipe time-domain `LS`/`RS` sizes from the existing apodization
   count with `sw=True`, using the stored length when that count is zero and
   clipping to the available vector length. Preserve zero-filled samples. (#378)
