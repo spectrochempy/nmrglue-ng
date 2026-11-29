@@ -8,7 +8,7 @@ original nmrglue project and are preserved for attribution and continuity.
 ## Unreleased
 
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,
-  covering kernel alignment, normalization, wide windows and trace isolation. (#348)
+  covering kernel alignment, normalization, wide windows and trace isolation. (#349)
 - Add 61 autonomous phase-estimation cases for signed DISPA recovery,
   diagnostics, identifiable input domains and delay-unit conversion. (#347)
 - Add 59 autonomous lineshape cases with analytical and convolution oracles,
