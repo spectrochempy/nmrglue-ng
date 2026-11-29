@@ -60,6 +60,12 @@ Developer Information
 
 See :ref:`developer-bruker-format-notes` for storage and parser details.
 
+``create_dic`` and ``create_acqus_dic`` declare real axes as single-channel
+QF (``AQ_mod=0``) and complex axes as DQD (``AQ_mod=3``). Earlier versions
+incorrectly declared real axes as simultaneous quadrature (``AQ_mod=1``).
+This corrects metadata generation; it does not add padding or qualify general
+pulse-program and multidimensional acquisition semantics.
+
 Developer Functions
 ^^^^^^^^^^^^^^^^^^^
 

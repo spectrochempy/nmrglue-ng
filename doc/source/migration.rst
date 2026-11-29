@@ -84,11 +84,10 @@ imbalance and for some symmetric signals. Native Varian multi-trace and general
 Varian phase-angle fields are not exposed by repacking; retain the raw word
 with ``repack=False`` when those bits are needed.
 
-Two Bruker paths remain known defects in the current development source:
-explicit acquisition/processing file lists in ``bruker.write`` can raise
-``UnboundLocalError``, and ``create_dic`` can label real data as complex
-(``AQ_mod=1``). Check metadata and readback when using these paths. See :ref:`the storage checklist <migration-storage>` for the corrected RNMRTK
-byte-order and 1D low-memory paths.
+Explicit acquisition/processing file lists in ``bruker.write`` remain a known
+failure path in the current development source (``UnboundLocalError``).
+See :ref:`the storage checklist <migration-storage>` for corrected Bruker
+real-axis metadata and RNMRTK byte-order and 1D low-memory paths.
 
 Increasing JCAMP-DX frequency axes
 ----------------------------------

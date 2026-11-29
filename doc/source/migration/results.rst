@@ -83,6 +83,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Regenerate real Bruker exports made through ``create_dic`` from their original
+  real arrays. Generated acquisition parameters now use single-channel QF
+  (``AQ_mod=0``); earlier ``AQ_mod=1`` could combine successive real samples
+  into complex pairs on reread, halving the point count. Complex-axis DQD
+  metadata is unchanged. This fix does not add padding or qualify general
+  pulse-program or indirect-quadrature handling.
+
 * Retry Varian reads whose ``nbheaders`` word contains metadata flags such as
   ``S_NI3``. Readers now count only the low four bits when locating samples.
   Regenerate affected exports whose header flags were previously interpreted
