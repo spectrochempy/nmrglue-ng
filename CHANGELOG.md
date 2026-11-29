@@ -14,6 +14,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 - Align NMRPipe unit-converter scales and limits with one-based sample indices,
   correcting the one-point offset in ppm, Hz and time axes. (#353)
+- Validate NMRPipe smoothing radii before numerical work: reject non-integers,
+  negative values and radii exceeding the last-axis length, replacing oversized
+  index errors with a documented `ValueError`. Preserve supported edge behavior;
+  use `proc_base.smo` for arbitrary non-negative radii with clipped means. (#355)
 - Count only selected observations in masked-fit uncertainty estimates; report
   unavailable errors when no residual degrees of freedom remain. (#352)
 - Preserve standard errors when translating regional fit coordinates, removing
