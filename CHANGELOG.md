@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Add 61 autonomous phase-estimation cases for signed DISPA recovery,
+  diagnostics, identifiable input domains and delay-unit conversion. (#347)
 - Add 59 autonomous lineshape cases with analytical and convolution oracles,
   parameter guessing, region translation and half-height edge coverage. (#346)
 - Normalize moving-average smoothing once per point using the available samples,
