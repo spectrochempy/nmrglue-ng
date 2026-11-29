@@ -677,18 +677,19 @@ def calc_errors(region, ls_classes, p, cov, n_peaks, wmask):
 
     Returns
     -------
-    errors : ndarray
-        Array of standard errors of parameters in p.
+    errors : ndarray or list
+        Standard errors of parameters in p. Entries are None when covariance
+        is unavailable or no residual degrees of freedom remain.
 
     """
     # calculate the residuals
     resid = err_NDregion(p, region, region.shape, ls_classes, n_peaks, wmask)
     SS_err = np.power(resid, 2).sum()   # Sum of squared residuals
-    n = region.size  # size of sample XXX not sure if this always makes sense
+    n = np.count_nonzero(wmask)
     k = p.size - 1   # free parameters
-    st_err = np.sqrt(SS_err / (n - k - 1))    # standard error of estimate
-    if cov is None:   # indicate that parameter errors cannot be calculated.
+    if cov is None or n <= p.size:
         return [None] * len(p)
+    st_err = np.sqrt(SS_err / (n - k - 1))    # standard error of estimate
     return st_err * np.sqrt(np.diag(cov))
 
 

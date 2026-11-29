@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Count only selected observations in masked-fit uncertainty estimates; report
+  unavailable errors when no residual degrees of freedom remain. (#352)
 - Preserve standard errors when translating regional fit coordinates, removing
   the spurious region-origin offset from peak-center uncertainty. (#351)
 - Return reusable, indexable peak parameter lists from table unpacking, restoring
