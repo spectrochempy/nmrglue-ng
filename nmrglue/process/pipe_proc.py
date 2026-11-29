@@ -3251,6 +3251,14 @@ def lp2d(dic, data, xOrd=8, yOrd=8, xSize="default", ySize="default",
     ndata : ndarray
         Array of NMR data with 2D linear prediction applied.
 
+    Raises
+    ------
+    ValueError
+        If the requested output has an odd row count in the real-direct,
+        complex-indirect NMRPipe storage layout. Choose an even ySize or
+        the default, which doubles the row count. Rejection precedes
+        prediction and header mutation.
+
     Notes
     -----
     This function applies the LP2D procedure as described in:
@@ -3268,6 +3276,12 @@ def lp2d(dic, data, xOrd=8, yOrd=8, xSize="default", ySize="default",
         ypred = data.shape[0]
     else:
         ypred = ySize - data.shape[0]
+
+    direct_fn = "FDF" + str(int(dic["FDDIMORDER"][0]))
+    if (dic[direct_fn + "QUADFLAG"] == 1 and dic["FDQUADFLAG"] == 0
+            and (data.shape[0] + ypred) % 2):
+        raise ValueError("LP2D requires an even number of output rows for "
+                         "real-direct/complex-indirect NMRPipe storage")
 
     # predict the X (last) axis.
     data = proc_lp.lp2d(data, xpred, yOrd, xOrd, yMirror, fix_pts, method)
@@ -3306,7 +3320,6 @@ def lp2d(dic, data, xOrd=8, yOrd=8, xSize="default", ySize="default",
     dic[fn + "TDSIZE"] = s
 
     dic["FDSLICECOUNT"] = data.shape[0]
-    direct_fn = "FDF" + str(int(dic["FDDIMORDER"][0]))
     if dic[direct_fn + "QUADFLAG"] == 1 and dic["FDQUADFLAG"] == 0:
         dic["FDSPECNUM"] = data.shape[0] / 2.
     else:

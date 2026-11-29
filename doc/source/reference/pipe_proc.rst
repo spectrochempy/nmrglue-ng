@@ -162,3 +162,22 @@ The current direct dimension is resolved through ``FDDIMORDER``, including
 transposed layouts. This keeps the output shape consistent on writing and
 reading a NMRPipe file. Quadrature flags and dimension ordering are preserved.
 Earlier versions retained the input counts after predicting additional rows.
+
+
+LP2D mixed-quadrature row domain
+--------------------------------
+
+When the current direct dimension is real and ``FDQUADFLAG`` indicates
+remaining complex data, NMRPipe stores ``FDSPECNUM`` as half the row count.
+An odd output row count cannot represent complete real/imaginary row pairs
+in this layout. ``lp2d`` now raises ``ValueError`` before either prediction
+or header updates when such an output is requested, including transposed
+physical-axis layouts.
+
+Choose an even ``ySize`` or keep the default, which doubles the row count.
+Earlier versions could return an array that reopened with a flat shape and
+a reshape warning. The array-only :func:`nmrglue.process.proc_lp.lp2d` remains
+available for numerical arrays without a NMRPipe serialization contract.
+Other quadrature layouts retain their existing odd-row behavior. Supply a
+header whose quadrature flags describe the input data rather than a blank
+header with unspecified quadrature.
