@@ -52,6 +52,25 @@ Transforms
     ha
     ht
 
+Real-transform validation
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The autonomous tests check the existing even-length packed real-transform
+convention with a dense trigonometric matrix, its independently solved inverse
+and explicit sample permutations. For output index ``k``, the Fourier mode is
+``m = (N/2-k) mod N``. The constant and Nyquist coefficients are ``x[0]`` and
+``x[N-1]``; interior packed pairs ``(x[2*j-1], x[2*j])`` contribute
+``2*x[2*j-1]*cos(2*pi*m*j/N) + 2*x[2*j]*sin(2*pi*m*j/N)``.
+
+Tests cover lengths 2, 4, 8 and 12, multiple traces, strided inputs,
+projection to real data, wrapper quadrature selection and FT flags. The
+historical float32 output precision is preserved. Separate native NMRPipe
+13.0 checks use synthetic 4-by-8 ramps with real/complex dimensions,
+reordered axes and both transform directions. They qualify those samples
+within float32 tolerances, without extending the general NMRPipe-parity
+claim (see the qualification on :func:`nmrglue.process.pipe_proc.rft`).
+These tests add coverage; they do not change the transform implementation.
+
 Standard NMR
 ------------
 
