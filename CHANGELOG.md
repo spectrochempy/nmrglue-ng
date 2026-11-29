@@ -7,6 +7,11 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Stabilize bounded-fit covariance at interior solutions by differentiating the
+  physical residual function, preserving fitted values and endpoint guards.
+  Full-output fits include additional covariance probes in `nfev`; their
+  `fjac` triangular block, `ipvt` and `qtf` describe the external Jacobian. (#354)
+
 - Align NMRPipe unit-converter scales and limits with one-based sample indices,
   correcting the one-point offset in ppm, Hz and time axes. (#353)
 - Validate NMRPipe smoothing radii before numerical work: reject non-integers,
