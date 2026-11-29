@@ -200,6 +200,15 @@ Transforms, phasing and quadrature
   all samples intact instead of negating the complete spectrum. Nonzero
   integer shifts retain their wrapped-sample sign convention.
 
+* Re-run temporal ``pipe_proc.ls`` or ``rs`` shifts with ``sw=True``
+  before subsequent apodization or time-size-dependent processing. Their
+  ``APOD`` and ``TDSIZE`` now follow the previous apodization count, using
+  the stored vector length when that count is zero, and remain between zero
+  and the stored length. Earlier ``rs`` retained stale counts and ``ls``
+  used the allocated length, potentially recording negative sizes. Integer
+  sample shifts themselves are unchanged. Fractional shift rounding against
+  NMRPipe remains a separate compatibility question.
+
 * Real-input phase correction returns complex arrays
   from ``proc_base.ps``, ``ps_exp`` and ``pipe_proc.ps``. Real inputs start
   with a zero imaginary component unless the wrapper's ``ht=True`` option

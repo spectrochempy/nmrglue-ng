@@ -919,7 +919,9 @@ def rs(dic, data, rs=0.0, sw=False):
     rs : float
         Number of points to right shift. Negative values will left shift.
     sw : bool
-        True to update chemical shift calibration parameters.
+        True to update chemical shift calibration parameters in the frequency
+        domain or APOD/TDSIZE in the time domain. Time sizes follow APOD
+        (or the stored length when zero), clipped to the stored length.
 
     Returns
     -------
@@ -937,10 +939,15 @@ def rs(dic, data, rs=0.0, sw=False):
 
     fn = "FDF" + str(int(dic["FDDIMORDER"][0]))  # F1, F2, etc
 
-    if sw and dic[fn + "FTFLAG"] == 1:
-        # we are in freq domain and must update NDORIG and NDCENTER
-        dic[fn + "CENTER"] = dic[fn + "CENTER"] + rs
-        dic = recalc_orig(dic, data, fn)
+    if sw:
+        if dic[fn + "FTFLAG"] == 1:
+            # we are in freq domain and must update NDORIG and NDCENTER
+            dic[fn + "CENTER"] = dic[fn + "CENTER"] + rs
+            dic = recalc_orig(dic, data, fn)
+        else:
+            size = dic[fn + "APOD"] or data.shape[-1]
+            size = min(data.shape[-1], max(0, size + int(rs)))
+            dic[fn + "APOD"] = dic[fn + "TDSIZE"] = size
     return dic, data
 
 
@@ -957,7 +964,9 @@ def ls(dic, data, ls=0.0, sw=False):
     ls : float
         Number of points to left shift. Negative values will right shift.
     sw : bool
-        True to update chemical shift calibration parameters.
+        True to update chemical shift calibration parameters in the frequency
+        domain or APOD/TDSIZE in the time domain. Time sizes follow APOD
+        (or the stored length when zero), clipped to the stored length.
 
     Returns
     -------
@@ -980,8 +989,9 @@ def ls(dic, data, ls=0.0, sw=False):
             dic[fn + "CENTER"] = dic[fn + "CENTER"] - ls
             dic = recalc_orig(dic, data, fn)
         else:   # time domain
-            dic[fn + "APOD"] = data.shape[-1] - ls
-            dic[fn + "TDSIZE"] = data.shape[-1] - ls
+            size = dic[fn + "APOD"] or data.shape[-1]
+            size = min(data.shape[-1], max(0, size - int(ls)))
+            dic[fn + "APOD"] = dic[fn + "TDSIZE"] = size
 
     return dic, data
 
