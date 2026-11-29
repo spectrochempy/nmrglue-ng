@@ -24,6 +24,10 @@ original nmrglue project and are preserved for attribution and continuity.
   round trips. These synthetic contracts do not establish general vendor
   equivalence. (#366)
 
+- Add autonomous Bruker raw binary regressions for complete and partial reads,
+  axis reordering, int32/float64, byte order, explicit shapes and both writers,
+  checking independently packed sample words and directory round trips. (#373)
+
 - Support simulation and fitting of one-point `scale` regions with empty shape
   parameters. Amplitude uncertainty remains unavailable without residual degrees
   of freedom. (#365)
