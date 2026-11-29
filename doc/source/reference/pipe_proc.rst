@@ -149,3 +149,16 @@ This validation defines the Python wrapper's supported domain. It does not
 claim that native NMRPipe supports every boundary case: oversized native SMO
 windows have been observed to abort. The historical left-edge convention is
 retained rather than extrapolating a new averaging rule beyond this domain.
+
+
+LP2D output trace counts
+------------------------
+
+``lp2d`` updates ``FDSLICECOUNT`` to the number of output rows and
+``FDSPECNUM`` to the corresponding NMRPipe serialized trace count. When the
+current direct dimension is real and the indirect dimension remains complex,
+``FDSPECNUM`` is half the stored row count; otherwise it is the row count.
+The current direct dimension is resolved through ``FDDIMORDER``, including
+transposed layouts. This keeps the output shape consistent on writing and
+reading a NMRPipe file. Quadrature flags and dimension ordering are preserved.
+Earlier versions retained the input counts after predicting additional rows.
