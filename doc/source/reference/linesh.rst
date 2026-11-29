@@ -5,6 +5,22 @@ nmrglue.linesh
 
 This module is imported as nmrglue.linesh and can be called as such
 
+Optional bounds in regional fits
+--------------------------------
+
+``fit_spectrum`` accepts ``bounds=None`` for all parameters, ``None`` for a
+peak or dimension, and ``None`` for an individual parameter. Explicit
+``(min, max)`` pairs may independently use ``None`` at either endpoint.
+``ampbounds=None`` leaves all amplitudes unbounded; an amplitude entry may
+also be ``None``. These forms follow ``fit_NDregion`` and may be mixed.
+
+Finite location endpoints are translated from spectrum to region coordinates;
+unbounded endpoints and non-location parameters retain their meaning.
+The input bounds and parameter lists are not modified. Regional lineshapes
+with a length-dependent parameter count, such as ``scale``, retain their
+usual regional parameter convention. Earlier ``fit_spectrum`` versions could
+raise ``TypeError`` while translating the documented unbounded forms.
+
 User Functions
 --------------
 

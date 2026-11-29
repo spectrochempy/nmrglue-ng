@@ -165,15 +165,17 @@ def fit_spectrum(spectrum, lineshapes, params, amps, bounds, ampbounds,
         for a given peak and dimension lineshape.
     amps : list
         P-length list of amplitudes.
-    bounds : list
-        List of bounds for parameter of same shape as params.  If none of the
+    bounds : list or None
+        List of bounds for parameters of the same shape as params. None
+        leaves all parameters unbounded; a peak or dimension may also be
+        None. Individual parameter entries may be None or (min, max).  If none of the
         parameters in a given dimension have limits None can be used,
         otherwise each dimension should have a list or tuple of (min,max) or
         None for each parameter. min or max may be None when there is no
         bounds in a given direction.
-    ampbounds : list
+    ampbounds : list or None
         P-length list of bounds for the amplitude with format similar to
-        bounds.
+        bounds. None leaves all amplitudes unbounded.
     centers : list
         List of N-tuples indicating peak centers.
     rIDs : list
@@ -229,8 +231,8 @@ def fit_spectrum(spectrum, lineshapes, params, amps, bounds, ampbounds,
         # select the parameter
         cparams = [params[i] for i in cpeaks]
         camps = [amps[i] for i in cpeaks]
-        cbounds = [bounds[i] for i in cpeaks]
-        campbounds = [ampbounds[i] for i in cpeaks]
+        cbounds = [None] * len(cpeaks) if bounds is None else [bounds[i] for i in cpeaks]
+        campbounds = None if ampbounds is None else [ampbounds[i] for i in cpeaks]
         ccenters = [centers[i] for i in cpeaks]
 
         # find the box edges
@@ -266,10 +268,20 @@ def fit_spectrum(spectrum, lineshapes, params, amps, bounds, ampbounds,
         ecparams = [[ls.add_edge(p, (mn, mx)) for ls, mn, mx, p in
                     zip(ls_classes, rmin, rmax, g)] for g in cparams]
 
-        # TODO make this better...
-        ecbounds = [[list(zip(*[ls.add_edge(b, (mn, mx)) for b in zip(*db)]))
-                    for ls, mn, mx, db in zip(ls_classes, rmin, rmax, pb)]
-                    for pb in cbounds]
+        ecbounds = []
+        for peak_bounds in cbounds:
+            if peak_bounds is None:
+                ecbounds.append(None)
+                continue
+            local_bounds = []
+            for ls, mn, mx, dim_bounds in zip(ls_classes, rmin, rmax, peak_bounds):
+                if dim_bounds is None:
+                    local_bounds.append(None)
+                    continue
+                pairs = [(None, None) if b is None else b for b in dim_bounds]
+                local_bounds.append(list(zip(*[ls.add_edge(b, (mn, mx))
+                                               for b in zip(*pairs)])))
+            ecbounds.append(local_bounds)
 
         # fit the region
         t = fit_NDregion(region, ls_classes, ecparams, camps, ecbounds,
@@ -324,15 +336,17 @@ def fit_NDregion(region, lineshapes, params, amps, bounds=None,
         for a given peak and dimension lineshape.
     amps : list
         P-length list of amplitudes.
-    bounds : list
-        List of bounds for parameter of same shape as params.  If none of the
+    bounds : list or None
+        List of bounds for parameters of the same shape as params. None
+        leaves all parameters unbounded; a peak or dimension may also be
+        None. Individual parameter entries may be None or (min, max).  If none of the
         parameters in a given dimension have limits None can be used,
         otherwise each dimension should have a list or tuple of (min,max) or
         None for each parameter. min or max may be None when there is no
         bounds in a given direction.
-    ampbounds : list
+    ampbounds : list or None
         P-length list of bounds for the amplitude with format similar to
-        bounds.
+        bounds. None leaves all amplitudes unbounded.
     wmask : ndarray, optional
         Array with same shape as region which is used to weight points in the
         error calculation, typically a boolean array is used to exclude
