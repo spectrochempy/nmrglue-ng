@@ -9,6 +9,12 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+### Bug fixes: processing
+
+- Update NMRPipe time-domain `LS`/`RS` sizes from the existing apodization
+  count with `sw=True`, using the stored length when that count is zero and
+  clipping to the available vector length. Preserve zero-filled samples. (#378)
+
 ### Bug fixes: file formats
 
 - Honor explicit acquisition and processing file lists in `bruker.write`,
