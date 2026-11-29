@@ -1,6 +1,12 @@
 nmrglue.util.xcpy
 =================
 
+For new scripts on recent TopSpin installations with the Bruker Python API,
+prefer the vendor-supplied ``xpy3`` launcher. See
+:doc:`../tutorials/topspin-python` for setup and practical Python 3 examples.
+The ``xcpy`` bridge remains supported for existing scripts and installations
+that need its argument-based interface; it is not deprecated.
+
 ``xcpy`` launches an external CPython script from the Jython interpreter in
 Bruker TopSpin. It passes the current dataset directory, EXPNO and PROCNO as
 three command-line arguments, unless ``--no-args`` is selected. The external

@@ -43,6 +43,7 @@ interpret chemical shifts. The worked examples include experimental plots.
     plotting
     ../how-to/plotting
     ../how-to/interactive
+    topspin-python
 
 3. Prepare and exchange data
 ----------------------------

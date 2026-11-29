@@ -7,6 +7,11 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Recommend TopSpin's native `xpy3` for new Python 3 scripts while keeping
+  `xcpy` supported. Add setup guidance and examples for the current dataset,
+  processed 1D export/plotting, signed ppm-region integration and named-region
+  monitoring across an explicit sample/condition list. (#356)
+
 - Stabilize LP2D predictions by modulus, preserving the phase or sign of
   oversized points. Avoid overflow/underflow from squaring the signal scale;
   acquired samples and unstabilized predictions remain unchanged. (#357)
