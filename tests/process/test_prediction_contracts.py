@@ -192,8 +192,11 @@ def test_pipe_two_dimensional_prediction(method, default, mirror):
     xsize, ysize = (16, 12) if default else (11, 9)
     expected = np.tile(0.8 ** np.arange(xsize), (ysize, 1))
     kwargs = {} if default else {"xSize": xsize, "ySize": ysize}
+    universal = ng.fileiobase.create_blank_udic(2)
+    for axis, size in enumerate(data.shape):
+        universal[axis].update(size=size, complex=False)
     header, actual = ng.pipe_proc.lp2d(
-        ng.pipe.create_empty_dic(),
+        ng.pipe.create_dic(universal),
         data,
         xOrd=1,
         yOrd=1,

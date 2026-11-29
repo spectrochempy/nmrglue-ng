@@ -21,6 +21,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Stabilize LP2D predictions by modulus, preserving the phase or sign of
   oversized points. Avoid overflow/underflow from squaring the signal scale;
   acquired samples and unstabilized predictions remain unchanged. (#357)
+- Keep LP2D stabilization finite for representable complex subnormal signals
+  by applying successive real scale factors instead of a complex division by
+  a tiny modulus. Preserve the same reciprocal magnitude-reduction rule. (#362)
 - Add autonomous real Fourier-transform regression oracles for packed samples,
   inverse recovery, spectrum permutations and NMRPipe-wrapper flags, plus
   separate native synthetic checks across quadrature and axis orders. (#360)
@@ -39,6 +42,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Update serialized trace counts after LP2D extends the indirect dimension,
   preserving the real-direct/complex-indirect count convention and allowing
   NMRPipe output files to reopen with their full predicted shape. (#358)
+- Reject odd LP2D output row counts before prediction when real-direct,
+  complex-indirect NMRPipe storage requires complete row pairs. Use an even
+  `ySize` or the default; other layouts and array-only LP2D are preserved. (#363)
 - Count only selected observations in masked-fit uncertainty estimates; report
   unavailable errors when no residual degrees of freedom remain. (#352)
 - Preserve standard errors when translating regional fit coordinates, removing
