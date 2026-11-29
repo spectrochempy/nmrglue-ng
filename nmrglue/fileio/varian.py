@@ -1549,14 +1549,15 @@ def make_blockheader(filedic=False, index=1):
     """
     dic = dict()
 
-    if filedic is False:
+    if filedic is not False:
         # common status flags
-        dic["S_DATA"] = filedic["S_DATA"]
-        dic["S_SPEC"] = filedic["S_SPEC"]
-        dic["S_32"] = filedic["S_32"]
-        dic["S_FLOAT"] = filedic["S_FLOAT"]
-        dic["S_COMPLEX"] = filedic["S_COMPLEX"]
-        dic["S_HYPERCOMPLEX"] = filedic["S_HYPERCOMPLEX"]
+        status = filedic.get("status", 0x9)
+        dic["S_DATA"] = filedic.get("S_DATA", status & 0x1)
+        dic["S_SPEC"] = filedic.get("S_SPEC", (status & 0x2) // 0x2)
+        dic["S_32"] = filedic.get("S_32", (status & 0x4) // 0x4)
+        dic["S_FLOAT"] = filedic.get("S_FLOAT", (status & 0x8) // 0x8)
+        dic["S_COMPLEX"] = filedic.get("S_COMPLEX", (status & 0x10) // 0x10)
+        dic["S_HYPERCOMPLEX"] = filedic.get("S_HYPERCOMPLEX", (status & 0x20) // 0x20)
     else:
         # common status flags
         dic["S_DATA"] = 1
