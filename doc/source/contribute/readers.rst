@@ -74,6 +74,13 @@ returned dictionary. Include the status files in the list to retain
 their metadata. See :doc:`../reference/bruker` for reading and writing
 procedures.
 
+Autonomous processed-storage tests also construct small tiled 2D and 3D
+arrays from independent scalar coordinates and binary words. They check
+component order, byte order, numeric storage types and ``NC_proc`` scaling,
+including sparse component sets and incomplete metadata. These synthetic
+contracts complement the licensed native 1D/2D fixtures; they do not qualify
+native 3D acquisition, indirect quadrature or TopSpin interoperability.
+
 .. _developer-varian-format-notes:
 
 Agilent/Varian format notes
