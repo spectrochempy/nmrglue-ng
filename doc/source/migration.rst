@@ -44,6 +44,10 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* ``linesh.unpack_table`` now returns the documented reusable parameter list,
+  suitable for direct fitting and indexing. Wrap it in ``iter(params)`` if a
+  custom consumer specifically needs an iterator.
+
 * Recompute ``proc_base.smo`` and ``proc_base.center`` results when the radius
   makes both edge windows overlap or exceeds the vector length. Each moving
   mean now counts the available samples once, without double normalization or

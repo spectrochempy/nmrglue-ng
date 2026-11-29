@@ -100,7 +100,7 @@ def unpack_table(rec, param_columns, amp_column):
         List of initial peak amplitudes.
 
     """
-    params = zip(*[zip(*[rec[c] for c in dc]) for dc in param_columns])
+    params = list(zip(*[zip(*[rec[c] for c in dc]) for dc in param_columns]))
     amps = rec[amp_column]
     return params, amps
 
