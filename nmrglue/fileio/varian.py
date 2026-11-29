@@ -962,7 +962,7 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
     if "blockheader" in dic and len(dic["blockheader"]) == data.shape[0]:
         for i in range(data.shape[0]):
             if repack:
-                bh = dic2blockheader(repack_blockheader(dic["blockheader"][0]))
+                bh = dic2blockheader(repack_blockheader(dic["blockheader"][i]))
             else:
                 bh = dic2blockheader(dic["blockheader"][i])
 
@@ -1073,7 +1073,7 @@ def write_fid_lowmem(filename, dic, data, torder='f', repack=False,
     if "blockheader" in dic and len(dic["blockheader"]) == dic["nblocks"]:
         for ntrace in range(nblocks):
             if repack:
-                bh = dic2blockheader(repack_blockheader(dic["blockheader"][0]))
+                bh = dic2blockheader(repack_blockheader(dic["blockheader"][ntrace]))
             else:
                 bh = dic2blockheader(dic["blockheader"][ntrace])
 

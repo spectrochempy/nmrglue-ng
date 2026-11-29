@@ -59,6 +59,11 @@ Consult the release notes for availability in your installed version.
   Standard errors no longer include the region origin; peak coordinates still
   use the full spectrum coordinate system.
 
+* Regenerate Varian exports written with an explicit ``blockheader`` list
+  and ``repack=True`` if their block metadata differ. Both writers now repack
+  each header instead of repeating the first block's index, phases and counters.
+  Sample payloads and the ``repack=False`` path retain their existing behavior.
+
 * ``linesh.unpack_table`` now returns the documented reusable parameter list,
   suitable for direct fitting and indexing. Wrap it in ``iter(params)`` if a
   custom consumer specifically needs an iterator.
