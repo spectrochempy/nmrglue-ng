@@ -85,6 +85,14 @@ scale and drift metadata stay with their corresponding samples. Earlier
 versions reused the first header for every block in this mode. The
 ``repack=False`` path retains its existing behavior.
 
+NI2 phase, absolute-value and power modes use masks ``0x800``, ``0x1000``
+and ``0x2000``, respectively, as defined by OpenVnmrJ ``data.h``.
+``blockheader2dic`` and ``repack_blockheader`` use these positions. Earlier
+versions shifted these three fields by one bit. Phase-angle mode fields are
+not exposed or preserved by repacking; use ``repack=False`` to retain a raw
+mode word containing unrepresented bits. This correction does not establish
+general 4D acquisition compatibility.
+
 .. autosummary::
     :toctree: generated/
 

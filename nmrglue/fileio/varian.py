@@ -1649,9 +1649,9 @@ def blockheader2dic(head):
     dic["NI_AVMODE"] = (dic["mode"] & 0x200) // 0x200
     dic["NI_PWRMODE"] = (dic["mode"] & 0x400) // 0x400
 
-    dic["NI2_PHMODE"] = (dic["mode"] & 0x1000) // 0x1000
-    dic["NI2_AVMODE"] = (dic["mode"] & 0x2000) // 0x2000
-    dic["NI2_PWRMODE"] = (dic["mode"] & 0x4000) // 0x4000
+    dic["NI2_PHMODE"] = (dic["mode"] & 0x800) // 0x800
+    dic["NI2_AVMODE"] = (dic["mode"] & 0x1000) // 0x1000
+    dic["NI2_PWRMODE"] = (dic["mode"] & 0x2000) // 0x2000
 
     return dic
 
@@ -1672,8 +1672,8 @@ def repack_blockheader(dic):
                    dic["NP_PWRMODE"] * 0x4 + dic["NF_PHMODE"] * 0x10 +
                    dic["NF_AVMODE"] * 0x20 + dic["NF_PWRMODE"] * 0x40 +
                    dic["NI_PHMODE"] * 0x100 + dic["NI_AVMODE"] * 0x200 +
-                   dic["NI_PWRMODE"] * 0x400 + dic["NI2_PHMODE"] * 0x1000 +
-                   dic["NI2_AVMODE"] * 0x2000 + dic["NI2_PWRMODE"] * 0x4000)
+                   dic["NI_PWRMODE"] * 0x400 + dic["NI2_PHMODE"] * 0x800 +
+                   dic["NI2_AVMODE"] * 0x1000 + dic["NI2_PWRMODE"] * 0x2000)
     return dic
 
 
