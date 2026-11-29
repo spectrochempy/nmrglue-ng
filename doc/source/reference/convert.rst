@@ -6,7 +6,7 @@ nmrglue.convert
 This modules is imported as nmrglue.convert and can be called as such.
 
 Real-valued low-memory conversions
----------------------------------
+----------------------------------
 
 An imaginary-channel factor applies only to complex-valued source data.
 Real-valued data retain their real channel and any configured indirect sign
