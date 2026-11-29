@@ -35,6 +35,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise Bruker acquisition/processing axis references, SR fallbacks,
+  extracted-region coordinates and FnMODE/MC2 metadata mappings, with native
+  CC0 processed-axis controls and independent scalar expectations. (#384)
 - Cover RS2D metadata units, UUID-linked ppm widths, receiver-axis exclusion,
   domain/representation flags and incomplete-header warnings with independent
   synthetic dictionaries and no XML dependency. (#383)

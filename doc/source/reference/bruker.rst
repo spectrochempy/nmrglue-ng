@@ -32,6 +32,14 @@ metadata are available.
 write processing parameter files. Low-memory reading applies to raw
 data only.
 
+Synthetic header-to-axis tests cover acquisition/processing reference selection,
+missing-reference warnings, extracted coordinates and the existing FnMODE/MC2
+encoding mappings. A licensed native COSY fixture independently checks processed
+axis fields. These contracts do not establish general indirect phase ordering
+or native 3D/4D acquisition qualification. An undefined acquisition FnMODE
+currently remains unknown even if processing MC2 is available; verify the
+returned encoding.
+
 User Information
 ----------------
 
