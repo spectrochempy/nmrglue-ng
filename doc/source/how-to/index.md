@@ -4,7 +4,7 @@ orphan: true
 
 # How-to guides
 
-These chapters are part of the {doc}`tutorial <../tutorials/index>`.
+These chapters are part of the {doc}`guides <../tutorials/index>`.
 Choose a task to jump directly to the explanation and worked examples.
 
 - {doc}`conversion` and {doc}`/nmrml_1d`

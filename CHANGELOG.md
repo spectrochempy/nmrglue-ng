@@ -7,6 +7,9 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Group the documentation sidebar by workflow and rename Tutorials to Guides,
+  preserving existing page URLs. (#359)
+
 - Recommend TopSpin's native `xpy3` for new Python 3 scripts while keeping
   `xcpy` supported. Add setup guidance and examples for the current dataset,
   processed 1D export/plotting, signed ppm-region integration and named-region
