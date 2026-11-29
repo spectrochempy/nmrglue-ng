@@ -63,6 +63,27 @@ class unit_conversion(fileiobase.unit_conversion):
         return fileiobase.unit_conversion.__pnt2unit(self, val - 1, units)
 
 
+    def ppm_limits(self):
+        """Return first and last sample coordinates in ppm."""
+        return self.ppm(1), self.ppm(self._size)
+
+    def hz_limits(self):
+        """Return first and last sample coordinates in Hz."""
+        return self.hz(1), self.hz(self._size)
+
+    def sec_limits(self):
+        """Return first and last sample coordinates in seconds."""
+        return self.sec(1), self.sec(self._size)
+
+    def ms_limits(self):
+        """Return first and last sample coordinates in milliseconds."""
+        return self.ms(1), self.ms(self._size)
+
+    def us_limits(self):
+        """Return first and last sample coordinates in microseconds."""
+        return self.us(1), self.us(self._size)
+
+
 def make_uc(dic, data, dim=-1):
     """
     Create a unit conversion object which accepts/returns NMRPipe indices.
