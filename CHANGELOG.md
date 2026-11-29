@@ -7,6 +7,8 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Add 59 autonomous lineshape cases with analytical and convolution oracles,
+  parameter guessing, region translation and half-height edge coverage. (#346)
 - Normalize moving-average smoothing once per point using the available samples,
   fixing overlapping edge windows and oversized radii in low-level centering. (#345)
 - Preserve samples for zero-point circular shifts with wrapped-sample negation,
