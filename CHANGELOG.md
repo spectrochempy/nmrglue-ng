@@ -7,6 +7,10 @@ original nmrglue project and are preserved for attribution and continuity.
 
 ## Unreleased
 
+- Restore default Varian block-header creation and preserve the supplied
+  data/spectrum, integer/float and real/complex flags in generated block
+  headers. Partial file dictionaries remain supported. (#368)
+
 - Add self-contained conversion regressions for channel/sign conventions,
   dtypes, partial reads, axis reordering, inferred metadata and NMRPipe file
   round trips. These synthetic contracts do not establish general vendor
@@ -70,6 +74,9 @@ original nmrglue project and are preserved for attribution and continuity.
 - Preserve real-valued data during low-memory conversion when an imaginary
   channel factor is configured, matching in-memory conversion instead of
   raising `TypeError`. Existing sign alternation remains unchanged. (#367)
+- Repack the current Varian block header in each writer iteration instead of
+  duplicating the first block's index, phase, counters and other metadata
+  throughout the file. Preserve sample payloads and `repack=False`. (#369)
 - Add 132 autonomous solvent-filter cases using scalar convolution sums,
   covering kernel alignment, normalization, wide windows and trace isolation. (#349)
 - Add 61 autonomous phase-estimation cases for signed DISPA recovery,

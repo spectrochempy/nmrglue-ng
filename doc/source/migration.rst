@@ -44,6 +44,12 @@ Check results affected by fixes
 The current correction campaign particularly affects the following workflows.
 Consult the release notes for availability in your installed version.
 
+* Regenerate Varian exports whose automatically generated block headers
+  declared real floating-point data despite integer, complex or spectrum
+  file flags. Both writers now preserve the six supported common file flags
+  in generated block headers. This changes header metadata rather than sample
+  values; explicitly supplied block headers retain their existing handling.
+
 * Rebuild ppm, Hz and time scales or limits from ``pipe_proc.make_uc`` and
   ``pipe_proc.unit_conversion``. Their endpoints now correspond to samples
   1 through N, matching the existing scalar conversions. Remove manual
@@ -58,6 +64,11 @@ Consult the release notes for availability in your installed version.
 * Recompute center uncertainties from ``linesh.fit_spectrum(..., error_flag=True)``.
   Standard errors no longer include the region origin; peak coordinates still
   use the full spectrum coordinate system.
+
+* Regenerate Varian exports written with an explicit ``blockheader`` list
+  and ``repack=True`` if their block metadata differ. Both writers now repack
+  each header instead of repeating the first block's index, phases and counters.
+  Sample payloads and the ``repack=False`` path retain their existing behavior.
 
 * ``linesh.unpack_table`` now returns the documented reusable parameter list,
   suitable for direct fitting and indexing. Wrap it in ``iter(params)`` if a
