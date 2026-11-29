@@ -35,6 +35,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Cover RS2D metadata units, UUID-linked ppm widths, receiver-axis exclusion,
+  domain/representation flags and incomplete-header warnings with independent
+  synthetic dictionaries and no XML dependency. (#383)
 - Exercise NMRPipe-style constant-baseline and low-pass solvent wrappers with
   scalar mean/convolution oracles, selected traces, skipped leading points,
   strided complex arrays and metadata preservation. (#380)
