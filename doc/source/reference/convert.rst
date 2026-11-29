@@ -5,6 +5,16 @@ nmrglue.convert
 
 This modules is imported as nmrglue.convert and can be called as such.
 
+Real-valued low-memory conversions
+----------------------------------
+
+An imaginary-channel factor applies only to complex-valued source data.
+Real-valued data retain their real channel and any configured indirect sign
+alternation, matching in-memory conversion. In particular, requesting
+``to_rnmrtk(agilent_compatible=True)`` from a real NMRPipe low-memory object
+does not create an imaginary channel. Earlier versions could raise
+``TypeError`` when applying the imaginary factor to real-valued slices.
+
 User Information
 ----------------
 
