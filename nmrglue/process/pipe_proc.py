@@ -32,6 +32,7 @@ NotImplemented exception:
 
 
 import numbers
+import operator
 
 import numpy as np
 
@@ -3002,8 +3003,10 @@ def smo(dic, data, n=1, center=False):
         radii with ordinary clipped means, use proc_base.smo instead.
 
     """
-    if not isinstance(n, numbers.Integral):
-        raise TypeError("smoothing radius must be an integer")
+    try:
+        n = operator.index(n)
+    except TypeError:
+        raise TypeError("smoothing radius must be an integer") from None
     if n < 0 or n > data.shape[-1]:
         raise ValueError("smoothing radius must be between zero and the last-axis length")
     a = p.smo(data, n=n)

@@ -69,3 +69,13 @@ def test_oversized_radius_raises_value_error_instead_of_index_error(radius):
     data = np.arange(8., dtype=float)
     with pytest.raises(ValueError, match="smoothing radius"):
         pipe_proc.smo({}, data, n=radius)
+
+
+@pytest.mark.parametrize("radius", [0, 2, 8])
+@pytest.mark.parametrize("dtype", ["int32", "int64"])
+def test_zero_dimensional_integer_radius_remains_accepted(radius, dtype):
+    data = np.arange(8., dtype=float)
+    scalar_header, scalar_result = pipe_proc.smo({}, data, n=radius)
+    array_header, array_result = pipe_proc.smo({}, data, n=np.array(radius, dtype=dtype))
+    np.testing.assert_array_equal(array_result, scalar_result)
+    assert array_header == scalar_header
