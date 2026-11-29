@@ -143,6 +143,40 @@ python -m pytest tests/fileio/test_pipe.py
 python -m pytest tests/analysis/test_peakpick.py
 ```
 
+### Utility and TopSpin bridge tests
+
+Run autonomous comparisons and simulated TopSpin interactions with:
+
+```bash
+python -m pytest tests/util -m "not external_software" --strict-markers --strict-config -ra
+```
+
+The tests also exercise real CPython subprocesses. The TopSpin host functions
+and dialogs in this profile are simulated. To check the installed Jython 2.7
+runtime separately, without a running TopSpin session:
+
+```bash
+TOPSPIN_HOME=/opt/topspin4.5.0 python -m pytest tests/util/test_topspin_jython.py -ra
+```
+
+To validate inside an already running TopSpin with its local API enabled, use
+an existing Python environment with Bruker's `bruker.api.topspin` package:
+
+```bash
+TOPSPIN_HOME=/opt/topspin4.5.0 \
+TOPSPIN_API_PYTHON=/path/to/bruker-api-env/bin/python \
+python -m pytest tests/util/test_topspin_host.py -ra
+```
+
+This second test runs `xpy` in TopSpin, uses real host functions and current-data
+arguments, and launches CPython. It operates on a temporary copy of the installed
+Cyclosporine example and verifies that the source is unchanged. Dialog functions
+are simulated to avoid modal windows; their appearance is a manual check.
+Both tests carry `external_software` and skip explicitly unless their environment
+variables are set. An explicitly configured but incomplete installation or
+unavailable API fails the test. Adjust paths for your installation. Use a
+disk-backed `TMPDIR` for temporary Java files and dataset copies where appropriate.
+
 ### Dataset-dependent tests
 
 Run the tests marked as requiring the external `data/` directory with:

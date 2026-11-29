@@ -56,15 +56,14 @@ OPTIONS
 """
 import sys
 import os
+import errno
 from subprocess import Popen, PIPE, STDOUT
 
 try:
-    from ConfigParser import SafeConfigParser
-except ModuleNotFoundError:
-    # this will only fail if Python 3 is used
-    # but that error will be handled by the
-    # check_jython() function
-    pass
+    from ConfigParser import SafeConfigParser, NoSectionError, NoOptionError
+except ImportError:
+    from configparser import ConfigParser as SafeConfigParser
+    from configparser import NoSectionError, NoOptionError
 
 
 def topspin_error():
@@ -129,13 +128,13 @@ def read_cfg(filename, check_python=True):
 
     try:
         cpyname = config.get("xcpy", "cpython")
-    except (NoSectionError, NoOptionerror, KeyError):
+    except (NoSectionError, NoOptionError, KeyError):
         cpyname = ""
 
     try:
         scripts_location = config.get("xcpy", "scripts_location")
         scripts_location = scripts_location.split(",")
-    except (NoSectionError, NoOptionerror, KeyError):
+    except (NoSectionError, NoOptionError, KeyError):
         scripts_location = [""]
 
     if check_python:
@@ -172,7 +171,7 @@ def write_cfg(outfile, infile=None):
     else:
         cpyname, scripts_location = "", [""]
 
-    cpyname, scripts_location = INPUT_DIALOG(
+    settings = INPUT_DIALOG(
         title="XCPy Configuration",
         header="Only one directory path per line. The order for the folders\n"
                "given here is the order of priority in which they will be searched.\n"
@@ -184,10 +183,13 @@ def write_cfg(outfile, infile=None):
         columns=40,
     )
 
+    if settings is None:
+        return
+    cpyname, scripts_location = settings
     scripts_location = scripts_location.replace("\n", ",")
 
     if not cpyname or not scripts_location:
-        MSG("Invalid configartion specified. Config file not written")
+        MSG("Invalid configuration specified. Config file not written")
     else:
         config = SafeConfigParser()
         config.add_section("xcpy")
@@ -196,7 +198,7 @@ def write_cfg(outfile, infile=None):
 
         with open(outfile, "w") as f:
             config.write(f)
-        MSG(f"Written Configuration file at: {outfile}")
+        MSG("Written Configuration file at: {}".format(outfile))
 
 
 def exists(filename, raise_error=False):
@@ -251,7 +253,9 @@ def get_scriptname():
         ["1"],
     )
 
-    return scriptname
+    if not scriptname:
+        return None
+    return scriptname[0] or None
 
 
 def run(cpython, script, pass_current_folder=True, use_shell=None, dry=None):
@@ -277,7 +281,8 @@ def run(cpython, script, pass_current_folder=True, use_shell=None, dry=None):
         process = None
 
     else:
-        process = Popen(args, stdin=PIPE, stdout=PIPE, stderr=STDOUT, shell=use_shell)
+        process = Popen(args, stdin=PIPE, stdout=PIPE, stderr=STDOUT,
+                        shell=use_shell, universal_newlines=True)
         process.stdin.close()
 
     return process
@@ -291,7 +296,11 @@ def verify_completion(process):
     if process is not None:
         errmsg = [line for line in iter(process.stdout.readline, "")]
 
-        if not errmsg:
+        returncode = process.wait()
+        if returncode:
+            MSG("Script failed with exit status {}\n{}".format(
+                returncode, "".join(errmsg)))
+        elif not errmsg:
             MSG("Script executed to completion")
         else:
             MSG("".join(errmsg))
@@ -334,9 +343,11 @@ def show_config(filename, printing=True):
             config = f.read()
             if printing:
                 MSG(config)
-    except FileNotFoundError:
+    except IOError as error:
+        if error.errno != errno.ENOENT:
+            raise
         if printing:
-            MSG(f"{filename} not found")
+            MSG("{} not found".format(filename))
         config = None
 
     return config
@@ -359,7 +370,7 @@ def main():
     # get arguments passed to xcpy
     # if no arguments are passed, tag on --help
     # so that the docstring shows up in the next step
-    argv = sys.argv
+    argv = list(sys.argv)
     if len(argv) == 1:
         argv.append("--help")
 
@@ -425,11 +436,17 @@ def main():
 
         # STEP 2: READ in configuration file
         cpyname, folders = read_cfg(config_file)
+        if not cpyname:
+            raise ValueError("CPython executable is missing from {}".format(config_file))
 
         # STEP 3: See what script needs to be run
         # If a script at unknown location is to be used
         if "-n" in argv or "--name" in argv:
             scriptname = get_scriptname()
+            if scriptname is None:
+                return
+            exists(scriptname, raise_error=True)
+            process = run(cpyname, scriptname, pass_current_folder, use_shell, dry)
         else:
             # see if script is in one of the folders that
             # are given in the cfg file

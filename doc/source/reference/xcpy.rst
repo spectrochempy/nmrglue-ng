@@ -1,72 +1,93 @@
-nmrglue.misc.xcpy
+nmrglue.util.xcpy
 =================
 
-This module is intended for use with the Bruker TopSpin software. 
-It runs external scripts via Jython (subprocess module) that ships with TopSpin. 
-Currently, it allows only external CPython programs to run. By default, it passes
-the current folder, expno and procno to the external CPython program (if available).
-For an example of how this should look like in practice, see
-`PR #103 <https://github.com/jjhelmus/nmrglue/pull/103>`_.
+``xcpy`` launches an external CPython script from the Jython interpreter in
+Bruker TopSpin. It passes the current dataset directory, EXPNO and PROCNO as
+three command-line arguments, unless ``--no-args`` is selected. The external
+script can import nmrglue and other packages installed in its own environment;
+these packages do not need to run under Jython.
 
-A test script `xcpy_test.py` is provided in the same folder. This can be used to test
-the setup. After copying over xcpy.py and xcpy.test to the prescribed locations (see below),
-the output should look something like this:
+The bridge must remain compatible with Python 2.7 syntax, used by TopSpin's
+Jython. It is separate from TopSpin's native Python 3 command ``xpy3``.
+The original bridge and demonstration are described in
+`upstream PR #103 <https://github.com/jjhelmus/nmrglue/pull/103>`_.
 
-.. image:: https://user-images.githubusercontent.com/7735086/60869506-baff0480-a24c-11e9-92d2-63d0e7fec558.gif
+Installation and first check
+----------------------------
 
+1. Copy or symlink ``nmrglue/util/xcpy.py`` to
+   ``<topspin_location>/exp/stan/nmr/py/user/xcpy.py``.
+2. Put ``nmrglue/util/xcpy_test.py`` in a directory for your external scripts.
+3. In TopSpin, enter ``xcpy -s``. Set **CPython Executable** to the absolute
+   path of your environment's Python executable, and **CPython Scripts
+   Location** to the scripts directory. Enter one directory per line; the
+   first matching script takes priority. Cancelling leaves the configuration
+   unchanged.
+4. Enter ``xcpy --dry-run xcpy_test`` to inspect the command, then
+   ``xcpy xcpy_test`` to run it. With a dataset open, the output reports its
+   directory, EXPNO and PROCNO. ``xcpy --no-args xcpy_test`` checks execution
+   without a dataset argument.
 
-Usage
------
-.. code-block::
+The settings are stored in ``xcpy.cfg`` alongside the installed bridge. For
+example, the equivalent manually written configuration is::
 
-  xcpy
-  xcpy [OPTIONS]
-  xcpy [OPTIONS] [SCRIPTNAME]
+   [xcpy]
+   cpython = /home/user/nmr-env/bin/python
+   scripts_location = /home/user/nmr-scripts,/home/user/other-scripts
 
-
-Installation
-------------
-1. Copy (or symlink) this file to the following directory:
-<topspin_location>/exp/stan/nmr/py/user/
-2. If you now type 'xcpy' on the command line within TopSpin,
-this documentation should pop up
-3. A configuration file needs to be written out so that xcpy
-knows the location of the CPython executable and a folder where
-the .py scripts are located. This can be done by 'xcpy -s'. This
-can be rewritten at any time point using the same command.
-
-
-Description
------------
-
+Use full paths, without shell quotes or ``~`` expansion. A named script may
+contain spaces; it is passed as a single subprocess argument. The executable
+check is a basic path/name check, not an environment or dependency check.
+The external script's output is shown in a TopSpin message. A nonzero exit
+status is reported as a failure, including any captured output.
 
 Options
 -------
-1. `-h, --help`: Brings up this document. Also brings it up when no other
-option is given.
 
-2. `-s, --settings`: Opens a dialog to write out a configuration file. The
-location of the Cpython executable and the folder where all scripts
-are located can be given. Use full path names for this, i.e., use
-'/usr/bin/python3' for \*nix instead of 'python3' or '~/folder/python3',
-and 'C:\python.exe' for Windows (note the .exe) extension. If the
-configuration file already exists, the entries will be verified and
-the dialog will be populated with them if these are found to be correct.
-Else, an error message with the configuration file will be returned and
-the dialogs will be kept empty.
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
 
-3. `-n, --name`: Opens a dialog box to give the path of a script to be run
+   * - Command
+     - Behavior
+   * - ``xcpy`` or ``xcpy -h`` / ``--help``
+     - Show help.
+   * - ``xcpy -s`` / ``--settings``
+     - Create or edit the configuration.
+   * - ``xcpy -c`` / ``--config``
+     - Display the configuration.
+   * - ``xcpy -n`` / ``--name``
+     - Choose a script by its full path in a dialog, then execute it.
+   * - ``xcpy -d SCRIPT`` / ``--dry-run SCRIPT``
+     - Display the command without launching a subprocess.
+   * - ``xcpy --no-args SCRIPT``
+     - Omit dataset arguments; useful when no dataset is open.
+   * - ``xcpy --use-shell SCRIPT``
+     - Enable the legacy shell option. Shell behavior is platform dependent;
+       use only trusted scripts and arguments. Normal TopSpin invocation
+       disables the shell.
 
-4. `-c, --config`: Prints contents of the configuration file, if it exists.
-If no configuration file is found, it prints 'None'
+For script lookup, place the script name last. The ``.py`` suffix is optional.
 
-5. `-d, --dry-run`: Prints out the command that will be executed by the subprocess
-module if this option is not given.
+Validation
+----------
 
-6. `--no-args`: Does not pass any arguments (current data folder, etc) to
-the external program
+The automated checks distinguish three scopes:
 
-7. `--use-shell`: Uses shell to run the subprocess command. By default, this is
-not used for \*nix, but is used for Windows. (*Warning*: this is a known
-security risk and users are advised to be careful with their input while using this
-option)
+* Autonomous tests simulate TopSpin functions and dialogs and test configuration,
+  lookup, cancellation and command handling. They also launch a real CPython
+  child process. They do not validate TopSpin itself.
+* An opt-in external-software test runs the bridge with the Jython runtime
+  shipped in ``TOPSPIN_HOME``. It checks Python 2.7 compatibility and actual
+  subprocess execution without a TopSpin GUI session.
+* A second opt-in test uses a running TopSpin API and its ``xpy`` command. It
+  checks host functions, actual ``CURDATA`` values and CPython execution on a
+  temporary copy of the installed Cyclosporine example. Configuration is
+  written only under the test directory; the installed example is checked
+  for changes. Message and input dialogs are simulated, so their visual
+  appearance still requires a manual check.
+
+See :doc:`../contribute/index` and ``CONTRIBUTING.md`` for test commands.
+These external tests have been exercised with TopSpin 4.5.0 / Jython 2.7.2
+on Linux; they do not establish compatibility with every TopSpin version or
+Windows shell behavior.
