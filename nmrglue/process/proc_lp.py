@@ -335,8 +335,9 @@ def lp2d(data, pred, P, M, mirror='0', fix_points=True, method='svd'):
         Method to use for forming the mirror image of the non-predicted axis.
         '0' indicated no initial delay, '180' for a half-point delay.
     fix_points : bool
-        True to reduce predicted points with magnitude larger than the largest
-        data point. False leaved predicted points  unaltered.
+        True to reduce predicted points whose modulus exceeds the largest
+        acquired modulus A, replacing modulus r by A**2/r while preserving
+        phase (or sign for real data). False leaves predicted points unaltered.
     method : {'svd', 'qr', 'cholesky', 'tls'}
         Method used to calculate the LP prediction matrix.  See :py:func:`lp`
         for a description of these methods.
@@ -379,7 +380,7 @@ def extrapolate_2d(x, C, pred, fix_points, mirror):
     c = C.flatten()
 
     # find data parameters
-    x_max = x.max()
+    x_max = np.abs(x).max()
     N_0, N_1 = x.shape
 
     # create a empty matrix
@@ -405,9 +406,11 @@ def extrapolate_2d(x, C, pred, fix_points, mirror):
             new[i + P - 1, j + M] = np.sum(new[i:i + P, j:j + M].flat * c)
 
             if fix_points:  # reduce predicted point is needed
-                if new[i + P - 1, j + M] > x_max:
-                    new[i + P - 1, j + M] = ((x_max * x_max) /
-                                             (new[i + P - 1, j + M]))
+                predicted = new[i + P - 1, j + M]
+                magnitude = np.abs(predicted)
+                if magnitude > x_max:
+                    new[i + P - 1, j + M] = ((predicted / magnitude) * x_max *
+                                             (x_max / magnitude))
 
         # fill the column with the mirrored column so it can be read in the
         # next iteration of the loop

@@ -3238,8 +3238,9 @@ def lp2d(dic, data, xOrd=8, yOrd=8, xSize="default", ySize="default",
     yMirror : {'0', '180'}
         Mode in which the mirror image of the Y-axis should be formed.
     fix_pts : bool
-        True to reduce predicted points with magnitude larger than the largest
-        data point. False leaved predicted points unaltered.
+        True to reduce predicted moduli r larger than the largest acquired
+        modulus A to A**2/r, preserving phase or sign. False leaves predicted
+        points unaltered.
     method : {'svd', 'qr', 'cholesky', 'tls'}
         Method used to calculate the LP prediction filter.
 

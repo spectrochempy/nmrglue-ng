@@ -12,6 +12,10 @@ original nmrglue project and are preserved for attribution and continuity.
   processed 1D export/plotting, signed ppm-region integration and named-region
   monitoring across an explicit sample/condition list. (#356)
 
+- Stabilize LP2D predictions by modulus, preserving the phase or sign of
+  oversized points. Avoid overflow/underflow from squaring the signal scale;
+  acquired samples and unstabilized predictions remain unchanged. (#357)
+
 - Stabilize bounded-fit covariance at interior solutions by differentiating the
   physical residual function, preserving fitted values and endpoint guards.
   Full-output fits include additional covariance probes in `nfev`; their
