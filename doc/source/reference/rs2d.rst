@@ -29,6 +29,18 @@ more than one receiver comes first. ``guess_udic()`` describes the
 spectral axes and excludes the receiver axis. Verify the widths,
 references, and time or frequency domain when metadata is incomplete.
 
+``guess_udic()`` converts base frequencies from Hz to MHz and derives the
+carrier in Hz from transmit minus base frequency. A width declared as
+``FrequencyShift`` uses the frequency entry linked by ``uuidBaseFrequency``
+for its ppm-to-Hz conversion; other widths are already in Hz. Missing or
+unparseable fields can retain universal-dictionary defaults, with warnings
+for numeric parsing or failed ppm conversion. Verify these fields before
+using the result to build axes.
+
+Autonomous tests exercise this dictionary-to-axis mapping with synthetic
+1D–4D arrays, including receiver exclusion. They do not qualify native 3D/4D
+acquisitions or replace tests of XML parsing and binary storage.
+
 The module provides neither a writer nor a low-memory reader.
 
 .. currentmodule:: nmrglue.fileio.rs2d
