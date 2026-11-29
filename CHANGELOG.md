@@ -11,6 +11,10 @@ original nmrglue project and are preserved for attribution and continuity.
   `nbheaders`, preserving its metadata flags. Fix flagged reads and physical
   sizes written by the low-memory writer. (#371)
 
+- Correct Varian NI2 phase, absolute-value and power mode masks when decoding
+  and repacking block headers. Other supported mode fields retain their bits.
+  Regenerate affected exports from the original metadata. (#372)
+
 - Restore default Varian block-header creation and preserve the supplied
   data/spectrum, integer/float and real/complex flags in generated block
   headers. Partial file dictionaries remain supported. (#368)

@@ -71,6 +71,13 @@ Consult the release notes for availability in your installed version.
   Standard errors no longer include the region origin; peak coordinates still
   use the full spectrum coordinate system.
 
+* Re-decode original Varian block headers before regenerating exports with
+  NI2 phase, absolute-value or power modes. Their masks are now ``0x800``,
+  ``0x1000`` and ``0x2000``; older decoded flag dictionaries may be incorrect.
+  Recover flags from the original raw metadata rather than reusing those
+  dictionaries. Phase-angle modes remain unrepresented; use ``repack=False``
+  when retaining a raw word containing such bits. Sample values are unchanged.
+
 * Regenerate Varian exports written with an explicit ``blockheader`` list
   and ``repack=True`` if their block metadata differ. Both writers now repack
   each header instead of repeating the first block's index, phases and counters.
