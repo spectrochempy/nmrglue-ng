@@ -2377,9 +2377,12 @@ def parse_jcamp_file(f,dic):
     """
     while True:     # loop until end of file is found
 
-        line = f.readline().rstrip()    # read a line
+        line = f.readline()    # read a line
         if line == '':      # end of file found
             break
+        line = line.rstrip()
+        if not line:
+            continue
 
         if line[:6] == "##END=":
             # print("End of file")

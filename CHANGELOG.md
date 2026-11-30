@@ -47,6 +47,10 @@ Versions without a published Git tag describe development or release preparation
   instead of looping indefinitely. The public reader warns and retains
   completed parameters, without inventing a value for the incomplete one. (#417)
 
+- Continue reading Bruker JCAMP parameters after blank lines instead of
+  treating them as EOF, including blank records emitted after empty arrays.
+  Retain later parameters, comments and the existing END marker handling. (#418)
+
 - Infer floating NMRPipe table formats for empty, all-zero and nonfinite
   columns without logarithm warnings or exceptions. Keep existing finite-value
   display precision and use exponential formatting for NaN and infinities. (#415)
