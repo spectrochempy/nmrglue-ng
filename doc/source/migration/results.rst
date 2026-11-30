@@ -619,6 +619,15 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Reload NMRPipe tables containing text tokens longer than 256 UTF-8 bytes
+  from their original files. ``pipe.read_table`` now widens affected byte-string
+  fields to preserve complete values; short text fields remain ``S256`` and
+  numeric dtypes are unchanged. Recheck code that assumes a fixed record size.
+  Values lost in previously rewritten, truncated exports cannot be recovered
+  from those exports. The ``FORMAT`` output width does not limit input length,
+  as described in the `NMRPipe table specification
+  <https://spin.niddk.nih.gov/bax-apps/NMRPipe/table/>`_.
+
 * Reload UTF-8 NMRPipe tables that were previously read under another locale
   encoding, including on Windows. Non-ASCII comments and labels are now read
   consistently with ``pipe.write_table``. Convert legacy tables saved in

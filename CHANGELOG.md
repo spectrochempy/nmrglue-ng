@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve complete NMRPipe text-table values longer than 256 UTF-8 bytes,
+  sizing only the affected string columns from their input values. Keep
+  numeric dtypes and the existing minimum string width of 256 bytes. (#427)
+
 - Close owned nmrglue and NMRPipe text-table input files when UTF-8 decoding
   fails, preserving parsing, metadata and existing errors. (#426)
 
