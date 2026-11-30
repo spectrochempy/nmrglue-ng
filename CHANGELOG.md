@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve supplied Varian hypercomplex block headers in both binary writers,
+  including per-block phase fields and optional status repacking, instead of
+  raising `Hyperheader required` during read/write/read round trips. (#429)
+
 - Close owned JCAMP-DX input files on decoding errors and other parsing
   exceptions, including warnings promoted to errors. Preserve decoding modes,
   block metadata, values and existing errors. (#428)

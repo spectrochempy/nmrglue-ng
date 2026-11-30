@@ -175,6 +175,14 @@ Binary storage, conversion and metadata
   metadata is unchanged. This fix does not add padding or qualify general
   pulse-program or indirect-quadrature handling.
 
+* Retry Varian binary exports with at least two block headers using metadata
+  read with ``read_blockhead=True``. Both writers now pass each supplied
+  ``hyperhead`` to the binary encoder, including its additional phase fields.
+  Earlier calls could raise ``Hyperheader required`` after opening the output;
+  regenerate incomplete destinations from the original source in a new file.
+  Missing hyperheaders are still rejected rather than fabricated. This fixes
+  storage round trips without qualifying native hypercomplex processing.
+
 * Retry Varian reads whose ``nbheaders`` word contains metadata flags such as
   ``S_NI3``. Readers now count only the low four bits when locating samples.
   Regenerate affected exports whose header flags were previously interpreted
