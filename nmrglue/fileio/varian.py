@@ -962,39 +962,37 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
                 dic[key] = expected
 
     # open file for writing
-    f = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase.open_towrite(filename, overwrite=overwrite) as f:
 
-    if repack:
-        dic = repack_fileheader(dic)
+        if repack:
+            dic = repack_fileheader(dic)
 
-    # write the fileheader to file
-    put_fileheader(f, dic2fileheader(dic))
+        # write the fileheader to file
+        put_fileheader(f, dic2fileheader(dic))
 
-    if "blockheader" in dic and len(dic["blockheader"]) == data.shape[0]:
-        for i in range(data.shape[0]):
-            if repack:
-                bh = dic2blockheader(repack_blockheader(dic["blockheader"][i]))
-            else:
-                bh = dic2blockheader(dic["blockheader"][i])
-
-            hh = False
-            if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][i]:
-                hyperhead = dic["blockheader"][i]["hyperhead"]
+        if "blockheader" in dic and len(dic["blockheader"]) == data.shape[0]:
+            for i in range(data.shape[0]):
                 if repack:
-                    hyperhead = repack_hyperheader(hyperhead)
-                hh = dic2hyperheader(hyperhead)
+                    bh = dic2blockheader(repack_blockheader(dic["blockheader"][i]))
+                else:
+                    bh = dic2blockheader(dic["blockheader"][i])
 
-            trace = np.array(interleave_data(data[i]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh, hh)
+                hh = False
+                if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][i]:
+                    hyperhead = dic["blockheader"][i]["hyperhead"]
+                    if repack:
+                        hyperhead = repack_hyperheader(hyperhead)
+                    hh = dic2hyperheader(hyperhead)
 
-    else:   # create a generic blockheader
-        bh = dic2blockheader(make_blockheader(dic, 1))
-        for i in range(data.shape[0]):
-            bh[2] = i + 1
-            trace = np.array(interleave_data(data[i]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh)
+                trace = np.array(interleave_data(data[i]), dtype=dt)
+                put_block(f, trace, dic["nbheaders"], bh, hh)
 
-    f.close()
+        else:   # create a generic blockheader
+            bh = dic2blockheader(make_blockheader(dic, 1))
+            for i in range(data.shape[0]):
+                bh[2] = i + 1
+                trace = np.array(interleave_data(data[i]), dtype=dt)
+                put_block(f, trace, dic["nbheaders"], bh)
 
 
 def write_fid_lowmem(filename, dic, data, torder='f', repack=False,
@@ -1080,40 +1078,39 @@ def write_fid_lowmem(filename, dic, data, torder='f', repack=False,
     nblocks = expected_nblocks
 
     # open file for writing
-    f = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase.open_towrite(filename, overwrite=overwrite) as f:
 
-    if repack:
-        dic = repack_fileheader(dic)
+        if repack:
+            dic = repack_fileheader(dic)
 
-    # write the fileheader to file
-    put_fileheader(f, dic2fileheader(dic))
+        # write the fileheader to file
+        put_fileheader(f, dic2fileheader(dic))
 
-    if "blockheader" in dic and len(dic["blockheader"]) == dic["nblocks"]:
-        for ntrace in range(nblocks):
-            if repack:
-                bh = dic2blockheader(repack_blockheader(dic["blockheader"][ntrace]))
-            else:
-                bh = dic2blockheader(dic["blockheader"][ntrace])
-
-            hh = False
-            if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][ntrace]:
-                hyperhead = dic["blockheader"][ntrace]["hyperhead"]
+        if "blockheader" in dic and len(dic["blockheader"]) == dic["nblocks"]:
+            for ntrace in range(nblocks):
                 if repack:
-                    hyperhead = repack_hyperheader(hyperhead)
-                hh = dic2hyperheader(hyperhead)
+                    bh = dic2blockheader(repack_blockheader(dic["blockheader"][ntrace]))
+                else:
+                    bh = dic2blockheader(dic["blockheader"][ntrace])
 
-            tup = t2i(data.shape[:-1], ntrace)
-            trace = np.array(interleave_data(data[tup]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh, hh)
+                hh = False
+                if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][ntrace]:
+                    hyperhead = dic["blockheader"][ntrace]["hyperhead"]
+                    if repack:
+                        hyperhead = repack_hyperheader(hyperhead)
+                    hh = dic2hyperheader(hyperhead)
 
-    else:   # create a generic blockheader
-        bh = dic2blockheader(make_blockheader(dic, 1))
-        for ntrace in range(nblocks):
-            bh[2] = ntrace + 1
-            tup = t2i(data.shape[:-1], ntrace)
-            trace = np.array(interleave_data(data[tup]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh)
-    f.close()
+                tup = t2i(data.shape[:-1], ntrace)
+                trace = np.array(interleave_data(data[tup]), dtype=dt)
+                put_block(f, trace, dic["nbheaders"], bh, hh)
+
+        else:   # create a generic blockheader
+            bh = dic2blockheader(make_blockheader(dic, 1))
+            for ntrace in range(nblocks):
+                bh[2] = ntrace + 1
+                tup = t2i(data.shape[:-1], ntrace)
+                trace = np.array(interleave_data(data[tup]), dtype=dt)
+                put_block(f, trace, dic["nbheaders"], bh)
 
 
 #####################
