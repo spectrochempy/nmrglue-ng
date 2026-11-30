@@ -203,6 +203,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise explicit nmrML 2D spectrum geometry, binary precision and compression,
+  caller ownership, and rejection of inconsistent source metadata or edited
+  descriptions before normalization. (#433)
+
 - Exercise NMRPipe ReadResult export validation for unsupported axes,
   dimensions, encodings, metadata, components, float32 samples and provenance.
   Check destination preservation, caller ownership and valid round trips. (#414)
