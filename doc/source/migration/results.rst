@@ -593,6 +593,14 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Unicode table fields containing empty strings, whitespace or ``#`` now raise
+  ``ValueError`` before the output is opened, preserving existing files even
+  with ``overwrite=True``. The unquoted table format cannot represent those
+  values. Use nonempty labels without whitespace or ``#``, or choose another
+  storage format. Recheck previously exported labels against their original
+  arrays: a read may have silently truncated text after ``#`` or lost rows.
+  Valid non-ASCII tokens remain supported.
+
 * Retry ``table.insert_column`` or ``append_column`` with a single-field
   structured column. Name and format inference now uses that field rather
   than its enclosing record. Recreate earlier renamed columns from their
