@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Escape quotes and backslashes in Varian procpar string exports, preserving
+  values and allowed-value lists when read back by a quoted-string parser. (#406)
+
 - Write Varian procpar text as UTF-8 on every locale so non-ASCII values and
   enumerations can be read back by the existing UTF-8 reader. (#407)
 
