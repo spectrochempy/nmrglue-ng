@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Read NMRPipe text tables explicitly as UTF-8, matching the writer and
+  preserving non-ASCII comments, labels and field names on systems with a
+  different default locale encoding. (#421)
+
 - Reject absent or blank required nmrML vocabulary references instead of
   matching them to an undeclared or empty CV identifier. Preserve declared
   aliases and optional unit references in the explicit interop profiles. (#419)

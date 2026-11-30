@@ -30,7 +30,7 @@ from .table import guess_pformat as guess_pformat
 
 def read_table(filename):
     """
-    Read a NMRPipe database table (.tab) file.
+    Read a UTF-8 NMRPipe database table (.tab) file.
 
     Parameters
     ----------
@@ -53,7 +53,7 @@ def read_table(filename):
     """
     # divide up into comment lines and data lines
     specials = ["VARS", "FORMAT", "NULLSTRING", "NULLVALUE", "REMARK", "DATA"]
-    f = open(filename, 'r')
+    f = open(filename, 'r', encoding='utf-8')
     cl = []
     dl = []
     for line in f:
