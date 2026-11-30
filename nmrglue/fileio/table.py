@@ -100,10 +100,10 @@ def guess_pformat(col):
 
     if kind == 'f':
         # will be either %+e or %N.3f, see if 'e' is in %g to determine
-        if True in ['e' in '%g' % (v) for v in col]:
+        if any('e' in '%g' % v for v in col.flat) or not np.isfinite(col).all():
             return '%+e'
         else:
-            N = max(np.ceil(np.log(np.abs(col).max()) / np.log(10)), 1)
+            N = max(np.ceil(np.log(np.abs(col).max(initial=1)) / np.log(10)), 1)
             # +1 for sign, +1 for decimal points, +3 for precision
             return f'%{int(N) + 5}.3f'
 

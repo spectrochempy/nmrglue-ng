@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Infer floating NMRPipe table formats for empty, all-zero and nonfinite
+  columns without logarithm warnings or exceptions. Keep existing finite-value
+  display precision and use exponential formatting for NaN and infinities. (#415)
+
 - Recognize JCAMP-DX block titles by their normalized label, accepting case
   and separator variants of TITLE without mistaking longer label names for
   another block. Preserve nested block parentage and spectrum selection. (#413)
