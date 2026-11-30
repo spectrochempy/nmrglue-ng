@@ -95,6 +95,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reread Bruker pulse-program metadata containing ``dpN`` phase commands or
+  tab-separated phase arguments. Earlier parsing could fail or omit trailing
+  text, and optional pulse-program readers could warn and omit the parsed
+  metadata. Phase-table identifiers and loop grouping are now retained.
+  Recheck automatic shape inference that used omitted pulse-program metadata.
+  This descriptive parser does not execute phase commands or infer phase signs.
+
 * Reload Bruker acquisition and processing parameter files containing blank
   lines, including exports with empty arrays. Earlier reads stopped at the
   first blank record and silently omitted subsequent parameters. Recheck

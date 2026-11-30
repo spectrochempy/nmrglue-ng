@@ -51,6 +51,10 @@ Versions without a published Git tag describe development or release preparation
   nmrglue or NMRPipe outputs, avoiding unreadable headers and preserving
   existing files even with overwrite enabled. (#422)
 
+- Read Bruker pulse-program phase commands ``dpN`` without searching for
+  ``ip`` in the line. Preserve phase-table identifiers and trailing text
+  separated by spaces or tabs in both command forms. (#423)
+
 - Reject absent or blank required nmrML vocabulary references instead of
   matching them to an undeclared or empty CV identifier. Preserve declared
   aliases and optional unit references in the explicit interop profiles. (#419)

@@ -2728,12 +2728,9 @@ def read_pprog(filename):
             if token2.startswith("ip") or token2.startswith("dp"):
                 phase[len(loop)].append(int(token2[2:]))
 
-                # find the first space after "ip" and read past there
-                last = text.find(" ", text.index("ip"))
-                if last == -1:
-                    ph_extra[len(loop)].append("")
-                else:
-                    ph_extra[len(loop)].append(text[last:].strip())
+                phase_text = text.split(None, 2)
+                ph_extra[len(loop)].append(
+                    phase_text[2].strip() if len(phase_text) > 2 else "")
                 # print(line,"--Phase")
                 continue
 
