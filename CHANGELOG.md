@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Check the exact one-based plane numbers with `pipe_4d(fcheck=True)`,
+  accepting complete one/two-index file sets and reporting actual missing planes. (#396)
+
 - Preserve the detected byte order in all lazy NMRPipe readers, correcting
   silent sample corruption for files stored with the opposite endianness. Reload
   affected files and recompute results derived from earlier lazy reads. (#395)

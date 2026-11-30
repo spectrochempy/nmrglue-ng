@@ -2039,8 +2039,8 @@ class pipe_4d(fileiobase.data_nd):
 
         # check that all files exist if fcheck is set
         if fcheck:
-            for ai in range(1, lenA + 1):
-                for zi in range(1, lenZ + 1):
+            for ai in range(lenA):
+                for zi in range(lenZ):
                     if self.singleindex:
                         fname = filemask % (ai * lenZ + zi + 1)
                     else:
