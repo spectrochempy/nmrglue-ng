@@ -103,7 +103,8 @@ def _parsejcampdx(filename, read_err=None, _opened=None, *, _record_order=False)
                 currentkey = None
                 currentvaluestrings = []
 
-            if actual[:7] == "##TITLE":
+            endkey = _getkey(actual[2:].split("=", 1)[0])
+            if endkey == "TITLE":
                 # begin new block dictionary
                 activeblock = {"_comments": []}
                 if _record_order:
@@ -115,7 +116,6 @@ def _parsejcampdx(filename, read_err=None, _opened=None, *, _record_order=False)
 
             # only ##END= closes a block; ##END NTUPLES= closes the NTUPLES
             # table inside it and, as before, is not kept
-            endkey = _getkey(actual[2:].split("=", 1)[0])
             if endkey == "ENDNTUPLES":
                 if _record_order and activeblock is not None:
                     activeblock["_records"].append(endkey)

@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Recognize JCAMP-DX block titles by their normalized label, accepting case
+  and separator variants of TITLE without mistaking longer label names for
+  another block. Preserve nested block parentage and spectrum selection. (#413)
+
 - Infer integer NMRPipe table formats using exact decimal digit counts,
   avoiding overflow on signed minima and logarithms of zero. Empty integer
   columns use a default width; powers of ten may gain one padding space. (#412)
