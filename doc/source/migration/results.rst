@@ -95,6 +95,11 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload Sparky save-file peak annotations. The last peak in an ornament
+  block was previously omitted, including the only peak in a single-peak
+  save file. Check peak counts, assignments and analyses that used those
+  incomplete lists; spectral sample values are unchanged.
+
 * Reload Sparky save files read together in the same Python process. Earlier
   reads shared annotation dictionaries, so later spectra could overwrite names
   and user metadata or leave unrelated views in returned results. Each read now
