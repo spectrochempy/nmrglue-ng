@@ -95,6 +95,11 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Regenerate non-ASCII Varian procpar exports from their original dictionaries
+  when they were written with a non-UTF-8 locale. Output now uses UTF-8 to match
+  the reader; earlier exports could be unreadable or raise UnicodeEncodeError
+  during writing. ASCII and numeric fields are unchanged.
+
 * Reload Varian procpar metadata containing quoted or multiline strings.
   Values and enumerations now follow OpenVnmrJ's quoted-string rules: a backslash
   escapes the following character, and embedded newlines remain in the value.

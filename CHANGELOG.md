@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Write Varian procpar text as UTF-8 on every locale so non-ASCII values and
+  enumerations can be read back by the existing UTF-8 reader. (#407)
+
 - Read Varian procpar strings by their quoted boundaries and counts, retaining
   embedded quotes, escaped characters and newlines in values and enumerations.
   Unterminated strings now raise ValueError at EOF. (#405)

@@ -2019,6 +2019,7 @@ def write_procpar(filename, dic, overwrite=False):
     """
     # open the file for writing
     f = fileiobase.open_towrite(filename, overwrite=overwrite, mode='w')
+    f.reconfigure(encoding="utf-8")
 
     for key in dic.keys():  # loop over the parameters
 
