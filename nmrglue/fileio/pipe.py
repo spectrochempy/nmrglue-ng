@@ -1115,7 +1115,7 @@ def write_slice_3D(filemask, dic, data, shape, slices):
         if os.path.isfile(f) is False:
             # file doesn't exist, create a empty one
             ndata = np.zeros((dy, dx), dtype=data.dtype)
-            write_single(f, dic, data, False)
+            write_single(f, dic, ndata, False)
             del ndata
 
         # mmap the [new] file
