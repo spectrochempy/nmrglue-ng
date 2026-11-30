@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve equals signs inside Spinsolve `proc.par` values instead of aborting
+  parameter parsing; keep existing string and quote handling. (#397)
+
 - Check the exact one-based plane numbers with `pipe_4d(fcheck=True)`,
   accepting complete one/two-index file sets and reporting actual missing planes. (#396)
 
