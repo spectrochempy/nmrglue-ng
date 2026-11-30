@@ -966,8 +966,15 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
             else:
                 bh = dic2blockheader(dic["blockheader"][i])
 
+            hh = False
+            if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][i]:
+                hyperhead = dic["blockheader"][i]["hyperhead"]
+                if repack:
+                    hyperhead = repack_hyperheader(hyperhead)
+                hh = dic2hyperheader(hyperhead)
+
             trace = np.array(interleave_data(data[i]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh)
+            put_block(f, trace, dic["nbheaders"], bh, hh)
 
     else:   # create a generic blockheader
         bh = dic2blockheader(make_blockheader(dic, 1))
@@ -1077,9 +1084,16 @@ def write_fid_lowmem(filename, dic, data, torder='f', repack=False,
             else:
                 bh = dic2blockheader(dic["blockheader"][ntrace])
 
+            hh = False
+            if (dic["nbheaders"] & 0xf) >= 2 and "hyperhead" in dic["blockheader"][ntrace]:
+                hyperhead = dic["blockheader"][ntrace]["hyperhead"]
+                if repack:
+                    hyperhead = repack_hyperheader(hyperhead)
+                hh = dic2hyperheader(hyperhead)
+
             tup = t2i(data.shape[:-1], ntrace)
             trace = np.array(interleave_data(data[tup]), dtype=dt)
-            put_block(f, trace, dic["nbheaders"], bh)
+            put_block(f, trace, dic["nbheaders"], bh, hh)
 
     else:   # create a generic blockheader
         bh = dic2blockheader(make_blockheader(dic, 1))
