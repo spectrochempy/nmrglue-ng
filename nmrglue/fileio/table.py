@@ -171,6 +171,7 @@ def write(filename, comments, rec, overwrite=False):
     rec : recarray
         Records array to write to file.
         Byte-string fields must contain nonempty printable ASCII tokens without
+        whitespace or ``#``. Unicode fields must also be nonempty tokens without
         whitespace or ``#``. Use Unicode fields for non-ASCII text.
     overwrite : bool, optional
         True to overwrite file if it exists. False will raise an Warning if the
@@ -185,6 +186,10 @@ def write(filename, comments, rec, overwrite=False):
                     'byte table fields must be nonempty printable ASCII tokens '
                     'without whitespace or #')
             return text
+        if isinstance(value, str) and (
+                not value or '#' in value or any(c.isspace() for c in value)):
+            raise ValueError(
+                'Unicode table fields must be nonempty tokens without whitespace or #')
         return str(value)
 
     # Determine the list of column names

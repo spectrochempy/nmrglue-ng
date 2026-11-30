@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject Unicode table fields containing empty tokens, whitespace or `#`
+  before opening the output, avoiding unreadable exports or silently truncated
+  labels. Valid non-ASCII tokens remain supported. (#410)
+
 - Avoid a false missing-carrier warning for Spinsolve JCAMP metadata when
   REFERENCEPOINT already supplies the carrier. Preserve SF priority and the
   warning when neither path can determine the carrier. (#409)
