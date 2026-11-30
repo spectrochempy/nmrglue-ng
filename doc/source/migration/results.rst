@@ -593,6 +593,14 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Retry ``table.glue2pipe`` or ``guess_pformat`` for integer columns containing
+  signed minima, only zeros or no rows. Width inference now counts decimal
+  digits exactly, reserving a sign position without fixed-width overflow or
+  logarithm warnings. Columns whose largest magnitude is a power of ten may
+  gain one padding space; numeric tokens and caller data are unchanged.
+  This does not extend the integer dtype used by ``pipe.read_table`` or add
+  support for writing empty NMRPipe tables.
+
 * Unicode table fields containing empty strings, whitespace or ``#`` now raise
   ``ValueError`` before the output is opened, preserving existing files even
   with ``overwrite=True``. The unquoted table format cannot represent those
