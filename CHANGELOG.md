@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Read zero-value Varian string parameters without raising `IndexError`,
+  preserving their allowed values and the following parameters. (#404)
+
 - Use the documented default parameter filenames for Spinsolve reads with
   ``acqupar=None`` or ``procpar=None``, preserving explicit custom filenames. (#403)
 
