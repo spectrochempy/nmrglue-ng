@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Write complex NMRPipe slices using the full real/imaginary storage width
+  and an integer block boundary, preserving unselected complex samples. (#393)
+
 - Initialize full NMRPipe planes before assigning partial 3D slices, preserving
   zero-filled unwritten points and allowing `iter3D` to create output planes. (#392)
 
