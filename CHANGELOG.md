@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Initialize full NMRPipe planes before assigning partial 3D slices, preserving
+  zero-filled unwritten points and allowing `iter3D` to create output planes. (#392)
+
 - Infer indirect Bruker encoding from `MC2` when the acquisition header
   omits `FnMODE`, rather than aborting metadata determination with a warning.
   Without either mode, retain an explicitly unknown encoding. (#387)
