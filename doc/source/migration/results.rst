@@ -102,6 +102,12 @@ Binary storage, conversion and metadata
   continues until the actual end of file or ``##END=``; binary samples and
   parameter-value interpretation are unchanged.
 
+* Repair missing or blank vocabulary references in nmrML metadata before
+  using the explicit interop profiles. Earlier validation could accept a
+  missing or empty reference by matching a missing or empty CV identifier.
+  Use the producer's vocabulary declaration to restore a real link; no
+  vocabulary is inferred. Unit references remain optional when omitted.
+
 * Reload JCAMP-DX files using lower-case, mixed-case or separator variants of
   ``TITLE``. Block opening now applies the standard label normalization used
   for other fields. Earlier reads could omit spectra or lose enclosing LINK

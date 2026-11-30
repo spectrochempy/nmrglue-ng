@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject absent or blank required nmrML vocabulary references instead of
+  matching them to an undeclared or empty CV identifier. Preserve declared
+  aliases and optional unit references in the explicit interop profiles. (#419)
+
 - Accept explicit `None` in low-memory `transpose(None)` calls, reversing
   axis order like `transpose()` without loading data. Preserve explicit
   permutations and the existing singleton-squeeze behavior. (#416)
