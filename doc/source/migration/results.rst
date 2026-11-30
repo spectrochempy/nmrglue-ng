@@ -617,6 +617,13 @@ Text tables and validation
   consistently with ``pipe.write_table``. Convert legacy tables saved in
   another encoding to UTF-8 before reading them.
 
+* Reload nmrglue and NMRPipe tables whose field names contain punctuation or
+  words such as ``file``, ``print`` and ``return``. Readers now retain the
+  declared names instead of NumPy's sanitized aliases. Update field lookups
+  that relied on those aliases and recheck associations where distinct names
+  previously collapsed to similar labels. Field order and values are unchanged;
+  duplicate NMRPipe field names are rejected rather than silently renamed.
+
 * Retry ``table.glue2pipe`` or ``guess_pformat`` for floating columns containing
   only zeros, no rows, NaN or infinities. Format inference now chooses a default
   fixed width for zero/empty columns and exponential formatting for nonfinite
