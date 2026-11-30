@@ -100,3 +100,6 @@ interpreting foreign elements as nmrML. Supplied unit accessions must match
 Hz/ppm names, and referenced CVs must identify the supported vocabularies.
 Uniform sampling requires the complete NMR term and a consistent label.
 These checks cover metadata used by the profile, not the entire document CV.
+Required vocabulary references must be present and nonblank; two absent or
+empty attributes do not establish a vocabulary link. Unit references remain
+optional, but a supplied reference must identify a declared vocabulary.

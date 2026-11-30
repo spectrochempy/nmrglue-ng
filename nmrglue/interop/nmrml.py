@@ -36,6 +36,8 @@ def _number(value, name):
 
 
 def _vocabulary(document, reference, family, description):
+    if not isinstance(reference, str) or not reference.strip():
+        raise ValueError('nmrML ' + description + ' requires one declared CV reference')
     entries = (document.get('cvList') or {}).get('cv') or []
     entries = entries if isinstance(entries, list) else [entries]
     matches = [entry for entry in entries if entry.get('@id') == reference]
