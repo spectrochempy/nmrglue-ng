@@ -30,13 +30,17 @@ Docs. The explicit Sphinx command uses the active interpreter.
 
 .. code-block:: console
 
-   READTHEDOCS=True make -C doc html-rtd SPHINXBUILD="python -m sphinx" SPHINXOPTS="-W"
+   READTHEDOCS=True OPENBLAS_NUM_THREADS=1 make -C doc html-rtd SPHINXBUILD="python -m sphinx" SPHINXOPTS="-W -j 2"
 
 Open ``doc/build/html/index.html``. This target generates the API
 reference and executes eligible notebooks, using cached results where
 available. The Read the Docs configuration excludes three large 3D
 notebooks from execution. Other notebooks may need network access to
 fetch their example data.
+
+The hosted build uses two Sphinx workers and one OpenBLAS thread per process
+to bound concurrency while building the full site. Use
+``SPHINXOPTS="-W -j 1"`` for a serial diagnostic run.
 
 If you use uv, install the docs extra as described in :doc:`setup` and
 prefix the Sphinx preview command with ``uv run --no-sync``. For the Make

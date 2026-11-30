@@ -160,6 +160,12 @@ Versions without a published Git tag describe development or release preparation
   axes retain DQD (`AQ_mod=3`). Regenerate affected real exports from their
   original arrays. (#375)
 
+### Documentation
+
+- Bound the full Read the Docs build to two Sphinx workers and one OpenBLAS
+  thread per process, retaining notebook execution, API pages and warning
+  failures while reducing serial build work. (#424)
+
 ### Tests
 
 - Exercise NMRPipe ReadResult export validation for unsupported axes,
