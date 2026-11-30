@@ -128,7 +128,7 @@ def read(dir='.', specfile=None, acqupar="acqu.par", procpar="proc.par"):
             info = f.readlines()
         for line in info:
             line = line.replace("\n", "")
-            k, v = line.split("=")
+            k, v = line.split("=", maxsplit=1)
             dic["proc"][k.strip()] = v.strip()
 
     # Define which spectrumfile to take, using 'specfile' when defined, otherwise
