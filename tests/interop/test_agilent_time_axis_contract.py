@@ -119,3 +119,25 @@ def test_valid_or_unknown_time_calibration_is_preserved(tmp_path, monkeypatch, s
     assert result.acquisition['spectral_width_hz'] == width
     assert result.acquisition['dwell_time_s'] == (None if width is None else 1 / width)
     np.testing.assert_array_equal(raw.data, data)
+
+
+@pytest.mark.parametrize('size', [1, 4])
+@pytest.mark.parametrize('dtype', ['complex64', 'complex128'])
+@pytest.mark.parametrize('width', [2000., 1e20])
+@pytest.mark.parametrize('shift', [1e-16, -1e-16, np.nextafter(0., 1.), -np.nextafter(0., 1.)])
+def test_nonzero_origin_is_rejected_independently_of_spacing_tolerance(tmp_path, monkeypatch, size, dtype, width, shift):
+    raw, _ = _read(tmp_path, monkeypatch, size, dtype, width)
+    altered = replace(raw, axes=(replace(raw.axes[0], values=raw.axes[0].values + shift),))
+    with pytest.raises(ValueError, match='start at zero'):
+        interop.normalize_agilent_fid(altered)
+
+
+@pytest.mark.parametrize('size', [1, 4])
+@pytest.mark.parametrize('dtype', ['complex64', 'complex128'])
+def test_signed_zero_origin_is_preserved(tmp_path, monkeypatch, size, dtype):
+    raw, data = _read(tmp_path, monkeypatch, size, dtype)
+    values = raw.axes[0].values.copy()
+    values[0] = -0.
+    result = interop.normalize_agilent_fid(replace(raw, axes=(replace(raw.axes[0], values=values),)))
+    assert np.signbit(result.axes[0].values[0])
+    np.testing.assert_array_equal(result.data, data)
