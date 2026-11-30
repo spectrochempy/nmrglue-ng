@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Close owned Varian binary output files when either writer raises during
+  header conversion or data writing, preserving the original exceptions
+  and existing partial-output behavior. (#431)
+
 - Keep Varian `write_fid(correct=True)` structural headers consistent with
   the written samples, including odd `np`, single-trace blocks and byte
   counts, avoiding incorrect low-memory read offsets. Preserve supplied
