@@ -95,6 +95,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload Bruker acquisition and processing parameter files containing blank
+  lines, including exports with empty arrays. Earlier reads stopped at the
+  first blank record and silently omitted subsequent parameters. Recheck
+  sizes, axes and processing that used incomplete dictionaries. The reader now
+  continues until the actual end of file or ``##END=``; binary samples and
+  parameter-value interpretation are unchanged.
+
 * Reload JCAMP-DX files using lower-case, mixed-case or separator variants of
   ``TITLE``. Block opening now applies the standard label normalization used
   for other fields. Earlier reads could omit spectra or lose enclosing LINK
