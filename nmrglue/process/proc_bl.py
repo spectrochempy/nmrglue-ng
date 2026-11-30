@@ -212,7 +212,10 @@ def calc_bl_med(x, mw, sf, sigma):
     e = np.ma.masked_array(x, mask)
 
     # fill in the median vector
-    m = scipy.ndimage.median_filter(e, mw + 1, mode="mirror")
+    if x.size == 1 and isinstance(mw, (int, np.integer)) and mw >= 0:
+        m = x
+    else:
+        m = scipy.ndimage.median_filter(e, mw + 1, mode="mirror")
     # using the median_filter might give slightly different results than
     # described algorithm but is MUCH faster
 

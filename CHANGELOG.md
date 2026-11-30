@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Use the only sample as the MED median on one-point traces, avoiding
+  unreliable singleton mirror-filter output before Gaussian smoothing. (#390)
+
 - Stabilize `estimate_scales` when integer/floating projections or small
   complex ratios overflow, preserving cancellation, masks and output dtypes.
   Ordinary floating projections retain their existing arithmetic. (#389)
