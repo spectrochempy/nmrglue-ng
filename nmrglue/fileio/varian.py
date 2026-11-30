@@ -912,10 +912,9 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
     repack : bool, optional
         True to repack file and block headers. False leave as is.
     correct : bool, optional
-        True (the default) will correct mis-sized np and nblocks values in dic.
-        False will write out the incorrect values to the file header and
-        record the full data set, the resulting file will not be readable by
-        nmrglue.
+        True (the default) corrects structural file-header fields to match
+        the single-trace blocks and sample bytes written. False preserves
+        supplied structural fields even if the resulting file is unreadable.
     overwrite : bool, optional
         Set True to overwrite an existing file, False will raise a Warning if
         the file exists.
@@ -937,8 +936,10 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
     if data.ndim >= 3:
         data = order_data(data, torder)
 
+    dt = find_dtype(dic)
+
     # verify data and dic shapes
-    if data.shape[1] != (dic['np'] // 2):
+    if data.shape[1] * 2 != dic['np']:
         warn("data and np size mismatch")
         if correct:
             dic['np'] = int(data.shape[1] * 2)
@@ -946,6 +947,19 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
         warn("data and block size mismatch")
         if correct:
             dic['nblocks'] = int(data.shape[0])
+
+    expected_tbytes = int(data.shape[1] * 2 * dt.itemsize)
+    expected_bbytes = (dic["nbheaders"] & 0xf) * struct.calcsize('>4hl4f') + expected_tbytes
+    for key, expected, message in [
+        ('ntraces', 1, 'data and trace count mismatch'),
+        ('ebytes', dt.itemsize, 'data dtype and ebytes mismatch'),
+        ('tbytes', expected_tbytes, 'data and tbytes size mismatch'),
+        ('bbytes', expected_bbytes, 'data and bbytes size mismatch'),
+    ]:
+        if dic[key] != expected:
+            warn(message)
+            if correct:
+                dic[key] = expected
 
     # open file for writing
     f = fileiobase.open_towrite(filename, overwrite=overwrite)
@@ -955,9 +969,6 @@ def write_fid(filename, dic, data, torder='flat', repack=False, correct=True,
 
     # write the fileheader to file
     put_fileheader(f, dic2fileheader(dic))
-
-    # determine data type
-    dt = find_dtype(dic)
 
     if "blockheader" in dic and len(dic["blockheader"]) == data.shape[0]:
         for i in range(data.shape[0]):

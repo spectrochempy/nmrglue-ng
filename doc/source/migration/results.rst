@@ -175,6 +175,15 @@ Binary storage, conversion and metadata
   metadata is unchanged. This fix does not add padding or qualify general
   pulse-program or indirect-quadrature handling.
 
+* Regenerate Varian binary exports made with ``write_fid(correct=True)``
+  after changing data shape or reusing inconsistent file-header metadata.
+  The writer now corrects all structural fields to match the actual samples,
+  single-trace blocks and byte counts, including odd ``np`` values. Previously
+  the normal reader could appear correct while the low-memory reader used
+  stale block offsets and returned wrong samples. Use the original arrays
+  or a verified normal read; do not rely on affected low-memory results.
+  ``correct=False`` still preserves supplied structural fields deliberately.
+
 * Retry Varian binary exports with at least two block headers using metadata
   read with ``read_blockhead=True``. Both writers now pass each supplied
   ``hyperhead`` to the binary encoder, including its additional phase fields.

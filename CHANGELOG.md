@@ -39,6 +39,11 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Keep Varian `write_fid(correct=True)` structural headers consistent with
+  the written samples, including odd `np`, single-trace blocks and byte
+  counts, avoiding incorrect low-memory read offsets. Preserve supplied
+  structural fields with `correct=False`. (#430)
+
 - Preserve supplied Varian hypercomplex block headers in both binary writers,
   including per-block phase fields and optional status repacking, instead of
   raising `Hyperheader required` during read/write/read round trips. (#429)
