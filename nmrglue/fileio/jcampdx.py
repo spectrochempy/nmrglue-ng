@@ -60,113 +60,111 @@ def _parsejcampdx(filename, read_err=None, _opened=None, *, _record_order=False)
     readyblocklist = []
 
     errors = "replace" if read_err is None else read_err
-    filein = open(filename, 'r', encoding="utf-8-sig", errors=errors)
+    with open(filename, 'r', encoding="utf-8-sig", errors=errors) as filein:
 
-    currentkey = None
-    currentvaluestrings = []
+        currentkey = None
+        currentvaluestrings = []
 
-    for line in filein:
+        for line in filein:
 
-        # split comments
-        commentsplit = line.split("$$", 1)
-        actual = commentsplit[0].lstrip()
-        if len(commentsplit) > 1:
-            if activeblock:
-                activeblock["_comments"].append(commentsplit[1])
+            # split comments
+            commentsplit = line.split("$$", 1)
+            actual = commentsplit[0].lstrip()
+            if len(commentsplit) > 1:
+                if activeblock:
+                    activeblock["_comments"].append(commentsplit[1])
 
-        # continue with rest:
-        if not actual:
-            continue  # line had with nothing but comments
+            # continue with rest:
+            if not actual:
+                continue  # line had with nothing but comments
 
-        # for multi-line data, linebreak must be restored if it has been
-        # cut out with comments:
-        if actual[-1] != "\n":
-            actual += "\n"
+            # for multi-line data, linebreak must be restored if it has been
+            # cut out with comments:
+            if actual[-1] != "\n":
+                actual += "\n"
 
-        # encountered new key:
-        if actual[:2] == "##":
+            # encountered new key:
+            if actual[:2] == "##":
 
-            # push previous key/value pair to active dictionary
-            # single value is continuous string including newlines
-            # but there might be multiple values if the same key exist
-            # multiple times thus values are collected to list
-            if currentkey is not None and currentvaluestrings:
-                key = _getkey(currentkey)
-                value = "".join(currentvaluestrings)  # collapse
-                if not value.strip():
-                    warn(f"JCAMP-DX key without value: {key}")
-                else:
-                    try:
-                        activeblock[key].append(value)
-                    except KeyError:
-                        activeblock[key] = [value]
-                currentkey = None
-                currentvaluestrings = []
-
-            endkey = _getkey(actual[2:].split("=", 1)[0])
-            if endkey == "TITLE":
-                # begin new block dictionary
-                activeblock = {"_comments": []}
-                if _record_order:
-                    activeblock["_records"] = []
-                if _opened is not None:
-                    parent = blockstack[-1] if blockstack else None
-                    _opened.append((activeblock, parent))
-                blockstack.append(activeblock)
-
-            # only ##END= closes a block; ##END NTUPLES= closes the NTUPLES
-            # table inside it and, as before, is not kept
-            if endkey == "ENDNTUPLES":
-                if _record_order and activeblock is not None:
-                    activeblock["_records"].append(endkey)
-                continue
-            if endkey == "END":
-                # finalize current block
-                if activeblock:  # ensure that we had active block instead of too many ##ENDs
-                    readyblocklist.append(blockstack.pop())
-                if blockstack:
-                    # continue reading to previous block in stack, if available
-                    activeblock = blockstack[-1]
-                else:
-                    # otherwise mark it None to prevent reading
-                    activeblock = None
-                continue
-
-            if activeblock:
-                # try to split to key and value and check sanity
-                keysplit = actual.split("=", 1)
-                if len(keysplit) < 2:
-                    warn("Bad JCAMP-DX line, can't split key and value correctly:" +
-                         line)
-                    continue
-                keystr = keysplit[0][2:]  # remove "##" already here
-                valuestr = keysplit[1]
-                if not keystr:
-                    warn(f"Empty key in JCAMP-DX line: {line}")
+                # push previous key/value pair to active dictionary
+                # single value is continuous string including newlines
+                # but there might be multiple values if the same key exist
+                # multiple times thus values are collected to list
+                if currentkey is not None and currentvaluestrings:
+                    key = _getkey(currentkey)
+                    value = "".join(currentvaluestrings)  # collapse
+                    if not value.strip():
+                        warn(f"JCAMP-DX key without value: {key}")
+                    else:
+                        try:
+                            activeblock[key].append(value)
+                        except KeyError:
+                            activeblock[key] = [value]
                     currentkey = None
                     currentvaluestrings = []
+
+                endkey = _getkey(actual[2:].split("=", 1)[0])
+                if endkey == "TITLE":
+                    # begin new block dictionary
+                    activeblock = {"_comments": []}
+                    if _record_order:
+                        activeblock["_records"] = []
+                    if _opened is not None:
+                        parent = blockstack[-1] if blockstack else None
+                        _opened.append((activeblock, parent))
+                    blockstack.append(activeblock)
+
+                # only ##END= closes a block; ##END NTUPLES= closes the NTUPLES
+                # table inside it and, as before, is not kept
+                if endkey == "ENDNTUPLES":
+                    if _record_order and activeblock is not None:
+                        activeblock["_records"].append(endkey)
+                    continue
+                if endkey == "END":
+                    # finalize current block
+                    if activeblock:  # ensure that we had active block instead of too many ##ENDs
+                        readyblocklist.append(blockstack.pop())
+                    if blockstack:
+                        # continue reading to previous block in stack, if available
+                        activeblock = blockstack[-1]
+                    else:
+                        # otherwise mark it None to prevent reading
+                        activeblock = None
                     continue
 
-                # split ok, init new key
-                currentkey = keystr
-                if _record_order:
-                    activeblock["_records"].append(endkey)
-                currentvaluestrings.append(valuestr)
+                if activeblock:
+                    # try to split to key and value and check sanity
+                    keysplit = actual.split("=", 1)
+                    if len(keysplit) < 2:
+                        warn("Bad JCAMP-DX line, can't split key and value correctly:" +
+                             line)
+                        continue
+                    keystr = keysplit[0][2:]  # remove "##" already here
+                    valuestr = keysplit[1]
+                    if not keystr:
+                        warn(f"Empty key in JCAMP-DX line: {line}")
+                        currentkey = None
+                        currentvaluestrings = []
+                        continue
 
-        # line continues data of previous key, append to currentvaluestrings:
-        else:
-            if activeblock:
-                if currentkey is None:
-                    warn(f"JCAMP-DX data line without associated key: {line}")
-                    continue
+                    # split ok, init new key
+                    currentkey = keystr
+                    if _record_order:
+                        activeblock["_records"].append(endkey)
+                    currentvaluestrings.append(valuestr)
 
-                currentvaluestrings.append(commentsplit[0].rstrip("\n") + "\n")
+            # line continues data of previous key, append to currentvaluestrings:
+            else:
+                if activeblock:
+                    if currentkey is None:
+                        warn(f"JCAMP-DX data line without associated key: {line}")
+                        continue
+
+                    currentvaluestrings.append(commentsplit[0].rstrip("\n") + "\n")
 
     # push possible non-closed blocks
     while blockstack:
         readyblocklist.append(blockstack.pop())
-
-    filein.close()
 
     return readyblocklist
 
