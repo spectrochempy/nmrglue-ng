@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Close owned nmrglue and NMRPipe text-table input files when UTF-8 decoding
+  fails, preserving parsing, metadata and existing errors. (#426)
+
 - Close Bruker pulse-program input files when parsing or decoding fails,
   preserving the existing errors and successfully parsed metadata. (#425)
 

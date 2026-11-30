@@ -129,9 +129,8 @@ def read(filename):
 
     """
     # pull out the comment lines from the file (start with #)
-    f = open(filename, 'r', encoding='utf-8')
-    comments = [l for l in f if l[0] == '#']
-    f.close()
+    with open(filename, 'r', encoding='utf-8') as f:
+        comments = [l for l in f if l[0] == '#']
 
     # find the line beginning with # NAMES and parse out the column names
     nl = [i for i, l in enumerate(comments) if l[:7] == "# NAMES"]

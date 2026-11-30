@@ -53,17 +53,16 @@ def read_table(filename):
     """
     # divide up into comment lines and data lines
     specials = ["VARS", "FORMAT", "NULLSTRING", "NULLVALUE", "REMARK", "DATA"]
-    f = open(filename, 'r', encoding='utf-8')
     cl = []
     dl = []
-    for line in f:
-        for k in specials:
-            if line[:len(k)] == k:
-                cl.append(line)
-                break
-        else:
-            dl.append(line)
-    f.close()
+    with open(filename, 'r', encoding='utf-8') as f:
+        for line in f:
+            for k in specials:
+                if line[:len(k)] == k:
+                    cl.append(line)
+                    break
+            else:
+                dl.append(line)
 
     # pull out and parse the VARS line
     vl = [i for i, l in enumerate(cl) if l[:4] == "VARS"]
