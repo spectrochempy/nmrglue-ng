@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Retain the final peak in Sparky save-file annotations, including a sole
+  peak and its optional label, instead of silently dropping it. (#401)
+
 - Keep Sparky save-file annotations local to each read, preventing subsequent
   spectra from overwriting earlier results or inheriting unrelated views. (#400)
 

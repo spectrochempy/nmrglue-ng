@@ -747,9 +747,9 @@ class SparkySaveParser(HTMLParser):
 
         """
 
-        data = data.split("\n")
+        data = data.strip().split("\n")
         p = [i for i, word in enumerate(data) if word == "type peak"]
-        peaklist = [data[p[i]: p[i+1]] for i in range(len(p)-1)]
+        peaklist = [data[start:stop] for start, stop in zip(p, p[1:] + [len(data)])]
 
         dic = {}
         for peak in peaklist:

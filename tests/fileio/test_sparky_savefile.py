@@ -99,3 +99,51 @@ def test_save_parser_instances_own_their_initial_state(convert_charrefs):
     assert first.viewnum == second.viewnum == -1
     assert first.curtag is second.curtag is None
     assert first.curdict is second.curdict is None
+
+
+@pytest.mark.parametrize("count", [1, 2, 3])
+@pytest.mark.parametrize("labelled", [False, True])
+@pytest.mark.parametrize("trailing", ["", "\n\n"])
+def test_savefile_preserves_every_peak(tmp_path, count, labelled, trailing):
+    spectrum = tmp_path / "peaks.ucsf"
+    expected_data, binary = _write_ucsf(spectrum)
+    save = tmp_path / "peaks.save"
+    blocks, expected = [], {}
+    for peak_id, height in [(17, 1.25), (23, -2.5), (41, 0.0)][:count]:
+        block = (f"type peak\nid {peak_id}\nheight {height}\n"
+                 "pos 8.25 123.5\nvolume 7\n")
+        peak = {"type": "peak", "id": float(peak_id), "height": height,
+                "pos": [8.25, 123.5], "volume": 7.0}
+        if labelled:
+            block += f"[\ntype label\ntext peak-{peak_id}\nxy 1,2 3,4\n]\n"
+            peak.update(text=[f"peak-{peak_id}"], xy=[[1.0, 2.0], [3.0, 4.0]])
+        blocks.append(block.rstrip("\n"))
+        expected[peak_id] = peak
+    ornaments = "\n".join(blocks) + trailing
+    text = _save_text("peaks", spectrum).replace(
+        "<end spectrum>", f"<ornament>\n{ornaments}<end ornament>\n<end spectrum>")
+    save.write_text(text)
+
+    dic, actual = sparky.read_savefile(str(save))
+
+    assert dic["ornament"] == expected
+    np.testing.assert_array_equal(actual, expected_data)
+    assert save.read_text() == text
+    assert spectrum.read_bytes() == binary
+
+
+@pytest.mark.parametrize("ornaments", ["", "\n\n"])
+def test_savefile_without_peaks_has_no_ornaments(tmp_path, ornaments):
+    spectrum = tmp_path / "empty.ucsf"
+    expected, binary = _write_ucsf(spectrum)
+    save = tmp_path / "empty.save"
+    text = _save_text("empty", spectrum).replace(
+        "<end spectrum>", f"<ornament>{ornaments}<end ornament>\n<end spectrum>")
+    save.write_text(text)
+
+    dic, actual = sparky.read_savefile(str(save))
+
+    assert dic["ornament"] == {}
+    np.testing.assert_array_equal(actual, expected)
+    assert save.read_text() == text
+    assert spectrum.read_bytes() == binary
