@@ -130,6 +130,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise NMRPipe ReadResult export validation for unsupported axes,
+  dimensions, encodings, metadata, components, float32 samples and provenance.
+  Check destination preservation, caller ownership and valid round trips. (#414)
+
 - Cover peak-table row insertion, appending, deletion and reordering, and
   column deletion/reordering with native and nonnative dtypes, strided and
   read-only inputs, empty tables, ownership and edited-table round trips. (#411)
