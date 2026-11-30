@@ -1121,11 +1121,11 @@ def write_slice_3D(filemask, dic, data, shape, slices):
         # mmap the [new] file
         mdata = np.memmap(f, dtype='float32', offset=512 * 4, mode='r+')
         # reshape
-        mdata = mdata.reshape((dy, dx))
+        mdata = mdata.reshape((dy, dx * 2 if data.dtype == 'complex64' else dx))
 
         # unpack into rdata,[idata] depending on quadrature
         if data.dtype == 'complex64':
-            h = mdata.shape[-1] // 2.0
+            h = mdata.shape[-1] // 2
             rdata = mdata[..., :h]
             idata = mdata[..., h:]
         else:
