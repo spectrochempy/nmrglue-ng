@@ -85,6 +85,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Execute nmrML/RS2D XML tests in the coverage environment and extend the
+  existing XML jobs to RS2D, retaining the global badge. Reports now measure
+  optional XML paths previously exercised only by dedicated jobs. (#399)
+
 - Exercise Bruker acquisition/processing axis references, SR fallbacks,
   extracted-region coordinates and FnMODE/MC2 metadata mappings, with native
   CC0 processed-axis controls and independent scalar expectations. (#384)

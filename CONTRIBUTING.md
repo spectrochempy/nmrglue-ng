@@ -90,14 +90,15 @@ The test suite distinguishes external requirements with three pytest markers:
 
 The `Coverage` GitHub Actions workflow measures this profile on Ubuntu with
 Python 3.13 using coverage.py with branch measurement enabled. It installs
-`.[test]` and `coverage`; optional dependencies outside that extra are not
-installed. The README badge links to Codecov's report for `master` under the
+`.[test]`, `coverage`, `xmltodict` and `lxml` so the autonomous nmrML and RS2D
+XML tests contribute to the same global report. Other optional dependencies
+outside the test extra are not installed. The README badge links to Codecov's report for `master` under the
 `autonomous` flag. Dataset and external-software tests are excluded.
 
 To reproduce the report in a development environment:
 
 ```bash
-python -m pip install coverage
+python -m pip install '.[test]' coverage xmltodict lxml
 python -m coverage run --branch --source=nmrglue -m pytest -m "not dataset and not external_software" --strict-markers --strict-config -ra
 python -m coverage report
 python -m coverage xml
@@ -105,6 +106,10 @@ python -m coverage xml
 
 Optional packages already installed locally may enable additional tests, so
 compare results from environments with the same dependencies.
+Reports produced before the XML dependencies were installed omit these optional
+reader paths. Part of the increase after enabling them reflects existing XML
+tests becoming measurable; the marker filter, `autonomous` flag and badge remain
+the same.
 
 To inspect the processing modules separately after the same run:
 
@@ -211,17 +216,20 @@ external software and version used when reporting their results.
 
 Tests that use an optional Python package also carry the
 `optional_dependency` marker and skip explicitly when that package is absent.
-Optional dependencies are not installed by the standard test profile.
+Optional dependencies are not installed by the ordinary autonomous matrix.
+The XML and coverage jobs explicitly install their XML dependencies; CSDM has
+its own dedicated job.
 
 ### Continuous integration
 
 The CI workflow runs on pull requests and pushes to `master`, weekly, and on
-manual dispatch. It has four validation profiles:
+manual dispatch. It has five validation profiles:
 
 | Profile | Environment | Contract |
 |---|---|---|
 | Autonomous | Linux Python 3.10–3.14; Windows/macOS Python 3.14 | The standard self-contained suite; optional packages are not installed. |
 | CSDM | Linux Python 3.13 with `csdmpy` | Existing synthetic CSDM conversion tests must execute and pass, with no skips. |
+| XML | Linux Python 3.10 and 3.14 with `xmltodict` and `lxml` | Self-contained nmrML and RS2D XML/binary tests must execute and pass, with no skips. Existing nmrML check names are preserved. |
 | Distribution | Linux Python 3.13, fresh virtual environment | Build an sdist and a wheel from that sdist, check metadata, run CI report tests from the extracted sdist, then verify installed imports and packaged NMRPipe/Bruker tests outside the checkout. |
 | Pre-commit | Linux Python 3.13 | Run the configured hooks on all tracked files; structural and text-hygiene checks must pass. |
 

@@ -30,7 +30,9 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
-        run: python -m pip install ".[test]" coverage
+        run: python -m pip install ".[test]" coverage xmltodict lxml
+      - name: Verify optional XML dependencies
+        run: python -c "import xmltodict; import lxml.etree"
       - name: Measure autonomous tests
         env:
           COVERAGE_FILE: ${{ runner.temp }}/.coverage
