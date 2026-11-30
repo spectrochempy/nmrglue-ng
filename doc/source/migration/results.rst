@@ -95,6 +95,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload Varian procpar metadata containing quoted or multiline strings.
+  Values and enumerations now follow OpenVnmrJ's quoted-string rules: a backslash
+  escapes the following character, and embedded newlines remain in the value.
+  Earlier reads could truncate these fields or retain escape characters.
+  Review backslash-containing metadata from older exports against the originals.
+  Unterminated strings raise ValueError at EOF. Spectral samples are unchanged.
+
 * Reload Sparky save files with empty or absent user metadata, or annotations
   without a view. Equal empty dictionaries previously caused view/peak fields
   to be parsed as user data; ornaments without a view could raise ``KeyError``.

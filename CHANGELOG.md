@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Read Varian procpar strings by their quoted boundaries and counts, retaining
+  embedded quotes, escaped characters and newlines in values and enumerations.
+  Unterminated strings now raise ValueError at EOF. (#405)
+
 - Read zero-value Varian string parameters without raising `IndexError`,
   preserving their allowed values and the following parameters. (#404)
 

@@ -1932,6 +1932,33 @@ def read_procpar(filename):
         return dic
 
 
+def _read_procpar_strings(f, count, line):
+    values = []
+    value = None
+    escaped = False
+    while len(values) < count:
+        for i, char in enumerate(line):
+            if value is None:
+                if char == '"':
+                    value = []
+            elif escaped:
+                value.append(char)
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                values.append("".join(value))
+                value = None
+                if len(values) == count:
+                    return values, line[i + 1:]
+            else:
+                value.append(char)
+        line = f.readline().decode()
+        if not line:
+            raise ValueError("Unterminated or missing quoted procpar string")
+    return values, line
+
+
 def get_parameter(f):
     """
     Reads a procpar parameter from a file object.
@@ -1958,20 +1985,18 @@ def get_parameter(f):
 
     # read in the values of the parameter
     line = f.readline().decode()
-    num = int(line.split()[0])
+    fields = line.split(maxsplit=1)
+    num = int(fields[0])
     values = []
 
     if dic["basictype"] == "1":     # real values, only one line
         values = line.split()[1:]
-    elif dic["basictype"] == "2" and num:   # strings, may have multiple lines
-        values.append(line.split("\"")[1])  # split on "s
-        for i in range(num - 1):
-            values.append(f.readline().decode().split("\"")[1])
+    elif dic["basictype"] == "2":   # strings, may have multiple lines
+        values, line = _read_procpar_strings(
+            f, num, fields[1] if len(fields) > 1 else "")
 
     dic["values"] = values
-    if dic["basictype"] == "2" and num == 0 and len(line.split(maxsplit=1)) > 1:
-        line = line.split(maxsplit=1)[1]
-    else:
+    if dic["basictype"] != "2" or not line.strip():
         line = f.readline().decode()
 
     # read and decode the enumerables
@@ -1981,7 +2006,9 @@ def get_parameter(f):
         if dic["basictype"] == "1":     # reals
             dic["enumerables"] = line.split()[1:]
         elif dic["basictype"] == "2":   # strings
-            dic["enumerables"] = line.split("\"")[1::2]
+            fields = line.split(maxsplit=1)
+            dic["enumerables"], _ = _read_procpar_strings(
+                f, int(fields[0]), fields[1] if len(fields) > 1 else "")
 
     return dic
 
