@@ -310,6 +310,10 @@ Windows, filters and baselines
   matrices retain their in-place behavior. This does not qualify the complete
   Friedrichs estimator or NMRPipe MED equivalence.
 
+* Recompute MED baselines for one-point traces. Their median now uses the
+  only sample directly, avoiding incorrect singleton mirror-filter output.
+  The Gaussian convolution and its zero-extension convention are retained.
+
 * Recompute ``proc_base.smo`` and ``proc_base.center`` results when the radius
   makes both edge windows overlap or exceeds the vector length. Each moving
   mean now counts the available samples once, without double normalization or

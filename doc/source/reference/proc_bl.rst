@@ -13,6 +13,11 @@ are preserved; floating-point matrices retain their in-place behavior.
 Constant-trace controls qualify dtype and convolution arithmetic, rather than
 general equivalence with the Friedrichs algorithm or NMRPipe MED.
 
+For a one-point trace, the median is the sample itself. The usual centered
+Gaussian convolution still applies, so smoothing windows longer than the
+trace retain their existing zero-extension convention. This bypasses
+singleton mirror-filter behavior that can return incorrect values in SciPy.
+
 User Functions
 --------------
 
