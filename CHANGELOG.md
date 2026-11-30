@@ -43,6 +43,10 @@ Versions without a published Git tag describe development or release preparation
   axis order like `transpose()` without loading data. Preserve explicit
   permutations and the existing singleton-squeeze behavior. (#416)
 
+- Stop parsing truncated Bruker JCAMP strings and arrays at end of file
+  instead of looping indefinitely. The public reader warns and retains
+  completed parameters, without inventing a value for the incomplete one. (#417)
+
 - Infer floating NMRPipe table formats for empty, all-zero and nonfinite
   columns without logarithm warnings or exceptions. Keep existing finite-value
   display precision and use exponential formatting for NaN and infinities. (#415)
