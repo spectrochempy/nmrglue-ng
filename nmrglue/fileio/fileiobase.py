@@ -783,7 +783,7 @@ class data_nd:
             Object whose axes are permuted.
 
         """
-        if axes == ():    # default is to switch order of axes
+        if axes == () or (len(axes) == 1 and axes[0] is None):
             axes = range(self.ndim)[::-1]
 
         if len(axes) == 1 and not isinstance(axes[0], numbers.Integral):

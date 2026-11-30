@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Accept explicit `None` in low-memory `transpose(None)` calls, reversing
+  axis order like `transpose()` without loading data. Preserve explicit
+  permutations and the existing singleton-squeeze behavior. (#416)
+
 - Infer floating NMRPipe table formats for empty, all-zero and nonfinite
   columns without logarithm warnings or exceptions. Keep existing finite-value
   display precision and use exponential formatting for NaN and infinities. (#415)
