@@ -1602,14 +1602,19 @@ def get_fdata(filename):
     """
     Get the NMRPipe header as an array of 512 four-byte values.
     """
+    return _get_fdata_and_bswap(filename)[0]
+
+
+def _get_fdata_and_bswap(filename):
     if type(filename) is bytes:
         fdata = np.frombuffer(filename, dtype=np.float32, count=512)
     else:
         fdata = np.fromfile(filename, 'float32', 512)
 
-    if fdata[2] - 2.345 > 1e-6:    # fdata[2] should be 2.345
+    bswap = bool(fdata[2] - 2.345 > 1e-6)
+    if bswap:
         fdata = fdata.byteswap()
-    return fdata
+    return fdata, bswap
 
 
 def get_data(filename):
@@ -1704,11 +1709,7 @@ class pipe_2d(fileiobase.data_nd):
         Create and set up object
         """
         # read and parse the NMRPipe header
-        fdata = get_fdata(filename)  # get the header data
-        if fdata[2] - 2.345 > 1e-6:  # check if byteswapping will be necessary
-            self.bswap = True
-        else:
-            self.bswap = False
+        fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         dic = fdata2dic(fdata)  # create the dictionary
         fshape = list(find_shape(dic))
@@ -1801,11 +1802,7 @@ class pipe_3d(fileiobase.data_nd):
         filename = filemask % 1
 
         # read and parse the NMRPipe header in the first file of the 3D
-        fdata = get_fdata(filename)  # get the header data
-        if fdata[2] - 2.345 > 1e-6:  # check if byteswapping will be necessary
-            self.bswap = True
-        else:
-            self.bswap = False
+        fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         # find the shape of the first two dimensions
         dic = fdata2dic(fdata)  # create the dictionary
@@ -1915,11 +1912,7 @@ class pipestream_3d(fileiobase.data_nd):
         Create and set up object
         """
         # read and parse the NMRPipe header
-        fdata = get_fdata(filename)  # get the header data
-        if fdata[2] - 2.345 > 1e-6:  # check if byteswapping will be necessary
-            self.bswap = True
-        else:
-            self.bswap = False
+        fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         dic = fdata2dic(fdata)  # create the dictionary
         fshape = list(find_shape(dic))
@@ -2020,11 +2013,7 @@ class pipe_4d(fileiobase.data_nd):
             raise ValueError("bad filemask")
 
         # read and parse the NMRPipe header in the first file of the 3D
-        fdata = get_fdata(filename)  # get the header data
-        if fdata[2] - 2.345 > 1e-6:  # check if byteswapping will be necessary
-            self.bswap = True
-        else:
-            self.bswap = False
+        fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         # find the shape of the first two dimensions
         dic = fdata2dic(fdata)  # create the dictionary
@@ -2141,11 +2130,7 @@ class pipestream_4d(fileiobase.data_nd):
         Create and set up object
         """
         # read and parse the NMRPipe header
-        fdata = get_fdata(filename)  # get the header data
-        if fdata[2] - 2.345 > 1e-6:  # check if byteswapping will be necessary
-            self.bswap = True
-        else:
-            self.bswap = False
+        fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         dic = fdata2dic(fdata)  # create the dictionary
         fshape = list(find_shape(dic))

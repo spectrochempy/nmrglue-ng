@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve the detected byte order in all lazy NMRPipe readers, correcting
+  silent sample corruption for files stored with the opposite endianness. Reload
+  affected files and recompute results derived from earlier lazy reads. (#395)
+
 - Read isolated 2D planes from NMRPipe 3D/4D file sets lazily, using the
   non-stream header flag instead of constructing an incompatible stream reader. (#394)
 
