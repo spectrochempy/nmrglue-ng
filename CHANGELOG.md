@@ -11,6 +11,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Return floating-point MED corrections for integer and boolean matrices,
+  avoiding truncation of fractional residuals. Preserve existing floating
+  in-place behavior and the baseline estimator. (#388)
+
 - Accept default `nl=None` in `pipe_proc.base`, including endpoint-only
   baselines with `first=True, last=True`. Fewer than two nodes are a no-op. (#382)
 - Calibrate `LS`, `RS` and `CS` by their actual integer sample displacement

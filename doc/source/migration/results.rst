@@ -304,6 +304,12 @@ Transforms, phasing and quadrature
 Windows, filters and baselines
 ------------------------------
 
+* Recompute ``proc_bl.med`` results obtained from integer or boolean matrices.
+  Fractional baseline residuals are now returned as floating-point values,
+  matching 1D arithmetic. The original integer matrix is preserved; floating
+  matrices retain their in-place behavior. This does not qualify the complete
+  Friedrichs estimator or NMRPipe MED equivalence.
+
 * Recompute ``proc_base.smo`` and ``proc_base.center`` results when the radius
   makes both edge windows overlap or exceeds the vector length. Each moving
   mean now counts the available samples once, without double normalization or
