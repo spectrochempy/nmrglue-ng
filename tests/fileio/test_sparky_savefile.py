@@ -147,3 +147,36 @@ def test_savefile_without_peaks_has_no_ornaments(tmp_path, ornaments):
     np.testing.assert_array_equal(actual, expected)
     assert save.read_text() == text
     assert spectrum.read_bytes() == binary
+
+
+@pytest.mark.parametrize("user", ["absent", "empty", "populated"])
+@pytest.mark.parametrize("views", [0, 1, 2])
+@pytest.mark.parametrize("ornaments", [False, True])
+def test_savefile_routes_each_section_independently(tmp_path, user, views, ornaments):
+    spectrum = tmp_path / "sections.ucsf"
+    expected, binary = _write_ucsf(spectrum)
+    save = tmp_path / "sections.save"
+    text = _save_text("sections", spectrum, views=0)
+    if user == "absent":
+        text = text.replace("<user>\nowner name sections\n<end user>\n", "")
+    elif user == "empty":
+        text = text.replace("owner name sections\n", "")
+    sections = ""
+    for i in range(views):
+        sections += f"<view>\nzoom {i + 1} {i + 2}\n<end view>\n"
+    if ornaments:
+        sections += "<ornament>\ntype peak\nid 19\nheight -3.5\n<end ornament>\n"
+    text = text.replace("<end spectrum>", sections + "<end spectrum>")
+    save.write_text(text)
+
+    dic, actual = sparky.read_savefile(str(save))
+
+    assert dic["user"] == ({"owner_name": "sections"} if user == "populated" else {})
+    assert dic["view"] == {i: {"zoom": [float(i + 1), float(i + 2)]}
+                           for i in range(views)}
+    assert dic["ornament"] == (
+        {19: {"type": "peak", "id": 19.0, "height": -3.5}} if ornaments else {})
+    assert dic["spectrum"]["name"] == "sections"
+    np.testing.assert_array_equal(actual, expected)
+    assert save.read_text() == text
+    assert spectrum.read_bytes() == binary
