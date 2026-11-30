@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Close owned JCAMP-DX input files on decoding errors and other parsing
+  exceptions, including warnings promoted to errors. Preserve decoding modes,
+  block metadata, values and existing errors. (#428)
+
 - Preserve complete NMRPipe text-table values longer than 256 UTF-8 bytes,
   sizing only the affected string columns from their input values. Keep
   numeric dtypes and the existing minimum string width of 256 bytes. (#427)
