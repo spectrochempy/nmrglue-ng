@@ -193,10 +193,12 @@ def pick(data, pthres, nthres=None, msep=None, algorithm='connected',
     #########################################################
     # return locations if no parameter estimation requested #
     #########################################################
+    l_struc = (ndimage.generate_binary_structure(ndim, ndim)
+               if cluster and diag else None)
     if est_params is False:
         if cluster:     # find clusters
             cluster_ids = clusters(data, locations, pthres, nthres, c_struc,
-                                   None, c_ndil)
+                                   l_struc, c_ndil)
             locations = add_edge(locations, edge)
             if table:
                 return pack_table(locations, cluster_ids,
@@ -227,7 +229,7 @@ def pick(data, pthres, nthres=None, msep=None, algorithm='connected',
     # return locations, scales and amplitudes as requested #
     ########################################################
     if cluster:
-        cluster_ids = clusters(data, locations, pthres, nthres, c_struc, None,
+        cluster_ids = clusters(data, locations, pthres, nthres, c_struc, l_struc,
                                c_ndil)
         locations = add_edge(locations, edge)
         if table:

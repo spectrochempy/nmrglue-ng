@@ -11,6 +11,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Honor `diag=True` when clustering picked peaks, including diagonally
+  touching positive and negative peaks. Preserve axial connectivity by default
+  and the configured dilation structure. (#391)
+
 - Use the only sample as the MED median on one-point traces, avoiding
   unreliable singleton mirror-filter output before Gaussian smoothing. (#390)
 
