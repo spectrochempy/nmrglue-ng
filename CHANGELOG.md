@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Keep Sparky save-file annotations local to each read, preventing subsequent
+  spectra from overwriting earlier results or inheriting unrelated views. (#400)
+
 - Interpret single-valued RS2D XML state/representation parameters like lists,
   enabling scalar `REAL` reads and correct domain/complex flags. Invalid scalar
   states raise `ValueError` consistently with invalid list entries. (#398)
