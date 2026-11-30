@@ -100,6 +100,8 @@ def read(path='.', datafile="data.dat", headerfile="header.xml"):
     is_real = False  # default = complex64
     try:
         datareps = dic["DATA_REPRESENTATION"]["value"]
+        if isinstance(datareps, str):
+            datareps = [datareps]
         if isinstance(datareps, list):
             is_real = datareps[0] == "REAL"
     except KeyError:
@@ -231,6 +233,8 @@ def guess_udic(dic, data):
     # if STATE is populated, dimensions with value 1 are in frequency domain:
     try:
         states = dic["STATE"]["value"]
+        if isinstance(states, str):
+            states = [states]
         if isinstance(states, list):
             for i, state in enumerate(states):
                 is_processed = int(state) == 1
@@ -246,6 +250,8 @@ def guess_udic(dic, data):
     # are represented in real values:
     try:
         datareps = dic["DATA_REPRESENTATION"]["value"]
+        if isinstance(datareps, str):
+            datareps = [datareps]
         if isinstance(datareps, list):
             for i, datarep in enumerate(datareps):
                 is_real = datarep == "REAL"

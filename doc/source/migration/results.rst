@@ -16,6 +16,12 @@ results.
 Axes, domains and coordinates
 -----------------------------
 
+* Reload RS2D headers whose ``STATE`` or ``DATA_REPRESENTATION`` contains a
+  single XML value. It now has the same meaning as a one-element list. Recheck
+  time/frequency and real/complex flags used by subsequent processing or exports.
+  Single-value ``REAL`` data can now be read with their declared float32 storage.
+  Invalid scalar states raise ``ValueError`` like invalid list entries.
+
 * Recompute Bruker indirect encoding metadata when acquisition ``FnMODE`` is
   absent or undefined and processing ``MC2`` is available. ``guess_udic`` now uses that
   fallback; explicit acquisition modes keep priority. Check downstream
