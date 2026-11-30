@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 
 import numpy as np
 import pytest
@@ -16,6 +15,8 @@ ROOT = Path(__file__).parents[1] / 'fixtures' / 'fileio' / 'data'
 @pytest.mark.parametrize('missing', [None, 'first', 'middle', 'last'])
 def test_4d_file_check_uses_exact_one_based_plane_numbers(
         tmp_path, complex_data, two_indices, byteorder, missing):
+    tmp_path = tmp_path / r'planes\set'
+    tmp_path.mkdir(parents=True)
     kind, suffix = ('time', 'fid') if complex_data else ('freq', 'ft4')
     shape = (4, 6, 8, 5) if complex_data else (2, 3, 4, 5)
     stem = f'nmrpipe_4d_{kind}'
@@ -41,8 +42,12 @@ def test_4d_file_check_uses_exact_one_based_plane_numbers(
                               if complex_data else stored)
     if omitted is not None:
         missing_path = mask % indices[omitted]
-        with pytest.raises(OSError, match=re.escape(missing_path)):
+        with pytest.raises(OSError) as caught:
             pipe.pipe_4d(mask, fcheck=True)
+        if caught.value.filename is not None:
+            assert Path(caught.value.filename) == Path(missing_path)
+        else:
+            assert str(caught.value) == 'File not found: ' + missing_path
         if missing != 'first':
             unchecked = pipe.pipe_4d(mask, fcheck=False)
             assert unchecked.shape == shape
