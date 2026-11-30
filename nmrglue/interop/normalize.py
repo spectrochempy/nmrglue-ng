@@ -189,6 +189,9 @@ def normalize_agilent_fid(
             raise ValueError("Agilent calibrated time axis requires seconds and increasing coordinates")
         if axis_values.ndim != 1 or axis_values.shape != (data.size,):
             raise ValueError("Agilent time-axis length must match returned data")
+        if (axis_values.dtype.kind not in "iuf" or not np.isfinite(axis_values).all()
+                or not np.all(np.diff(axis_values) > 0)):
+            raise ValueError("Agilent time axis requires finite strictly increasing real coordinates")
         if not np.allclose(axis_values, np.arange(data.size) / width, rtol=1e-12, atol=1e-15):
             raise ValueError("Agilent time axis must match the zero-origin acquisition grid")
         if axis_values.size > 1 and not np.allclose(

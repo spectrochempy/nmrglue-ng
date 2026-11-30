@@ -78,10 +78,26 @@ def test_original_spacing_tolerance_is_retained(tmp_path, monkeypatch, dtype):
     np.testing.assert_array_equal(raw.axes[0].values, original)
 
 
+@pytest.mark.parametrize('dtype', ['complex64', 'complex128'])
+@pytest.mark.parametrize('width', [2000., 1e20])
+@pytest.mark.parametrize('grid', ['constant', 'decreasing', 'complex', 'boolean', 'nan', 'inf', 'text'])
+def test_time_coordinates_are_real_finite_and_increasing(tmp_path, monkeypatch, dtype, width, grid):
+    raw, _ = _read(tmp_path, monkeypatch, 4, dtype, width)
+    values = {
+        'constant': np.zeros(4), 'decreasing': raw.axes[0].values[::-1],
+        'complex': raw.axes[0].values.astype(complex), 'boolean': np.zeros(4, dtype=bool),
+        'nan': np.full(4, np.nan), 'inf': np.full(4, np.inf),
+        'text': raw.axes[0].values.astype(str),
+    }[grid]
+    altered = replace(raw, axes=(replace(raw.axes[0], values=values),))
+    with pytest.raises(ValueError, match='Agilent'):
+        interop.normalize_agilent_fid(altered)
+
+
 @pytest.mark.parametrize('size', [1, 4])
 @pytest.mark.parametrize('dtype', ['complex64', 'complex128'])
 @pytest.mark.parametrize('legacy', [False, True])
-@pytest.mark.parametrize('width', [2000., 8000., None])
+@pytest.mark.parametrize('width', [2000., 8000., 1e20, None])
 def test_valid_or_unknown_time_calibration_is_preserved(tmp_path, monkeypatch, size, dtype, legacy, width):
     raw, data = _read(tmp_path, monkeypatch, size, dtype, width)
     if width is None and legacy:
