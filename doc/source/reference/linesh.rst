@@ -24,6 +24,15 @@ raise ``TypeError`` while translating the documented unbounded forms.
 User Functions
 --------------
 
+``estimate_scales`` sums each local region along the axes other than
+``scale_axis``, divides by the first projected value, and omits that leading
+one from the returned parameters. Integer sums use exact accumulation before
+conversion to floating point. Finite floating/complex inputs use a local
+high-precision fallback if projections or ratios become nonfinite, without
+rescaling away small residuals. Ordinary floating projections are unchanged. The first
+projected value must be nonzero for identifiable ratios. Floating/complex
+output dtypes are retained; integer inputs produce floating-point parameters.
+
 For a one-point ``scale`` dimension, supply an empty parameter list: its
 shape is the constant one and only the peak amplitude is fitted. For example,
 ``fit_NDregion(data, ['s'], [[[]]], [1.0])`` fits a one-element array.

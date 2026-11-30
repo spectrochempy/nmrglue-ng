@@ -4,6 +4,8 @@ found in NMR experiments
 """
 
 
+from decimal import Context, Decimal, ROUND_HALF_EVEN, localcontext
+
 import numpy as np
 
 from .leastsqbound import leastsqbound
@@ -139,10 +141,63 @@ def estimate_scales(spectrum, centers, box_width, scale_axis=0):
 
         # cut the spectrum and squish
         s = tuple([slice(mn, mx) for mn, mx in zip(bmin, bmax)])
-        scale = squish(spectrum[s], scale_axis)
-        scale = scale / scale[0]
+        region = np.asanyarray(spectrum[s])
+        if region.dtype.kind in 'biu':
+            scale = squish(region.astype(object), scale_axis).astype('float64')
+            scale = scale / scale[0]
+        elif region.dtype.kind in 'fc':
+            with np.errstate(over='ignore', invalid='ignore', divide='ignore'):
+                projection = squish(region, scale_axis)
+                scale = projection / projection[0]
+            if not (np.isfinite(projection).all() and np.isfinite(scale).all()):
+                precise = (_precise_scale_ratios(region, scale_axis, scale.dtype)
+                           if np.isfinite(region).all() else None)
+                if precise is None:
+                    projection = squish(region, scale_axis)
+                    scale = projection / projection[0]
+                else:
+                    scale = precise
+        else:
+            scale = squish(region, scale_axis)
+            scale = scale / scale[0]
         scales.append(scale[1:])
     return scales
+
+
+def _precise_scale_ratios(region, axis, dtype):
+    """Recover finite ratios without dropping binary floating-point residuals."""
+    real_dtype = np.empty((), dtype=dtype).real.dtype
+    info = np.finfo(region.real.dtype)
+    digits = (int(np.ceil(info.maxexp * np.log10(2))) - info.minexp + info.nmant
+              + len(str(max(region.size, 1))) + 8)
+    with localcontext(Context(prec=2 * digits, rounding=ROUND_HALF_EVEN,
+                              Emin=-999999, Emax=999999, clamp=0, flags=[], traps=[])):
+        sums, masked = [], []
+        for trace in np.moveaxis(region, axis, 0):
+            values = (trace.compressed() if np.ma.isMaskedArray(trace)
+                      else np.asarray(trace).ravel())
+            real, imag = Decimal(0), Decimal(0)
+            for value in values:
+                numerator, denominator = value.real.as_integer_ratio()
+                real += Decimal(numerator) / Decimal(denominator)
+                numerator, denominator = value.imag.as_integer_ratio()
+                imag += Decimal(numerator) / Decimal(denominator)
+            sums.append((real, imag))
+            masked.append(values.size == 0)
+        c, d = sums[0]
+        denominator = c * c + d * d
+        if masked[0] or not denominator:
+            return None
+        result = np.empty(len(sums), dtype=dtype)
+        for index, (a, b) in enumerate(sums):
+            real = (a * c + b * d) / denominator
+            result.real[index] = real_dtype.type(str(real))
+            if np.iscomplexobj(result):
+                imag = (b * c - a * d) / denominator
+                result.imag[index] = real_dtype.type(str(imag))
+        if np.ma.isMaskedArray(region):
+            return np.ma.array(result, mask=masked)
+        return result
 
 
 # User facing fit/simulation functions

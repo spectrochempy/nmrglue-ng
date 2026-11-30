@@ -11,6 +11,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: processing
 
+- Stabilize `estimate_scales` when integer/floating projections or small
+  complex ratios overflow, preserving cancellation, masks and output dtypes.
+  Ordinary floating projections retain their existing arithmetic. (#389)
+
 - Return floating-point MED corrections for integer and boolean matrices,
   avoiding truncation of fractional residuals. Preserve existing floating
   in-place behavior and the baseline estimator. (#388)

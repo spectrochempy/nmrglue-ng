@@ -418,6 +418,13 @@ Linear prediction and enhancement
 Fitting, lineshapes and uncertainties
 -------------------------------------
 
+* Recompute ``linesh.estimate_scales`` initial parameters from original spectra
+  when large finite intensities overflowed projection sums, or very small
+  complex intensities lost ratios. The same local profiles now give stable
+  parameters under a finite common intensity factor. A zero first projection
+  still cannot identify normalized ratios; this correction does not choose
+  a new reference point or change fitting conventions.
+
 * Recompute masked ``linesh.fit_NDregion`` and ``linesh.fit_spectrum`` uncertainty
   estimates. Residual variance now uses the selected sample count rather than
   the full array size. Fits with no residual degrees of freedom return ``None``
