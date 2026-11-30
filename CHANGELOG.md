@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Close Bruker pulse-program input files when parsing or decoding fails,
+  preserving the existing errors and successfully parsed metadata. (#425)
+
 - Read NMRPipe text tables explicitly as UTF-8, matching the writer and
   preserving non-ASCII comments, labels and field names on systems with a
   different default locale encoding. (#421)
