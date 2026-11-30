@@ -175,6 +175,14 @@ Binary storage, conversion and metadata
   metadata is unchanged. This fix does not add padding or qualify general
   pulse-program or indirect-quadrature handling.
 
+* Recheck edited or reconstructed Agilent 1D ``ReadResult`` objects before
+  normalization. Known time axes must use seconds, the time domain and an
+  increasing grid starting at zero, with consistent positive finite spectral
+  width and dwell time. Inconsistent descriptions now raise ``ValueError``
+  instead of propagating incorrect coordinates or units. Re-read the original
+  acquisition to restore its calibration. Unknown calibration remains unknown;
+  valid samples, scaling and conjugation conventions are unchanged.
+
 * Regenerate Varian binary exports made with ``write_fid(correct=True)``
   after changing data shape or reusing inconsistent file-header metadata.
   The writer now corrects all structural fields to match the actual samples,

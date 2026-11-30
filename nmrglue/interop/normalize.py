@@ -158,14 +158,43 @@ def normalize_agilent_fid(
         result.components[0].data, data
     ):
         raise ValueError("Agilent component metadata does not match returned data")
-    axis_values = result.axes[0].values
-    if axis_values is not None:
+    axis = result.axes[0]
+    axis_values = axis.values
+    width = result.acquisition.get("spectral_width_hz")
+    dwell = result.acquisition.get("dwell_time_s")
+    if axis.domain != "time":
+        raise ValueError("Agilent normalized profile requires a time-axis domain")
+    if width is None or dwell is None:
+        if (width is not None or dwell is not None or axis_values is not None
+                or axis.unit is not None or axis.direction != "unknown"):
+            raise ValueError("Agilent unknown time calibration must remain undescribed")
+    else:
+        calibration = []
+        for value in (width, dwell):
+            if isinstance(value, (bool, np.bool_)) or not isinstance(
+                value, (int, float, np.integer, np.floating)
+            ):
+                raise ValueError("Agilent time calibration requires positive finite scalars")
+            try:
+                value = float(value)
+            except (ValueError, OverflowError) as exc:
+                raise ValueError("Agilent time calibration requires positive finite scalars") from exc
+            if not np.isfinite(value) or value <= 0:
+                raise ValueError("Agilent time calibration requires positive finite scalars")
+            calibration.append(value)
+        width, dwell = calibration
+        if not np.isclose(dwell, 1 / width, rtol=1e-12, atol=0):
+            raise ValueError("Agilent spectral width and dwell time disagree")
+        if axis.unit != "s" or axis.direction != "increasing" or axis_values is None:
+            raise ValueError("Agilent calibrated time axis requires seconds and increasing coordinates")
         if axis_values.ndim != 1 or axis_values.shape != (data.size,):
             raise ValueError("Agilent time-axis length must match returned data")
-        dwell = result.acquisition.get("dwell_time_s")
-        if dwell is not None and axis_values.size > 1:
-            if not np.allclose(np.diff(axis_values), dwell, rtol=1e-12, atol=1e-15):
-                raise ValueError("Agilent time-axis spacing does not match dwell time")
+        if not np.allclose(axis_values, np.arange(data.size) / width, rtol=1e-12, atol=1e-15):
+            raise ValueError("Agilent time axis must match the zero-origin acquisition grid")
+        if axis_values.size > 1 and not np.allclose(
+            np.diff(axis_values), dwell, rtol=1e-12, atol=1e-15
+        ):
+            raise ValueError("Agilent time-axis spacing does not match dwell time")
 
     operation = {
         "name": "decode-agilent-complex-fid",
