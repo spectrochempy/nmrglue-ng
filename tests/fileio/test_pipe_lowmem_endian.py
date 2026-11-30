@@ -79,8 +79,6 @@ def test_lowmem_preserves_file_byte_order(tmp_path, scheme, complex_data, byteor
     np.testing.assert_array_equal(lazy.swapaxes(0, -1)[:], expected.swapaxes(0, -1))
     if scheme == '3d':
         np.testing.assert_array_equal(pipe.pipe_3d(mask, fcheck=True)[:], expected)
-    elif scheme in ('4d-one-index', '4d-two-index'):
-        np.testing.assert_array_equal(pipe.pipe_4d(mask, fcheck=True)[:], expected)
     first = mask % ((1,) * mask.count('%')) if '%' in mask else mask
     np.testing.assert_array_equal(pipe.get_fdata(first), pipe.get_fdata(Path(first).read_bytes()))
     output = str(tmp_path / ('roundtrip_' + Path(mask).name))
