@@ -10,7 +10,7 @@ from nmrglue.fileio import pipe
 
 
 ROOT = Path(__file__).parents[1] / 'fixtures' / 'fileio' / 'data'
-SCHEMES = ['2d', '3d', '4d-one-index', '4d-two-index', '3d-stream', '4d-stream']
+SCHEMES = ['2d', '2d-transposed', '3d', '4d-one-index', '4d-two-index', '3d-stream', '4d-stream']
 
 
 def _case(tmp_path, scheme, complex_data, byteorder):
@@ -19,10 +19,14 @@ def _case(tmp_path, scheme, complex_data, byteorder):
     shape = {2: (4, 8) if complex_data else (2, 8),
              3: (4, 6, 8) if complex_data else (2, 3, 8),
              4: (4, 6, 8, 5) if complex_data else (2, 3, 4, 5)}[ndim]
+    if scheme == '2d-transposed':
+        shape = (16, 2) if complex_data else (8, 2)
     if not complex_data and ndim > 2:
         suffix = f'ft{ndim}'
     stem = f'nmrpipe_{ndim}d_{kind}'
-    if scheme in ('2d', '3d-stream', '4d-stream'):
+    if scheme == '2d-transposed':
+        stem += '_tp'
+    if scheme in ('2d', '2d-transposed', '3d-stream', '4d-stream'):
         source_mask = ROOT / f'{stem}.{suffix}'
         indices = [()]
     elif scheme == '3d':
@@ -73,6 +77,10 @@ def test_lowmem_preserves_file_byte_order(tmp_path, scheme, complex_data, byteor
     np.testing.assert_array_equal(lazy[(-1,) * expected.ndim], expected[(-1,) * expected.ndim])
     np.testing.assert_array_equal(lazy.transpose()[:], expected.transpose())
     np.testing.assert_array_equal(lazy.swapaxes(0, -1)[:], expected.swapaxes(0, -1))
+    if scheme == '3d':
+        np.testing.assert_array_equal(pipe.pipe_3d(mask, fcheck=True)[:], expected)
+    elif scheme in ('4d-one-index', '4d-two-index'):
+        np.testing.assert_array_equal(pipe.pipe_4d(mask, fcheck=True)[:], expected)
     first = mask % ((1,) * mask.count('%')) if '%' in mask else mask
     np.testing.assert_array_equal(pipe.get_fdata(first), pipe.get_fdata(Path(first).read_bytes()))
     output = str(tmp_path / ('roundtrip_' + Path(mask).name))
