@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Infer integer NMRPipe table formats using exact decimal digit counts,
+  avoiding overflow on signed minima and logarithms of zero. Empty integer
+  columns use a default width; powers of ten may gain one padding space. (#412)
+
 - Reject Unicode table fields containing empty tokens, whitespace or `#`
   before opening the output, avoiding unreadable exports or silently truncated
   labels. Valid non-ASCII tokens remain supported. (#410)

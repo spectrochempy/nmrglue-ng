@@ -94,7 +94,7 @@ def guess_pformat(col):
 
     if kind in ('i', 'u'):  # integer (signed or unsigned)
         # N is the number of digits in largest value, or 1
-        N = max(np.ceil(np.log(np.abs(col).max()) / np.log(10)), 1)
+        N = max((len(str(abs(int(value)))) for value in col.flat), default=1)
         # +1 for sign
         return f'%{int(N) + 1}d'
 
