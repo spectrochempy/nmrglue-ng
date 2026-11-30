@@ -612,6 +612,11 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Reload UTF-8 NMRPipe tables that were previously read under another locale
+  encoding, including on Windows. Non-ASCII comments and labels are now read
+  consistently with ``pipe.write_table``. Convert legacy tables saved in
+  another encoding to UTF-8 before reading them.
+
 * Retry ``table.glue2pipe`` or ``guess_pformat`` for floating columns containing
   only zeros, no rows, NaN or infinities. Format inference now chooses a default
   fixed width for zero/empty columns and exponential formatting for nonfinite
