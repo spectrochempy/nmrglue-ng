@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject inconsistent Agilent 1D time-axis descriptions during interop
+  normalization, including incorrect units, domains, origins and contradictory
+  spectral-width/dwell metadata. Preserve valid and unknown calibration. (#432)
+
 - Close owned Varian binary output files when either writer raises during
   header conversion or data writing, preserving the original exceptions
   and existing partial-output behavior. (#431)
