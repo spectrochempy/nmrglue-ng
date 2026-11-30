@@ -624,6 +624,11 @@ Text tables and validation
   previously collapsed to similar labels. Field order and values are unchanged;
   duplicate NMRPipe field names are rejected rather than silently renamed.
 
+* Rename empty or whitespace-containing column names before exporting
+  nmrglue or NMRPipe tables. Their unquoted headers cannot represent these
+  labels. Writers now raise ``ValueError`` before creating or overwriting
+  the destination instead of emitting ambiguous or unreadable tables.
+
 * Retry ``table.glue2pipe`` or ``guess_pformat`` for floating columns containing
   only zeros, no rows, NaN or infinities. Format inference now chooses a default
   fixed width for zero/empty columns and exponential formatting for nonfinite

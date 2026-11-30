@@ -47,6 +47,10 @@ Versions without a published Git tag describe development or release preparation
   including punctuation, reserved words and names that NumPy would otherwise
   collapse to the same label. Keep field order, values and formats. (#420)
 
+- Reject empty or whitespace-containing table column names before opening
+  nmrglue or NMRPipe outputs, avoiding unreadable headers and preserving
+  existing files even with overwrite enabled. (#422)
+
 - Reject absent or blank required nmrML vocabulary references instead of
   matching them to an undeclared or empty CV identifier. Preserve declared
   aliases and optional unit references in the explicit interop profiles. (#419)

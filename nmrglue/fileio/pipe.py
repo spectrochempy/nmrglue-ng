@@ -102,6 +102,7 @@ def write_table(filename, pcomments, pformats, rec, overwrite=False):
         List of NMRPipe table column formats strings.
     rec : recarray
         Records array of table.
+        Column names must be nonempty tokens without whitespace.
     overwrite: bool, optional
         True to overwrite file if it exists, False will raise a Warning if the
         file exists.
@@ -115,11 +116,14 @@ def write_table(filename, pcomments, pformats, rec, overwrite=False):
         s = "number of rec columns %i and pformat elements %i do not match"
         raise ValueError(s % (len(rec[0]), len(pformats)))
 
+    names = rec.dtype.names
+    if any(not name or any(c.isspace() for c in name) for name in names):
+        raise ValueError('table column names must be nonempty tokens without whitespace')
+
     # open the file for writing
     f = fileiobase.open_towrite(filename, overwrite)
 
     # write out the VARS line
-    names = rec.dtype.names
     s = "VARS   " + " ".join(names) + "\n"
     f.write(s.encode('utf-8'))
 

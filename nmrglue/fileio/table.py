@@ -172,6 +172,7 @@ def write(filename, comments, rec, overwrite=False):
         List of comments (strings terminated with newline).
     rec : recarray
         Records array to write to file.
+        Column names must be nonempty tokens without whitespace.
         Byte-string fields must contain nonempty printable ASCII tokens without
         whitespace or ``#``. Unicode fields must also be nonempty tokens without
         whitespace or ``#``. Use Unicode fields for non-ASCII text.
@@ -196,6 +197,8 @@ def write(filename, comments, rec, overwrite=False):
 
     # Determine the list of column names
     names = rec.dtype.names
+    if any(not name or any(c.isspace() for c in name) for name in names):
+        raise ValueError('table column names must be nonempty tokens without whitespace')
 
     # Determine the list of column formats
     sizes = [
