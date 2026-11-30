@@ -1,7 +1,6 @@
 """The UTF-8 reader must be able to read procpar exports on every locale."""
 
 from copy import deepcopy
-import os
 
 import pytest
 
@@ -57,7 +56,7 @@ def test_procpar_export_is_utf8_despite_locale_default(tmp_path, default_encodin
     assert varian.read_procpar(output) == snapshot
 
 
-def test_ascii_numeric_procpar_bytes_remain_unchanged(tmp_path, default_encoding):
+def test_ascii_numeric_procpar_bytes_use_lf(tmp_path, default_encoding):
     raw = b"points 1 1 10 -10 0 0 0 0 1 64\n2 1 -2.5\n2 -2.5 1\n"
     source = tmp_path / "source.procpar"
     source.write_bytes(raw)
@@ -68,7 +67,7 @@ def test_ascii_numeric_procpar_bytes_remain_unchanged(tmp_path, default_encoding
     varian.write_procpar(output, parameters)
 
     expected = "points 1 1 10 -10 0 0 0 0 1 64\n2 1 -2.5 \n2 -2.5 1 \n"
-    assert output.read_bytes() == expected.replace("\n", os.linesep).encode("ascii")
+    assert output.read_bytes() == expected.encode("ascii")
     assert varian.read_procpar(output) == snapshot
     assert parameters == snapshot
     assert source.read_bytes() == raw

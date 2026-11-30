@@ -157,3 +157,67 @@ def test_procpar_string_writer_keeps_scalar_string_coercion(tmp_path, value, loc
     expected_enums = [str(value)] if location == "enumerables" else []
     assert varian.read_procpar(output) == {"label": _expected(expected_values, expected_enums)}
     assert actual == snapshot
+
+
+@pytest.fixture(params=["\r\n", "\n", ""])
+def default_writer_newline(monkeypatch, request):
+    original = varian.fileiobase.open_towrite
+    streams = []
+
+    def open_with_newline_default(*args, **kwargs):
+        stream = original(*args, **kwargs)
+        stream.reconfigure(newline=request.param)
+        streams.append(stream)
+        return stream
+
+    monkeypatch.setattr(varian.fileiobase, "open_towrite", open_with_newline_default)
+    yield request.param
+    for stream in streams:
+        stream.close()
+
+
+NEWLINE_STRINGS = [
+    STRINGS[2], STRINGS[3],
+    ("first\rsecond", b'"first\rsecond"'),
+    ("café\nδ13C", '"café\nδ13C"'.encode("utf-8")),
+]
+
+
+@pytest.mark.parametrize("text,quoted", NEWLINE_STRINGS)
+@pytest.mark.parametrize("location", ["values", "enumerables"])
+def test_procpar_writer_preserves_embedded_linebreaks(
+        tmp_path, default_writer_newline, text, quoted, location):
+    if location == "values":
+        raw = HEADER + b"1 " + quoted + b"\n0\n"
+        values, enums = [text], []
+    else:
+        raw = HEADER + b'1 "sentinel"\n1 ' + quoted + b"\n"
+        values, enums = ["sentinel"], [text]
+    source = tmp_path / "source.procpar"
+    source.write_bytes(raw)
+    parameters = varian.read_procpar(source)
+    snapshot = deepcopy(parameters)
+    assert parameters == {"label": _expected(values, enums)}
+    output = tmp_path / "output.procpar"
+
+    varian.write_procpar(output, parameters)
+
+    assert quoted in output.read_bytes()
+    assert varian.read_procpar(output) == snapshot
+    assert parameters == snapshot
+    assert source.read_bytes() == raw
+
+
+@pytest.mark.parametrize("location", ["values", "enumerables"])
+def test_procpar_writer_preserves_linebreak_arrays_on_native_platform(tmp_path, location):
+    texts = [text for text, _ in NEWLINE_STRINGS]
+    values = texts if location == "values" else ["sentinel"]
+    enums = texts if location == "enumerables" else []
+    parameters = {"label": _expected(values, enums)}
+    snapshot = deepcopy(parameters)
+    output = tmp_path / "native.procpar"
+
+    varian.write_procpar(output, parameters)
+
+    assert varian.read_procpar(output) == snapshot
+    assert parameters == snapshot
