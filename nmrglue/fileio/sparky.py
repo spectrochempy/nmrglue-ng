@@ -616,16 +616,14 @@ class SparkySaveParser(HTMLParser):
 
     """
 
-    # main dictionaries to parse data into
-    user: dict = {}
-    spectrum: dict = {}
-    view: dict = {}
-    ornament: dict = {}
-
-    # tracker if there are multiple views
-    viewnum = -1
-
-    curtag, curdict = None, None
+    def __init__(self, *, convert_charrefs=True):
+        super().__init__(convert_charrefs=convert_charrefs)
+        self.user: dict = {}
+        self.spectrum: dict = {}
+        self.view: dict = {}
+        self.ornament: dict = {}
+        self.viewnum = -1
+        self.curtag, self.curdict = None, None
 
     def _parse_info(self, string, dtype=None):
         """

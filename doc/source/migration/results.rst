@@ -95,6 +95,11 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload Sparky save files read together in the same Python process. Earlier
+  reads shared annotation dictionaries, so later spectra could overwrite names
+  and user metadata or leave unrelated views in returned results. Each read now
+  owns its annotations; UCSF samples and calibration are unchanged.
+
 * Reload NMRPipe files previously accessed through ``read_lowmem`` when the
   file byte order differs from the host. The lazy readers now retain the byte
   order detected before header normalization, so samples are swapped correctly.
