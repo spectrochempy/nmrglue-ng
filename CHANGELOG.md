@@ -24,6 +24,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Insert or append a single-field structured table column using its field
+  name, type and values. Name/format overrides remain available; earlier
+  inference raised `TypeError` or created an opaque void column. (#386)
+
 - Use the matching processing `MC2` for indirect Bruker encoding when
   acquisition `FnMODE` is undefined, preserving explicit acquisition modes
   and unknown encodings without a defined fallback. (#385)

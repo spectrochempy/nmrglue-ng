@@ -523,6 +523,12 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Retry ``table.insert_column`` or ``append_column`` with a single-field
+  structured column. Name and format inference now uses that field rather
+  than its enclosing record. Recreate earlier renamed columns from their
+  source values if inference produced a void dtype, then check downstream
+  table consumers.
+
 * Text-table exports retain the byte order of nonnative field dtypes. Rewrite
   earlier exports from their original arrays if downstream code needs the
   exact dtype schema; text values and native dtype formatting are unchanged.

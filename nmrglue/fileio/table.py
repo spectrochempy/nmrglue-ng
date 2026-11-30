@@ -330,7 +330,8 @@ def append_column(rec, col, name=None, format=None):
     col : array_like
         Array or similar object which will be converted into the new column.
     name : str, optional
-        Name of the column. If None col.dtypes.name will be used.
+        Name of the column. If None, use the field name of a single-field
+        structured column.
     format : dtype, optional
         Data type to convert the new column into before appending. Required if
         col is not an ndarray.
@@ -358,7 +359,8 @@ def insert_column(rec, N, col, name=None, format=None):
     N : int
         Column number to insert new column before.
     name : str, optional
-        Name of the column. If None col.dtypes.name will be used.
+        Name of the column. If None, use the field name of a single-field
+        structured column.
     format : dtype, optional
         Data type to convert the new column into before appending. Required if
         col in not an ndarray.
@@ -370,6 +372,15 @@ def insert_column(rec, N, col, name=None, format=None):
 
     """
     col = np.array(col)
+    inferred_field = False
+    if col.dtype.names is not None and len(col.dtype.names) == 1:
+        field = col.dtype.names[0]
+        if name is None:
+            name = field
+        if format is None:
+            format = col.dtype[field]
+            col = col[field]
+            inferred_field = True
 
     # get name and format parameter from column if not provided
     if name is None:
@@ -391,7 +402,7 @@ def insert_column(rec, N, col, name=None, format=None):
     for n in rec.dtype.names:
         new_rec[n] = rec[n]
     # and the new column
-    new_rec[name] = col.astype(format)
+    new_rec[name] = col if inferred_field else col.astype(format)
 
     return np.atleast_1d(np.rec.array(new_rec))
 
