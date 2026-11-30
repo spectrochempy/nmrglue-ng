@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Interpret single-valued RS2D XML state/representation parameters like lists,
+  enabling scalar `REAL` reads and correct domain/complex flags. Invalid scalar
+  states raise `ValueError` consistently with invalid list entries. (#398)
+
 - Preserve equals signs inside Spinsolve `proc.par` values instead of aborting
   parameter parsing; keep existing string and quote handling. (#397)
 
