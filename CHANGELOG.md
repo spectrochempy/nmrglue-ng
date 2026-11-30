@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Read isolated 2D planes from NMRPipe 3D/4D file sets lazily, using the
+  non-stream header flag instead of constructing an incompatible stream reader. (#394)
+
 - Write complex NMRPipe slices using the full real/imaginary storage width
   and an integer block boundary, preserving unselected complex samples. (#393)
 
