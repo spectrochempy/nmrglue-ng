@@ -2641,9 +2641,6 @@ def read_pprog(filename):
 
     """
 
-    # open the file
-    f = open(filename, 'r')
-
     # initialize lists and dictionaries
     var = dict()
     loop = []
@@ -2651,92 +2648,92 @@ def read_pprog(filename):
     phase = [[]]
     ph_extra = [[]]
 
-    # loop over lines in pulseprogram looking for loops, increment,
-    # assignments and phase commands
-    for line in f:
+    with open(filename, 'r') as f:
+        # loop over lines in pulseprogram looking for loops, increment,
+        # assignments and phase commands
+        for line in f:
 
-        # split line into comment and text and strip leading/trailing spaces
-        if ";" in line:
-            comment = line[line.index(";"):]
-            text = line[:line.index(";")].strip()
-        else:
-            comment = ""
-            text = line.strip()
-
-        # remove label from text when first word is all digits or
-        # has "," as the last element
-        if len(text.split()) != 0:
-            s = text.split()[0]
-            if s.isdigit() or s[-1] == ",":
-                text = text[len(s):].strip()
-
-        # skip blank lines and include lines
-        if text == "" or text[0] == "#":
-            # print(line,"--Blank, Comment or Include")
-            continue
-
-        # see if we have quotes and have an assignment
-        # syntax "foo=bar"
-        # add foo:bar to var dictionary
-        if "\"" in text:
-            if "=" in line:
-                # strip quotes, split on = and add to var dictionary
-                text = text.strip("\"")
-                t = text.split("=")
-                if len(t) >= 2:
-                    key, value = t[0], t[1]
-                    var[key] = value
-                    # print(line,"--Assignment")
-                else:
-                    pass
-                    # print(line,"--Statement")
-                continue
+            # split line into comment and text and strip leading/trailing spaces
+            if ";" in line:
+                comment = line[line.index(";"):]
+                text = line[:line.index(";")].strip()
             else:
-                # print(line,"--Statement")
+                comment = ""
+                text = line.strip()
+
+            # remove label from text when first word is all digits or
+            # has "," as the last element
+            if len(text.split()) != 0:
+                s = text.split()[0]
+                if s.isdigit() or s[-1] == ",":
+                    text = text[len(s):].strip()
+
+            # skip blank lines and include lines
+            if text == "" or text[0] == "#":
+                # print(line,"--Blank, Comment or Include")
                 continue
 
-        # loops begin with lo
-        # syntax is: lo to N time M
-        # add M to loop list
-        if text[0:2] == "lo":
-            loop.append(text.split()[4])
-            incr.append([])
-            phase.append([])
-            ph_extra.append([])
-            # print(line,"--Loop")
-            continue
+            # see if we have quotes and have an assignment
+            # syntax "foo=bar"
+            # add foo:bar to var dictionary
+            if "\"" in text:
+                if "=" in line:
+                    # strip quotes, split on = and add to var dictionary
+                    text = text.strip("\"")
+                    t = text.split("=")
+                    if len(t) >= 2:
+                        key, value = t[0], t[1]
+                        var[key] = value
+                        # print(line,"--Assignment")
+                    else:
+                        pass
+                        # print(line,"--Statement")
+                    continue
+                else:
+                    # print(line,"--Statement")
+                    continue
 
-        tokens = text.split()
-        if len(tokens) >= 2:
-            token2 = tokens[1]
-            # increment statement have id, dd, ipu or dpu
-            # syntax foo {id/dd/ipu/dpu}N
-            # store N to incr list
-            if token2.startswith('id') or token2.startswith('dd'):
-                incr[len(loop)].append(int(token2[2:]))
-                # print(line,"--Increment")
+            # loops begin with lo
+            # syntax is: lo to N time M
+            # add M to loop list
+            if text[0:2] == "lo":
+                loop.append(text.split()[4])
+                incr.append([])
+                phase.append([])
+                ph_extra.append([])
+                # print(line,"--Loop")
                 continue
 
-            if token2.startswith("ipu") or token2.startswith("dpu"):
-                incr[len(loop)].append(int(token2[3:]))
-                # print(line,"--Increment")
-                continue
+            tokens = text.split()
+            if len(tokens) >= 2:
+                token2 = tokens[1]
+                # increment statement have id, dd, ipu or dpu
+                # syntax foo {id/dd/ipu/dpu}N
+                # store N to incr list
+                if token2.startswith('id') or token2.startswith('dd'):
+                    incr[len(loop)].append(int(token2[2:]))
+                    # print(line,"--Increment")
+                    continue
 
-            # phase statement have ip or dp
-            # syntax fpp {ip/dp}N extra
-            # store N to phase list and extra to ph_extra list
-            if token2.startswith("ip") or token2.startswith("dp"):
-                phase[len(loop)].append(int(token2[2:]))
+                if token2.startswith("ipu") or token2.startswith("dpu"):
+                    incr[len(loop)].append(int(token2[3:]))
+                    # print(line,"--Increment")
+                    continue
 
-                phase_text = text.split(None, 2)
-                ph_extra[len(loop)].append(
-                    phase_text[2].strip() if len(phase_text) > 2 else "")
-                # print(line,"--Phase")
-                continue
+                # phase statement have ip or dp
+                # syntax fpp {ip/dp}N extra
+                # store N to phase list and extra to ph_extra list
+                if token2.startswith("ip") or token2.startswith("dp"):
+                    phase[len(loop)].append(int(token2[2:]))
 
-            # print(line,"--Unimportant")
+                    phase_text = text.split(None, 2)
+                    ph_extra[len(loop)].append(
+                        phase_text[2].strip() if len(phase_text) > 2 else "")
+                    # print(line,"--Phase")
+                    continue
 
-    f.close()
+                # print(line,"--Unimportant")
+
 
     # remove the last empty incr, phase and ph_extra lists
     incr.pop()
