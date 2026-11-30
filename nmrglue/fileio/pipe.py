@@ -652,11 +652,11 @@ def read_lowmem_2D(filename):
     """
     dic = fdata2dic(get_fdata(filename))
     order = dic["FDDIMCOUNT"]
-    if order == 2:
+    if order == 2 or dic["FDPIPEFLAG"] == 0:
         data = pipe_2d(filename)
-    if order == 3:
+    elif order == 3:
         data = pipestream_3d(filename)
-    if order == 4:
+    elif order == 4:
         data = pipestream_4d(filename)
     return dic, data
 
