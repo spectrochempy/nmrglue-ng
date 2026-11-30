@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Avoid a false missing-carrier warning for Spinsolve JCAMP metadata when
+  REFERENCEPOINT already supplies the carrier. Preserve SF priority and the
+  warning when neither path can determine the carrier. (#409)
+
 - Preserve line breaks inside quoted Varian procpar values and enumerations
   on Windows. Exports now use LF record separators on every platform instead
   of translating embedded LF to CRLF. (#408)

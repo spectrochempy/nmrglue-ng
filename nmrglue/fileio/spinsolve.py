@@ -256,8 +256,9 @@ def get_udic_from_jcamp_dict(param):
     try:
         return_dict['car'] = (return_dict['obs'] - float(param['$SF'][0])) * 1e6
     except KeyError:
-        warn("Cannot set carrier - try: 'udic[0]['car'] = x * udic[0]['obs']' "
-             "where x is the center of the spectrum in ppm")
+        if 'car' not in return_dict:
+            warn("Cannot set carrier - try: 'udic[0]['car'] = x * udic[0]['obs']' "
+                 "where x is the center of the spectrum in ppm")
 
     # Label (str describing the axis name)
     try:
