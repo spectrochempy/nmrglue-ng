@@ -17,7 +17,7 @@ Axes, domains and coordinates
 -----------------------------
 
 * Recompute Bruker indirect encoding metadata when acquisition ``FnMODE`` is
-  undefined and processing ``MC2`` is available. ``guess_udic`` now uses that
+  absent or undefined and processing ``MC2`` is available. ``guess_udic`` now uses that
   fallback; explicit acquisition modes keep priority. Check downstream
   conversions that consumed the earlier unknown encoding. This does not
   establish native indirect phase ordering or alter stored samples.

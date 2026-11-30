@@ -197,7 +197,7 @@ def add_axis_to_udic(udic, dic, udim, strip_fake, pdata=None):
             else:
                 udic[udim]['complex'] = True
         else:
-            aq_mod = dic[acq_file]["FnMODE"]
+            aq_mod = dic[acq_file].get("FnMODE", 0)
             if aq_mod == 0:
                 mc2 = dic.get(pro_file, {}).get("MC2")
                 if mc2 in (0, 1, 2, 3, 4, 5):

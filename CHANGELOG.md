@@ -24,6 +24,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Infer indirect Bruker encoding from `MC2` when the acquisition header
+  omits `FnMODE`, rather than aborting metadata determination with a warning.
+  Without either mode, retain an explicitly unknown encoding. (#387)
+
 - Insert or append a single-field structured table column using its field
   name, type and values. Name/format overrides remain available; earlier
   inference raised `TypeError` or created an opaque void column. (#386)

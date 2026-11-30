@@ -36,7 +36,7 @@ Synthetic header-to-axis tests cover acquisition/processing reference selection,
 missing-reference warnings, extracted coordinates and the existing FnMODE/MC2
 encoding mappings. A licensed native COSY fixture independently checks processed
 axis fields. These contracts do not establish general indirect phase ordering
-or native 3D/4D acquisition qualification. An undefined acquisition FnMODE
+or native 3D/4D acquisition qualification. An absent or undefined acquisition FnMODE
 uses the matching processing MC2 when it names a defined mode. An explicit
 FnMODE keeps priority; without a defined MC2, the encoding remains unknown.
 
