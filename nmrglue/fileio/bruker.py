@@ -2406,6 +2406,11 @@ def parse_jcamp_line(line, f):
     file.  This may entail reading additional lines from the fileobj f if the
     parameter value extends over multiple lines.
 
+    Raises
+    ------
+    ValueError
+        If the file ends before a string or array parameter is complete.
+
     """
 
     # extract key= text from line
@@ -2414,7 +2419,10 @@ def parse_jcamp_line(line, f):
 
     if "<" in text:   # string
         while ">" not in text:      # grab additional text until ">" in string
-            text += "\n" + f.readline().rstrip()
+            nline = f.readline()
+            if nline == "":
+                raise ValueError("Unexpected end of file in Bruker string parameter")
+            text += "\n" + nline.rstrip()
         value = text[1:-1]  # remove < and >
 
     elif "(" in text:   # array
@@ -2428,8 +2436,10 @@ def parse_jcamp_line(line, f):
 
         # parse additional lines as necessary
         while len(value) < num:
-            nline = f.readline().rstrip()
-            for t in nline.split():
+            nline = f.readline()
+            if nline == "":
+                raise ValueError("Unexpected end of file in Bruker array parameter")
+            for t in nline.rstrip().split():
                 value.append(parse_jcamp_value(t))
 
     elif text == "yes":
