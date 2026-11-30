@@ -2041,7 +2041,8 @@ def write_procpar(filename, dic, overwrite=False):
             print(len(d["values"]), end=' ', file=f)  # don't end the line
             for value in d["values"]:
                 # now end the line (for each string)
-                print(f'"{value}"', file=f)
+                escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
+                print(f'"{escaped}"', file=f)
 
         # print out the last line
         print(d["enumerable"], end=' ', file=f)
@@ -2051,7 +2052,8 @@ def write_procpar(filename, dic, overwrite=False):
                 if d["basictype"] == "1":  # reals
                     print(e, end=' ', file=f)
                 elif d["basictype"] == "2":  # strings
-                    print(f'"{e}"', end=' ', file=f)
+                    escaped = str(e).replace("\\", "\\\\").replace('"', '\\"')
+                    print(f'"{escaped}"', end=' ', file=f)
         print("", file=f)   # end the enumerable line
 
     f.close()

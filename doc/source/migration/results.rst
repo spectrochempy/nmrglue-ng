@@ -95,6 +95,12 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Regenerate Varian procpar exports containing quotes or backslashes from their
+  original parameter dictionaries. The writer now escapes these characters in
+  values and enumerations, preserving them in a quoted-string reader. Earlier
+  exports could truncate fields or lose backslashes; rereading a damaged export
+  cannot recover the original strings. Spectral binary data are unchanged.
+
 * Regenerate non-ASCII Varian procpar exports from their original dictionaries
   when they were written with a non-UTF-8 locale. Output now uses UTF-8 to match
   the reader; earlier exports could be unreadable or raise UnicodeEncodeError
