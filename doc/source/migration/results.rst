@@ -89,6 +89,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload NMRPipe files previously accessed through ``read_lowmem`` when the
+  file byte order differs from the host. The lazy readers now retain the byte
+  order detected before header normalization, so samples are swapped correctly.
+  This affects 2D files, 3D/4D plane sets and 3D/4D streams, including complex
+  samples. Recompute results and regenerate exports derived from affected lazy
+  reads using the original files.
+
 * Regenerate real Bruker exports made through ``create_dic`` from their original
   real arrays. Generated acquisition parameters now use single-channel QF
   (``AQ_mod=0``); earlier ``AQ_mod=1`` could combine successive real samples
