@@ -168,11 +168,15 @@ def med(data, mw=24, sf=16, sigma=5.0):
     -------
     ndata : 1D or 2D ndarray
         NMR data with the median baseline subtracted.
+        Integer and boolean arrays return floating-point corrections.
+        Floating-point 2D arrays retain their existing in-place behavior.
 
     """
     if data.ndim == 1:
         data = data - calc_bl_med(data, mw, sf, sigma)
     else:
+        if data.dtype.kind in 'biu':
+            data = data.astype('float64')
         for i, vec in enumerate(data):
             data[i] = vec - calc_bl_med(vec, mw, sf, sigma)
     return data
