@@ -95,6 +95,12 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload JCAMP-DX files using lower-case, mixed-case or separator variants of
+  ``TITLE``. Block opening now applies the standard label normalization used
+  for other fields. Earlier reads could omit spectra or lose enclosing LINK
+  blocks. Labels such as ``TITLEEXTRA`` stay in their original block instead
+  of creating another block. Stored samples and calibration rules are unchanged.
+
 * Regenerate Varian procpar exports whose quoted strings contain line breaks
   if they were written on Windows. Text-mode newline translation could add CR
   characters inside values and enumerations. The writer now preserves those
