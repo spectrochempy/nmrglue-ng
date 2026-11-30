@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve line breaks inside quoted Varian procpar values and enumerations
+  on Windows. Exports now use LF record separators on every platform instead
+  of translating embedded LF to CRLF. (#408)
+
 - Escape quotes and backslashes in Varian procpar string exports, preserving
   values and allowed-value lists when read back by a quoted-string parser. (#406)
 

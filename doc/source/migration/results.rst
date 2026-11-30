@@ -95,6 +95,13 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Regenerate Varian procpar exports whose quoted strings contain line breaks
+  if they were written on Windows. Text-mode newline translation could add CR
+  characters inside values and enumerations. The writer now preserves those
+  characters exactly and uses LF record separators on every platform; Windows
+  exports previously used CRLF. Numeric tokens and spectral binary data are
+  unchanged. Use original dictionaries to recover intended string contents.
+
 * Regenerate Varian procpar exports containing quotes or backslashes from their
   original parameter dictionaries. The writer now escapes these characters in
   values and enumerations, preserving them in a quoted-string reader. Earlier
