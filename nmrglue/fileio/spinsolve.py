@@ -111,7 +111,7 @@ def read(dir='.', specfile=None, acqupar="acqu.par", procpar="proc.par"):
     }
 
     # Read in acqu.par and write to dic
-    acqupar = os.path.join(dir, acqupar)
+    acqupar = os.path.join(dir, "acqu.par" if acqupar is None else acqupar)
     if os.path.isfile(acqupar):
         with open(acqupar, "r") as f:
             info = f.readlines()
@@ -122,7 +122,7 @@ def read(dir='.', specfile=None, acqupar="acqu.par", procpar="proc.par"):
                 dic["acqu"][par_name] = par_value
 
     # Read in proc.par and write to dic
-    procpar = os.path.join(dir, procpar)
+    procpar = os.path.join(dir, "proc.par" if procpar is None else procpar)
     if os.path.isfile(procpar):
         with open(procpar) as f:
             info = f.readlines()

@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Use the documented default parameter filenames for Spinsolve reads with
+  ``acqupar=None`` or ``procpar=None``, preserving explicit custom filenames. (#403)
+
 - Route Sparky save-file sections by their identity, preserving view and peak
   annotations when user metadata is empty and reading ornaments without views. (#402)
 
