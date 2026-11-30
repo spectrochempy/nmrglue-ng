@@ -599,6 +599,13 @@ Integration and segmentation
 Text tables and validation
 --------------------------
 
+* Retry ``table.glue2pipe`` or ``guess_pformat`` for floating columns containing
+  only zeros, no rows, NaN or infinities. Format inference now chooses a default
+  fixed width for zero/empty columns and exponential formatting for nonfinite
+  values. Finite-value display precision is unchanged. Missing or invalid
+  measurement values are still NaN/inf; formatting does not repair them.
+  This does not add support for writing empty NMRPipe tables.
+
 * Retry ``table.glue2pipe`` or ``guess_pformat`` for integer columns containing
   signed minima, only zeros or no rows. Width inference now counts decimal
   digits exactly, reserving a sign position without fixed-width overflow or
