@@ -95,6 +95,11 @@ Axes, domains and coordinates
 Binary storage, conversion and metadata
 ---------------------------------------
 
+* Reload Sparky save files with empty or absent user metadata, or annotations
+  without a view. Equal empty dictionaries previously caused view/peak fields
+  to be parsed as user data; ornaments without a view could raise ``KeyError``.
+  Recheck imported annotations; UCSF samples and calibration are unchanged.
+
 * Reload Sparky save-file peak annotations. The last peak in an ornament
   block was previously omitted, including the only peak in a single-peak
   save file. Check peak counts, assignments and analyses that used those
