@@ -1963,13 +1963,16 @@ def get_parameter(f):
 
     if dic["basictype"] == "1":     # real values, only one line
         values = line.split()[1:]
-    elif dic["basictype"] == "2":   # strings, may have multiple lines
+    elif dic["basictype"] == "2" and num:   # strings, may have multiple lines
         values.append(line.split("\"")[1])  # split on "s
         for i in range(num - 1):
             values.append(f.readline().decode().split("\"")[1])
 
     dic["values"] = values
-    line = f.readline().decode()
+    if dic["basictype"] == "2" and num == 0 and len(line.split(maxsplit=1)) > 1:
+        line = line.split(maxsplit=1)[1]
+    else:
+        line = f.readline().decode()
 
     # read and decode the enumerables
     dic["enumerable"] = line.split()[0]
