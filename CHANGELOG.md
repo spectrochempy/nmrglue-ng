@@ -43,6 +43,10 @@ Versions without a published Git tag describe development or release preparation
   preserving non-ASCII comments, labels and field names on systems with a
   different default locale encoding. (#421)
 
+- Preserve declared field names when reading nmrglue and NMRPipe tables,
+  including punctuation, reserved words and names that NumPy would otherwise
+  collapse to the same label. Keep field order, values and formats. (#420)
+
 - Reject absent or blank required nmrML vocabulary references instead of
   matching them to an undeclared or empty CV identifier. Preserve declared
   aliases and optional unit references in the explicit interop profiles. (#419)

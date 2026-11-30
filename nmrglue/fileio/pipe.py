@@ -84,6 +84,7 @@ def read_table(filename):
     s = [l.encode('utf-8') for l in dl]
 
     rec = np.genfromtxt(s, dtype=dtd, comments='XXXXXXXXXXX')
+    rec.dtype.names = tuple(dtd['names'])
     return cl, pformat, np.atleast_1d(rec)
 
 

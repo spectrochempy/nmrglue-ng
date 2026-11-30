@@ -155,7 +155,9 @@ def read(filename):
             return comments, values.reshape(-1).view(dtype)
 
     # return the data as a records array
-    return comments, np.atleast_1d(np.genfromtxt(filename, dtype=dtd, encoding='utf-8'))
+    rec = np.atleast_1d(np.genfromtxt(filename, dtype=dtd, encoding='utf-8'))
+    rec.dtype.names = dtype.names
+    return comments, rec
 
 
 def write(filename, comments, rec, overwrite=False):
