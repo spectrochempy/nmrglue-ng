@@ -28,6 +28,12 @@ an independent continuation of `nmrglue <https://github.com/jjhelmus/nmrglue>`_,
 originally developed by Jonathan J. Helmus and contributors. The distribution
 is ``nmrglue-ng``; the Python import remains ``nmrglue``.
 
+Work with NMRPipe, Bruker, Agilent/Varian, JEOL and other supported formats;
+build processing pipelines with NumPy and SciPy; pick peaks, integrate signals
+and fit lineshapes. See the `format reference
+<https://nmrglue-ng.readthedocs.io/stable/reference/index.html>`_ for the reader
+and writer interfaces available for each format.
+
 Quick start
 ===========
 
@@ -35,9 +41,13 @@ Install in a Python 3.10+ environment::
 
     python -m pip install nmrglue-ng
 
-Use one distribution per environment: historical ``nmrglue`` and ``nmrglue-ng``
-install the same Python package. The `installation guide
-<https://nmrglue-ng.readthedocs.io/stable/install.html>`_ covers uv, pip and Conda.
+Or install from the ``spectrocat`` Conda channel::
+
+    conda install -c spectrocat -c conda-forge nmrglue-ng
+
+The `installation guide
+<https://nmrglue-ng.readthedocs.io/stable/install.html>`_ also covers uv and
+optional dependencies.
 
 `Download the sample FID
 <https://github.com/spectrochempy/nmrglue-ng/raw/v1.1.2/doc/source/getting-started/synthetic_1d_time.fid>`_
@@ -52,6 +62,19 @@ and save it beside your script:
 This returns a header dictionary and NumPy array. The `first-spectrum notebook
 <https://nmrglue-ng.readthedocs.io/stable/getting-started/index.html>`_
 continues through processing and plotting.
+
+Coming from nmrglue?
+====================
+
+Use one distribution per environment: historical ``nmrglue`` and ``nmrglue-ng``
+install the same Python package. Keep ``import nmrglue as ng`` and existing
+reader calls returning ``(dic, data)``. Compatibility is a priority, but bug
+fixes can change numerical results or reject previously accepted invalid input.
+
+The `migration guide
+<https://nmrglue-ng.readthedocs.io/stable/migration.html>`_ groups the results to
+recheck by workflow. Compare your scripts against known data before replacing
+an existing environment.
 
 What nmrglue-ng adds
 ====================
@@ -71,12 +94,6 @@ What nmrglue-ng adds
   <https://nmrglue-ng.readthedocs.io/stable/reference/interop.html#interop-profile-table>`_
   for their supported scope.
 
-Existing reader interfaces are retained where practical, but corrections can
-change numerical results. The `migration guide
-<https://nmrglue-ng.readthedocs.io/latest/migration.html>`_ groups the results to
-recheck by workflow. Coverage varies by format and operation; selected checks
-against datasets and external NMR software do not establish general vendor parity.
-
 Find the right documentation
 ============================
 
@@ -91,9 +108,17 @@ Find the right documentation
 * `Contribute <https://nmrglue-ng.readthedocs.io/latest/contribute/index.html>`_:
   issue reports, development setup, tests, documentation and pull requests.
 
+Validation and scope
+====================
+
 The global coverage badge measures self-contained tests on Ubuntu/Python 3.13,
 including branches. External-corpus and NMRPipe tests, and tests skipped for
 unavailable optional dependencies, are outside that indicator's scope.
+Coverage varies by format and operation; selected comparisons with datasets
+and external NMR software do not establish general vendor parity. See the
+`testing guide
+<https://nmrglue-ng.readthedocs.io/latest/contribute/testing.html>`_ for the
+validation profiles and their requirements.
 
 Citation and license
 ====================
