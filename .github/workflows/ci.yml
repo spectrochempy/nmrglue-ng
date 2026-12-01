@@ -48,6 +48,11 @@ jobs:
         python -m pytest -m "not dataset and not external_software"
         --strict-markers --strict-config -ra
         --junitxml="${{ runner.temp }}/autonomous.xml"
+    - name: Test documentation Makefile paths
+      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+      run: |
+        python -m pytest tests/infrastructure/test_doc_makefile.py -m external_software --strict-markers --strict-config -ra --junitxml="${{ runner.temp }}/doc-make.xml"
+        python .github/scripts/check_test_report.py "${{ runner.temp }}/doc-make.xml"
   csdm:
     name: CSDM conversion (3.13)
     runs-on: ubuntu-latest
