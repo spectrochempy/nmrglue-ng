@@ -226,6 +226,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Cover JCAMP-DX 1D FID declarations, optional page columns, extreme time
+  grids and normalization consistency while preserving source samples. (#445)
+
 - Verify Varian 4D shape and phase-loop ordering with independent scalar
   fixtures, eager/low-memory slices and byte-exact writer roundtrips. (#444)
 
