@@ -86,8 +86,8 @@ jobs:
       run: python -m pip install ".[test]" xmltodict lxml
     - name: Test nmrML and RS2D XML readers
       run: >-
-        python -m pytest tests/fileio/test_nmrml.py tests/interop/test_interop_nmrml.py
-        tests/interop/test_interop_nmrml_2d.py tests/fileio/test_rs2d_xml_binary.py
+        python -m pytest tests/fileio/test_nmrml.py tests/interop/*nmrml*.py
+        tests/fileio/test_rs2d_xml_binary.py
         tests/fileio/test_rs2d_single_values.py
         -m "not dataset" --strict-markers --strict-config -ra
         --junitxml="${{ runner.temp }}/nmrml.xml"
