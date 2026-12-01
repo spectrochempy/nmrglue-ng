@@ -207,6 +207,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise raw nmrML 2D decoding, explicit echo/anti-echo trace pairing,
+  time axes, precision, compression and rejection of inconsistent source
+  metadata or edited descriptions. (#435)
+
 - Exercise explicit nmrML 2D spectrum geometry, binary precision and compression,
   caller ownership, and rejection of inconsistent source metadata or edited
   descriptions before normalization. (#433)
