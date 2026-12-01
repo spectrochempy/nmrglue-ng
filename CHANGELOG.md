@@ -222,6 +222,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Check Bruker 2D processed-plane normalization against contradictory axes,
+  dimensions, components and scaling provenance, including gain overflow. (#442)
+
 - Exercise Agilent scalar-storage decoding under explicit States, TPPI and
   series profiles, including two block headers, types and malformed geometry. (#441)
 
