@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject JCAMP-DX 2D FID time steps that round to zero before computing
+  their sampling rates, returning `ValueError` rather than dividing by zero.
+  Preserve representable subnormal time grids and stored samples. (#438)
+
 - Accept representable real-number dwell values, including fractions, in
   JCAMP-DX echo/anti-echo, States and States-TPPI normalization. Reject
   nonpositive or unrepresentable values with `ValueError`, preserving
