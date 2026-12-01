@@ -263,6 +263,8 @@ def normalize_jeol_fid(result, *, conjugation, legacy_presentation=False):
         raise ValueError("JEOL FID samples disagree with their storage description")
     width = _positive_parameter(params, "x_sweep", unit="hertz")
     obs = _positive_parameter(params, "x_freq", unit="hertz") / 1e6
+    if obs <= 0:
+        raise ValueError("JEOL FID requires a positive observation frequency in MHz")
     if not np.isclose(header["base_freq"][0], obs, rtol=1e-7, atol=0):
         raise ValueError("JEOL FID base frequency disagrees with x_freq")
     if _positive_parameter(params, "x_points") != acquired:

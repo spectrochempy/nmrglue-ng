@@ -39,6 +39,29 @@ def _synthetic_jdf(endian):
 
 
 @pytest.mark.parametrize("endian", ["<", ">"])
+@pytest.mark.parametrize("frequency", [1e-320, 1e-317, 1e-316, 400e6])
+def test_jeol_frequency_conversion_preserves_positive_reference(tmp_path, endian, frequency):
+    payload = _synthetic_jdf(endian)
+    expected_mhz = frequency / 1e6
+    struct.pack_into(">d", payload, 1064, expected_mhz)
+    struct.pack_into(endian + "d", payload, 1584, frequency)
+    path = tmp_path / "reference.jdf"
+    path.write_bytes(payload)
+    stored = interop.read_jeol_fid(path)
+    before = stored.data.copy()
+    if expected_mhz == 0:
+        with pytest.raises(ValueError, match="positive.*MHz"):
+            interop.normalize_jeol_fid(stored, conjugation="none")
+    else:
+        normalized = interop.normalize_jeol_fid(stored, conjugation="none")
+        assert normalized.axes[0].reference.observation_frequency == expected_mhz
+        assert normalized.acquisition["observation_frequency_mhz"] == expected_mhz
+        np.testing.assert_array_equal(normalized.data, before[:5])
+    np.testing.assert_array_equal(stored.data, before)
+    assert path.read_bytes() == payload
+
+
+@pytest.mark.parametrize("endian", ["<", ">"])
 def test_jeol_fid_storage_and_normalization(tmp_path, endian):
     path = tmp_path / "fid.jdf"
     payload = _synthetic_jdf(endian)
