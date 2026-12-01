@@ -207,6 +207,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Run every interop nmrML test module in the Python 3.10/3.14 XML jobs,
+  including contract and regression tests previously omitted by the fixed
+  file list. Preserve the global coverage profile and zero-skip gate. (#436)
+
 - Exercise raw nmrML 2D decoding, explicit echo/anti-echo trace pairing,
   time axes, precision, compression and rejection of inconsistent source
   metadata or edited descriptions. (#435)
