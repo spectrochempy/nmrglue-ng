@@ -226,6 +226,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Verify Varian 4D shape and phase-loop ordering with independent scalar
+  fixtures, eager/low-memory slices and byte-exact writer roundtrips. (#444)
+
 - Check Bruker 2D processed-plane normalization against contradictory axes,
   dimensions, components and scaling provenance, including gain overflow. (#442)
 
