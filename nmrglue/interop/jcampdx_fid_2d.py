@@ -225,8 +225,13 @@ def normalize_jcampdx_fid_2d(
         if confirm_adjacent_pairs is not True:
             raise ValueError("JCAMP-DX paired FID requires confirm_adjacent_pairs=True")
         if (isinstance(indirect_dwell_s, (bool, np.bool_))
-                or not isinstance(indirect_dwell_s, Real)
-                or not np.isfinite(indirect_dwell_s) or indirect_dwell_s <= 0):
+                or not isinstance(indirect_dwell_s, Real)):
+            raise ValueError("JCAMP-DX requires a finite positive indirect_dwell_s")
+        try:
+            indirect_dwell_s = float(indirect_dwell_s)
+        except (OverflowError, ValueError) as exc:
+            raise ValueError("JCAMP-DX requires a finite positive indirect_dwell_s") from exc
+        if not np.isfinite(indirect_dwell_s) or indirect_dwell_s <= 0:
             raise ValueError("JCAMP-DX requires a finite positive indirect_dwell_s")
     elif quadrature in ("tppi", "qseq"):
         if scheme != quadrature.upper():

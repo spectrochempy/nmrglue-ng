@@ -39,6 +39,11 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Accept representable real-number dwell values, including fractions, in
+  JCAMP-DX echo/anti-echo, States and States-TPPI normalization. Reject
+  nonpositive or unrepresentable values with `ValueError`, preserving
+  sample values and established time calibration. (#437)
+
 - Reject empty `samplingTimePoints` declarations in nmrML 1D interop instead
   of silently replacing them with a uniform time grid. Explicit time grids
   remain unsupported; absent declarations retain the uniform profile. (#434)
