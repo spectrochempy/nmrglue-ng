@@ -67,7 +67,8 @@ def _geometry(block):
         raise ValueError("JCAMP-DX FID 2D requires zero-based increasing time grids and nonzero factors")
     shape = tuple(int(n) for n in sizes[:2])
     steps = tuple(last[i] / (shape[i] - 1) for i in range(2))
-    if not np.isfinite([1 / step for step in steps]).all():
+    if (any(step <= 0 for step in steps)
+            or not np.isfinite([1 / step for step in steps]).all()):
         raise ValueError("JCAMP-DX FID 2D sampling rates must be finite")
     return shape, last[:2], factors, steps
 
