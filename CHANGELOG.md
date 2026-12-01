@@ -39,6 +39,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject JEOL 1D observation frequencies that round to zero when converted
+  from Hz to MHz, preserving representable positive subnormal references. (#440)
+
 - Reject JCAMP-DX 2D FID time steps that round to zero before computing
   their sampling rates, returning `ValueError` rather than dividing by zero.
   Preserve representable subnormal time grids and stored samples. (#438)
