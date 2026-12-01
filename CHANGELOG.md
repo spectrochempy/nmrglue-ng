@@ -210,6 +210,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Documentation
 
+- Preserve custom `BUILDDIR` paths containing spaces across documentation
+  Makefile targets, including recursive LaTeX builds and cleanup. (#439)
+
 - Bound the full Read the Docs build to two Sphinx workers and one OpenBLAS
   thread per process, retaining notebook execution, API pages and warning
   failures while reducing serial build work. (#424)

@@ -197,6 +197,12 @@ installation.
 
 ### External-software tests
 
+Documentation Makefile integration tests require a POSIX shell and GNU make. Run them with
+`python -m pytest tests/infrastructure/test_doc_makefile.py -m external_software`.
+They check Sphinx argument forwarding with a recorder and use disposable
+files for cleanup checks; they do not compile Sphinx or LaTeX output.
+CI executes them separately on Ubuntu/Python 3.13 and rejects skipped runs.
+
 NMRPipe comparison tests use the `external_software` marker. Run them with:
 
 ```bash
