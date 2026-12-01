@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Reject empty `samplingTimePoints` declarations in nmrML 1D interop instead
+  of silently replacing them with a uniform time grid. Explicit time grids
+  remain unsupported; absent declarations retain the uniform profile. (#434)
+
 - Reject inconsistent Agilent 1D time-axis descriptions during interop
   normalization, including incorrect units, domains, origins and contradictory
   spectral-width/dwell metadata. Preserve valid and unknown calibration. (#432)

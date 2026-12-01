@@ -137,7 +137,7 @@ def _describe(document, values, options, source):
             raise ValueError('nmrML raw point count disagrees with selected count convention')
         sampling = params.get('samplingStrategy') or {}
         _uniform_sampling(document, sampling)
-        if params.get('samplingTimePoints') is not None:
+        if 'samplingTimePoints' in params:
             raise ValueError('nmrML explicit/nonuniform time grids are not qualified')
         sw = params.get('sweepWidth') or {}
         _unit(document, sw, ('Hz',))
