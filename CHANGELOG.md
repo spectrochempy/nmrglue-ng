@@ -222,6 +222,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Tests
 
+- Exercise Agilent scalar-storage decoding under explicit States, TPPI and
+  series profiles, including two block headers, types and malformed geometry. (#441)
+
 - Run every interop nmrML test module in the Python 3.10/3.14 XML jobs,
   including contract and regression tests previously omitted by the fixed
   file list. Preserve the global coverage profile and zero-skip gate. (#436)
