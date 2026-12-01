@@ -39,6 +39,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Bug fixes: file formats
 
+- Preserve symbolic pulse-program loops during Bruker shape inference, so
+  reused metadata can resolve updated acquisition sizes and retain symbols
+  when the pulse program is written again. (#443)
+
 - Reject JEOL 1D observation frequencies that round to zero when converted
   from Hz to MHz, preserving representable positive subnormal references. (#440)
 
