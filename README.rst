@@ -58,7 +58,8 @@ What nmrglue-ng adds
 
 * **Read and convert:** additional JCAMP-DX decoding; corrected axes, dimension
   order, sample packing and low-memory access across supported Bruker,
-  Agilent/Varian, JEOL, RNMRTK and other format paths.
+  Agilent/Varian, JEOL, RNMRTK and other format paths; preserved UTF-8 table
+  fields and quoted acquisition metadata.
 * **Process:** complete complex results for real-input FFTs, phase and low-level
   frequency shifts; corrected quadrature, window/filter and prediction paths.
 * **Analyse:** corrected bounded fitting and covariance, integration

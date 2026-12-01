@@ -16,6 +16,11 @@ results.
 Axes, domains and coordinates
 -----------------------------
 
+* Repair JEOL 1D observation-frequency metadata if conversion from Hz to MHz
+  loses the positive reference to floating-point underflow. Normalization now
+  rejects that reference instead of exposing zero MHz. Representable positive
+  subnormal values remain supported; no arbitrary frequency cutoff is added.
+
 * Reload RS2D headers whose ``STATE`` or ``DATA_REPRESENTATION`` contains a
   single XML value. It now has the same meaning as a one-element list. Recheck
   time/frequency and real/complex flags used by subsequent processing or exports.
@@ -94,6 +99,12 @@ Axes, domains and coordinates
 
 Binary storage, conversion and metadata
 ---------------------------------------
+
+* Reuse original Bruker pulse-program metadata when updating acquisition sizes
+  or exporting the program. Shape inference no longer replaces symbolic loop
+  bounds in the caller's dictionary. Reload metadata already resolved by an
+  older call before reusing it for another acquisition; a lost symbol cannot
+  be recovered from its substituted number alone.
 
 * Reread Bruker pulse-program metadata containing ``dpN`` phase commands or
   tab-separated phase arguments. Earlier parsing could fail or omit trailing

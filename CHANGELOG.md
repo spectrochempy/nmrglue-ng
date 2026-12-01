@@ -9,271 +9,110 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
-### Bug fixes: processing
 
-- Honor `diag=True` when clustering picked peaks, including diagonally
-  touching positive and negative peaks. Preserve axial connectivity by default
-  and the configured dilation structure. (#391)
+## 1.6.3 - 2026-12-01
 
-- Use the only sample as the MED median on one-point traces, avoiding
-  unreliable singleton mirror-filter output before Gaussian smoothing. (#390)
+### Bug fixes: processing and analysis
 
-- Stabilize `estimate_scales` when integer/floating projections or small
-  complex ratios overflow, preserving cancellation, masks and output dtypes.
-  Ordinary floating projections retain their existing arithmetic. (#389)
+- Return floating-point MED corrections for integer/boolean input and use the
+  sole sample as the median on one-point traces. Preserve floating in-place
+  behavior and the baseline estimator. (#388, #390)
+- Stabilize scale estimates when projections or small complex ratios overflow,
+  preserving cancellation, masks and output dtypes. (#389)
+- Honor diagonal connectivity when clustering positive and negative picked
+  peaks; keep axial connectivity as the default. (#391)
+- Accept default baseline nodes, preserve caller-owned node lists and support
+  endpoint-only baselines; fewer than two nodes remain a no-op. (#379, #382)
+- Calibrate NMRPipe shifts by their actual integer displacement and maintain
+  time-domain apodization counts when shifting zero-filled data. (#378, #381)
 
-- Return floating-point MED corrections for integer and boolean matrices,
-  avoiding truncation of fractional residuals. Preserve existing floating
-  in-place behavior and the baseline estimator. (#388)
+### Bug fixes: Bruker metadata and storage
 
-- Accept default `nl=None` in `pipe_proc.base`, including endpoint-only
-  baselines with `first=True, last=True`. Fewer than two nodes are a no-op. (#382)
-- Calibrate `LS`, `RS` and `CS` by their actual integer sample displacement
-  when point counts have fractional parts. Preserve existing truncation and
-  sample values; rebuild axes from corrected headers. (#381)
-- Preserve caller-owned baseline node lists when `pipe_proc.base(last=True)`
-  includes the final point, so the same configuration can be reused. (#379)
-- Update NMRPipe time-domain `LS`/`RS` sizes from the existing apodization
-  count with `sw=True`, using the stored length when that count is zero and
-  clipping to the available vector length. Preserve zero-filled samples. (#378)
+- Create QF acquisition metadata for real axes and honor explicit acquisition
+  and processing file lists, including empty lists, in exports. Regenerate
+  affected real exports from original arrays. (#375, #376)
+- Infer indirect encoding from processing MC2 when FnMODE is missing or
+  undefined, preserving explicit acquisition modes and unknown encodings. (#385, #387)
+- Continue reading parameter files after blank records and stop incomplete
+  strings/arrays at EOF instead of hanging. Warn without inventing incomplete
+  values; retain completed parameters and comments. (#417, #418)
+- Parse dpN and tab-separated phase arguments, retain trailing phase text and
+  close pulse-program inputs on errors. Preserve symbolic loop bounds during
+  shape inference so metadata reuse and program exports keep their meaning.
+  No phase signs or multiplier semantics are inferred. (#423, #425, #443)
 
-### Bug fixes: file formats
+### Bug fixes: NMRPipe and Varian I/O
 
-- Preserve symbolic pulse-program loops during Bruker shape inference, so
-  reused metadata can resolve updated acquisition sizes and retain symbols
-  when the pulse program is written again. (#443)
+- Preserve detected byte order in all lazy NMRPipe readers and select the
+  correct reader for isolated non-stream 2D planes. Reload affected files and
+  recompute results derived from corrupted lazy reads. (#394, #395)
+- Write complete complex slices without damaging unselected samples; initialize
+  unwritten regions when creating partial 3D planes. Check actual one-based
+  plane numbers in complete 4D file sets. (#392, #393, #396)
+- Preserve Varian hypercomplex block headers and phase fields in both writers.
+  Keep corrected structural headers consistent with payload sizes and close
+  owned outputs on failure; correct=False still preserves supplied geometry.
+  (#429, #430, #431)
+- Read quoted Varian procpar values/enumerations by boundaries and counts,
+  including zero-value strings. Escape quotes/backslashes on export and use
+  UTF-8 with LF record separators while preserving embedded newlines on Windows.
+  Regenerate damaged text exports from original dictionaries. (#404, #405, #406, #407, #408)
+- Support explicit None in low-memory transpose calls, reversing axes without
+  loading data and retaining existing singleton-squeeze behavior. (#416)
 
-- Reject JEOL 1D observation frequencies that round to zero when converted
-  from Hz to MHz, preserving representable positive subnormal references. (#440)
+### Bug fixes: other readers and interop
 
-- Reject JCAMP-DX 2D FID time steps that round to zero before computing
-  their sampling rates, returning `ValueError` rather than dividing by zero.
-  Preserve representable subnormal time grids and stored samples. (#438)
+- Normalize JCAMP-DX TITLE labels without confusing longer labels with block
+  openings. Accept representable real dwell values in paired 2D FID modes and
+  reject time steps rounded to zero before inversion. Close input files on
+  decoding or parsing errors. (#413, #428, #437, #438)
+- Reject missing/blank nmrML vocabulary references and empty 1D time-grid
+  declarations instead of inferring undeclared references or uniform sampling.
+  Explicit/nonuniform grids remain outside the 1D profile. (#419, #434)
+- Reject contradictory Agilent 1D time-axis descriptions and JEOL observation
+  frequencies lost to Hz/MHz conversion, preserving valid calibration and
+  representable subnormal references. (#432, #440)
+- Interpret scalar RS2D state/representation parameters consistently with
+  one-element lists, including REAL float32 storage and invalid-state errors.
+  This scalar consistency fix does not establish general native qualification. (#398)
+- Preserve equals signs in Spinsolve parameter values, accept None for default
+  parameter filenames and avoid false missing-carrier warnings when
+  REFERENCEPOINT supplies the carrier. (#397, #403, #409)
+- Keep Sparky save-file annotations local to each read, retain the final/sole
+  peak and route view/peak sections correctly when other sections are empty.
+  (#400, #401, #402)
 
-- Accept representable real-number dwell values, including fractions, in
-  JCAMP-DX echo/anti-echo, States and States-TPPI normalization. Reject
-  nonpositive or unrepresentable values with `ValueError`, preserving
-  sample values and established time calibration. (#437)
+### Bug fixes: text tables
 
-- Reject empty `samplingTimePoints` declarations in nmrML 1D interop instead
-  of silently replacing them with a uniform time grid. Explicit time grids
-  remain unsupported; absent declarations retain the uniform profile. (#434)
-
-- Reject inconsistent Agilent 1D time-axis descriptions during interop
-  normalization, including incorrect units, domains, origins and contradictory
-  spectral-width/dwell metadata. Preserve valid and unknown calibration. (#432)
-
-- Close owned Varian binary output files when either writer raises during
-  header conversion or data writing, preserving the original exceptions
-  and existing partial-output behavior. (#431)
-
-- Keep Varian `write_fid(correct=True)` structural headers consistent with
-  the written samples, including odd `np`, single-trace blocks and byte
-  counts, avoiding incorrect low-memory read offsets. Preserve supplied
-  structural fields with `correct=False`. (#430)
-
-- Preserve supplied Varian hypercomplex block headers in both binary writers,
-  including per-block phase fields and optional status repacking, instead of
-  raising `Hyperheader required` during read/write/read round trips. (#429)
-
-- Close owned JCAMP-DX input files on decoding errors and other parsing
-  exceptions, including warnings promoted to errors. Preserve decoding modes,
-  block metadata, values and existing errors. (#428)
-
-- Preserve complete NMRPipe text-table values longer than 256 UTF-8 bytes,
-  sizing only the affected string columns from their input values. Keep
-  numeric dtypes and the existing minimum string width of 256 bytes. (#427)
-
-- Close owned nmrglue and NMRPipe text-table input files when UTF-8 decoding
-  fails, preserving parsing, metadata and existing errors. (#426)
-
-- Close Bruker pulse-program input files when parsing or decoding fails,
-  preserving the existing errors and successfully parsed metadata. (#425)
-
-- Read NMRPipe text tables explicitly as UTF-8, matching the writer and
-  preserving non-ASCII comments, labels and field names on systems with a
-  different default locale encoding. (#421)
-
-- Preserve declared field names when reading nmrglue and NMRPipe tables,
-  including punctuation, reserved words and names that NumPy would otherwise
-  collapse to the same label. Keep field order, values and formats. (#420)
-
-- Reject empty or whitespace-containing table column names before opening
-  nmrglue or NMRPipe outputs, avoiding unreadable headers and preserving
-  existing files even with overwrite enabled. (#422)
-
-- Read Bruker pulse-program phase commands ``dpN`` without searching for
-  ``ip`` in the line. Preserve phase-table identifiers and trailing text
-  separated by spaces or tabs in both command forms. (#423)
-
-- Reject absent or blank required nmrML vocabulary references instead of
-  matching them to an undeclared or empty CV identifier. Preserve declared
-  aliases and optional unit references in the explicit interop profiles. (#419)
-
-- Accept explicit `None` in low-memory `transpose(None)` calls, reversing
-  axis order like `transpose()` without loading data. Preserve explicit
-  permutations and the existing singleton-squeeze behavior. (#416)
-
-- Stop parsing truncated Bruker JCAMP strings and arrays at end of file
-  instead of looping indefinitely. The public reader warns and retains
-  completed parameters, without inventing a value for the incomplete one. (#417)
-
-- Continue reading Bruker JCAMP parameters after blank lines instead of
-  treating them as EOF, including blank records emitted after empty arrays.
-  Retain later parameters, comments and the existing END marker handling. (#418)
-
-- Infer floating NMRPipe table formats for empty, all-zero and nonfinite
-  columns without logarithm warnings or exceptions. Keep existing finite-value
-  display precision and use exponential formatting for NaN and infinities. (#415)
-
-- Recognize JCAMP-DX block titles by their normalized label, accepting case
-  and separator variants of TITLE without mistaking longer label names for
-  another block. Preserve nested block parentage and spectrum selection. (#413)
-
-- Infer integer NMRPipe table formats using exact decimal digit counts,
-  avoiding overflow on signed minima and logarithms of zero. Empty integer
-  columns use a default width; powers of ten may gain one padding space. (#412)
-
-- Reject Unicode table fields containing empty tokens, whitespace or `#`
-  before opening the output, avoiding unreadable exports or silently truncated
-  labels. Valid non-ASCII tokens remain supported. (#410)
-
-- Avoid a false missing-carrier warning for Spinsolve JCAMP metadata when
-  REFERENCEPOINT already supplies the carrier. Preserve SF priority and the
-  warning when neither path can determine the carrier. (#409)
-
-- Preserve line breaks inside quoted Varian procpar values and enumerations
-  on Windows. Exports now use LF record separators on every platform instead
-  of translating embedded LF to CRLF. (#408)
-
-- Escape quotes and backslashes in Varian procpar string exports, preserving
-  values and allowed-value lists when read back by a quoted-string parser. (#406)
-
-- Write Varian procpar text as UTF-8 on every locale so non-ASCII values and
-  enumerations can be read back by the existing UTF-8 reader. (#407)
-
-- Read Varian procpar strings by their quoted boundaries and counts, retaining
-  embedded quotes, escaped characters and newlines in values and enumerations.
-  Unterminated strings now raise ValueError at EOF. (#405)
-
-- Read zero-value Varian string parameters without raising `IndexError`,
-  preserving their allowed values and the following parameters. (#404)
-
-- Use the documented default parameter filenames for Spinsolve reads with
-  ``acqupar=None`` or ``procpar=None``, preserving explicit custom filenames. (#403)
-
-- Route Sparky save-file sections by their identity, preserving view and peak
-  annotations when user metadata is empty and reading ornaments without views. (#402)
-
-- Retain the final peak in Sparky save-file annotations, including a sole
-  peak and its optional label, instead of silently dropping it. (#401)
-
-- Keep Sparky save-file annotations local to each read, preventing subsequent
-  spectra from overwriting earlier results or inheriting unrelated views. (#400)
-
-- Interpret single-valued RS2D XML state/representation parameters like lists,
-  enabling scalar `REAL` reads and correct domain/complex flags. Invalid scalar
-  states raise `ValueError` consistently with invalid list entries. (#398)
-
-- Preserve equals signs inside Spinsolve `proc.par` values instead of aborting
-  parameter parsing; keep existing string and quote handling. (#397)
-
-- Check the exact one-based plane numbers with `pipe_4d(fcheck=True)`,
-  accepting complete one/two-index file sets and reporting actual missing planes. (#396)
-
-- Preserve the detected byte order in all lazy NMRPipe readers, correcting
-  silent sample corruption for files stored with the opposite endianness. Reload
-  affected files and recompute results derived from earlier lazy reads. (#395)
-
-- Read isolated 2D planes from NMRPipe 3D/4D file sets lazily, using the
-  non-stream header flag instead of constructing an incompatible stream reader. (#394)
-
-- Write complex NMRPipe slices using the full real/imaginary storage width
-  and an integer block boundary, preserving unselected complex samples. (#393)
-
-- Initialize full NMRPipe planes before assigning partial 3D slices, preserving
-  zero-filled unwritten points and allowing `iter3D` to create output planes. (#392)
-
-- Infer indirect Bruker encoding from `MC2` when the acquisition header
-  omits `FnMODE`, rather than aborting metadata determination with a warning.
-  Without either mode, retain an explicitly unknown encoding. (#387)
-
-- Insert or append a single-field structured table column using its field
-  name, type and values. Name/format overrides remain available; earlier
-  inference raised `TypeError` or created an opaque void column. (#386)
-
-- Use the matching processing `MC2` for indirect Bruker encoding when
-  acquisition `FnMODE` is undefined, preserving explicit acquisition modes
-  and unknown encodings without a defined fallback. (#385)
-
-- Honor explicit acquisition and processing file lists in `bruker.write`,
-  including empty lists, and write each selected status file and its non-status
-  companion without raising `UnboundLocalError`. (#376)
-
-- Declare single-channel QF (`AQ_mod=0`) when creating Bruker acquisition
-  metadata for real axes, preserving real sample counts on reread. Complex
-  axes retain DQD (`AQ_mod=3`). Regenerate affected real exports from their
-  original arrays. (#375)
+- Preserve declared field names, complete long UTF-8 values and explicit UTF-8
+  decoding. Reject unreadable column names or Unicode tokens before opening
+  outputs, preserving existing files. Close owned inputs on decoding errors.
+  (#410, #420, #421, #422, #426, #427)
+- Infer integer widths exactly and handle empty, zero and nonfinite columns
+  without logarithm errors. Insert structured single-field columns using their
+  names, types and values; keep name/format overrides. (#386, #412, #415)
 
 ### Documentation
 
-- Preserve custom `BUILDDIR` paths containing spaces across documentation
-  Makefile targets, including recursive LaTeX builds and cleanup. (#439)
+- Run full Read the Docs builds with bounded Sphinx/OpenBLAS concurrency while
+  retaining notebook execution, API pages and warning failures. Preserve spaced
+  build-directory paths across targets, recursive LaTeX and cleanup. (#424, #439)
+- Group release notes by affected workflow and expand migration checks for
+  corrected storage, metadata and normalization behavior. (#446)
 
-- Bound the full Read the Docs build to two Sphinx workers and one OpenBLAS
-  thread per process, retaining notebook execution, API pages and warning
-  failures while reducing serial build work. (#424)
+### Validation and coverage
 
-### Tests
-
-- Cover JCAMP-DX 1D FID declarations, optional page columns, extreme time
-  grids and normalization consistency while preserving source samples. (#445)
-
-- Verify Varian 4D shape and phase-loop ordering with independent scalar
-  fixtures, eager/low-memory slices and byte-exact writer roundtrips. (#444)
-
-- Check Bruker 2D processed-plane normalization against contradictory axes,
-  dimensions, components and scaling provenance, including gain overflow. (#442)
-
-- Exercise Agilent scalar-storage decoding under explicit States, TPPI and
-  series profiles, including two block headers, types and malformed geometry. (#441)
-
-- Run every interop nmrML test module in the Python 3.10/3.14 XML jobs,
-  including contract and regression tests previously omitted by the fixed
-  file list. Preserve the global coverage profile and zero-skip gate. (#436)
-
-- Exercise raw nmrML 2D decoding, explicit echo/anti-echo trace pairing,
-  time axes, precision, compression and rejection of inconsistent source
-  metadata or edited descriptions. (#435)
-
-- Exercise explicit nmrML 2D spectrum geometry, binary precision and compression,
-  caller ownership, and rejection of inconsistent source metadata or edited
-  descriptions before normalization. (#433)
-
-- Exercise NMRPipe ReadResult export validation for unsupported axes,
-  dimensions, encodings, metadata, components, float32 samples and provenance.
-  Check destination preservation, caller ownership and valid round trips. (#414)
-
-- Cover peak-table row insertion, appending, deletion and reordering, and
-  column deletion/reordering with native and nonnative dtypes, strided and
-  read-only inputs, empty tables, ownership and edited-table round trips. (#411)
-
-- Execute nmrML/RS2D XML tests in the coverage environment and extend the
-  existing XML jobs to RS2D, retaining the global badge. Reports now measure
-  optional XML paths previously exercised only by dedicated jobs. (#399)
-
-- Exercise Bruker acquisition/processing axis references, SR fallbacks,
-  extracted-region coordinates and FnMODE/MC2 metadata mappings, with native
-  CC0 processed-axis controls and independent scalar expectations. (#384)
-- Cover RS2D metadata units, UUID-linked ppm widths, receiver-axis exclusion,
-  domain/representation flags and incomplete-header warnings with independent
-  synthetic dictionaries and no XML dependency. (#383)
-- Exercise NMRPipe-style constant-baseline and low-pass solvent wrappers with
-  scalar mean/convolution oracles, selected traces, skipped leading points,
-  strided complex arrays and metadata preservation. (#380)
-- Exercise processed Bruker component selection, tiled 2D/3D storage, byte
-  order, numeric types and intensity scaling with independent synthetic binary
-  fixtures. Cover incomplete geometry and scaling metadata explicitly. (#377)
+- Extend independent synthetic storage, geometry, dtype, endian, scalar-value,
+  roundtrip and ownership checks across Bruker, Agilent, Varian, JCAMP-DX,
+  nmrML, RS2D and NMRPipe export profiles. These checks do not imply general
+  native acquisition or vendor-processing parity.
+  (#377, #383, #384, #414, #433, #435, #441, #442, #444, #445)
+- Cover structured peak-table editing with native/nonnative dtypes, strided,
+  read-only and empty arrays, plus baseline/solvent wrappers with independent
+  scalar mean and convolution expectations. (#380, #411)
+- Include optional XML paths in the existing global coverage report and run
+  every interop nmrML test module in the Python 3.10/3.14 XML jobs. Preserve the
+  autonomous filter, single global badge and zero-skip gate. (#399, #436)
 
 ## 1.6.2 - 2026-11-29
 
