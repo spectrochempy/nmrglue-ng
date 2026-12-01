@@ -1152,7 +1152,7 @@ def guess_shape(dic, *, legacy_layout=False):
         return tuple([int(i) for i in shape if i > 1]), cplex
 
     # determine indirect dimension sizes from pulseprogram parameters
-    loop = pprog["loop"]
+    loop = list(pprog["loop"])
     loopn = len(loop)       # number of loops
     li = [len(i) for i in pprog["incr"]]    # length of incr lists
 
