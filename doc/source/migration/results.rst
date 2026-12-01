@@ -109,6 +109,12 @@ Binary storage, conversion and metadata
   continues until the actual end of file or ``##END=``; binary samples and
   parameter-value interpretation are unchanged.
 
+* Repair nmrML 1D metadata containing an empty ``samplingTimePoints`` element
+  before using interop. Empty declarations now fail rather than being ignored
+  when constructing uniform time coordinates. Re-export from the producer;
+  omit the element only if acquisition provenance confirms uniform sampling.
+  Explicit and nonuniform time grids remain outside this profile.
+
 * Repair missing or blank vocabulary references in nmrML metadata before
   using the explicit interop profiles. Earlier validation could accept a
   missing or empty reference by matching a missing or empty CV identifier.
