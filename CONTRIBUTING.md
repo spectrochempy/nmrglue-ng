@@ -19,6 +19,26 @@ import nmrglue as ng
 
 Large redesigns and general style rewrites are not initial project goals.
 
+## AI-assisted development
+
+AI tools are used to assist with development and maintenance of nmrglue-ng,
+including code changes, tests, documentation, and investigation of potential
+defects.
+
+Responsibility for accepting and releasing changes remains with the human
+maintainers. AI-generated code and explanations can contain errors; generated
+tests alone do not establish scientific correctness. Validation should use
+independent references where appropriate, such as analytical expectations,
+documented format specifications, experimental datasets, or comparisons with
+established NMR software. Release notes and documentation describe known
+limitations and the scope of validation.
+
+Contributors using AI tools should review and understand their submissions,
+verify technical claims and references, and explain how their changes were
+tested. Please disclose substantial AI assistance in pull request descriptions,
+particularly when it affects numerical algorithms, scientific interpretation,
+or validation.
+
 ## Development Setup
 
 The repository uses `pyproject.toml` with setuptools as its build backend. A

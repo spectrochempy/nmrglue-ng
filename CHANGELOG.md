@@ -9,6 +9,8 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Document AI-assisted development, human maintainer responsibility, validation
+  limitations, and disclosure of substantial AI assistance in contributions. (#448)
 
 ## 1.6.3 - 2026-12-01
 
