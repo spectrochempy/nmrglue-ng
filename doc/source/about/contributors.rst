@@ -44,7 +44,8 @@ when it adapts their solutions:
 
 - `Christian Fernandez <https://github.com/fernandezc>`_ authored upstream
   pull request `#302 <https://github.com/jjhelmus/nmrglue/pull/302>`_, whose
-  Tecmag spectral-width correction was adapted in nmrglue-ng.
+  Tecmag spectral-width correction was adapted in nmrglue-ng pull request
+  `#449 <https://github.com/spectrochempy/nmrglue-ng/pull/449>`_.
 - `Anthony <https://github.com/antonsoo>`_ authored upstream pull requests
   `#295 <https://github.com/jjhelmus/nmrglue/pull/295>`_ and
   `#296 <https://github.com/jjhelmus/nmrglue/pull/296>`_, whose integration
