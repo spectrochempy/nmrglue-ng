@@ -9,6 +9,12 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Use full spectral widths when building Tecmag universal dictionaries from
+  stored sweep half-widths, following jjhelmus/nmrglue#302. Rebuild axes and
+  conversions derived from the previous generic widths. The qualified processed
+  1D axis retains its dwell-based width; observation/carrier conventions and
+  multidimensional qualification remain separate. (#449)
+
 - Document AI-assisted development, human maintainer responsibility, validation
   limitations, and disclosure of substantial AI assistance in contributions. (#448)
 

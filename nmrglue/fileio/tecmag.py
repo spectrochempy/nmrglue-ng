@@ -326,6 +326,7 @@ def guess_udic(dic, data):
     """
     Guess parameters of universal dictionary from dic, data pair.
 
+    Stored TNMR sweep half-widths are converted to full spectral widths.
     For an even-length processed 1D spectrum in the descending TNMR
     presentation, the direct axis uses the stored dwell time and the
     TNMR reference in Hz.
@@ -350,7 +351,7 @@ def guess_udic(dic, data):
     # update default values
     for i in range(4):
         udic[i]["size"] = dic['actual_npts'][i]
-        udic[i]["sw"] = dic['sw'][i]
+        udic[i]["sw"] = 2.0 * dic['sw'][i]
         udic[i]["complex"] = True
         udic[i]["obs"] = dic['ob_freq'][i] * 1e6
         # Not sure what the difference is here

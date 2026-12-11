@@ -64,6 +64,7 @@ def _build_minimal_tnt(table_pairs=(), n_points=8, n_records=4):
     tmag_arr[0]['actual_npts'][2] = 1
     tmag_arr[0]['actual_npts'][3] = 1
     tmag_arr[0]['sw'][0]      = 20000.0
+    tmag_arr[0]['dwell'][0]   = 1.0 / 40000.0
     tmag_arr[0]['ob_freq'][0] = 21.31
     tmag_payload = tmag_arr.tobytes()
 
@@ -123,6 +124,9 @@ def test_tecmag_load_time_domain():
     assert_array_almost_equal(
         np.arange(ref1['npts'][0]) * ref1['dwell'][0] * 1e6,
         usec, decimal=3)
+    udic = ng.tecmag.guess_udic(ref1, data)
+    uc = ng.fileiobase.uc_from_udic(udic, dim=0)
+    assert_allclose(uc.sec_scale() * 1e6, usec, atol=0.0005, rtol=0)
 
 
 # =============================================================================
@@ -158,8 +162,35 @@ def test_guess_udic_basic(tmp_path):
         dic, data = ng.tecmag.read(path)
     udic = ng.tecmag.guess_udic(dic, data)
     assert udic[0]['size'] == 8
-    assert udic[0]['sw']   == 20000.0
+    assert udic[0]['sw']   == 40000.0
+    assert_allclose(udic[0]['sw'], 1.0 / dic['dwell'][0])
     assert_allclose(udic[0]['obs'], 21.31 * 1e6)
+
+
+@pytest.mark.parametrize("processed", [False, True])
+def test_guess_udic_uses_full_width_for_each_dimension(processed):
+    """Stored TNMR half-widths become full widths without changing other fields."""
+    dic = {
+        "actual_npts": np.array([8, 4, 2, 2]),
+        "sw": np.array([20000., 1200., 500., 75.]),
+        "ob_freq": np.array([21.31, 5., 2., 1.]),
+        "fft_flag": np.array([processed] * 4),
+    }
+    original = {key: value.copy() for key, value in dic.items()}
+    data = np.arange(128, dtype=np.complex64).reshape(8, 4, 2, 2)
+    original_data = data.copy()
+    udic = ng.tecmag.guess_udic(dic, data)
+    for i, width in enumerate([40000., 2400., 1000., 150.]):
+        assert udic[i]["sw"] == width
+        assert udic[i]["size"] == dic["actual_npts"][i]
+        assert udic[i]["obs"] == dic["ob_freq"][i] * 1e6
+        assert udic[i]["car"] == dic["ob_freq"][i] * 1e6
+        assert udic[i]["complex"] is True
+        assert udic[i]["time"] is (not processed)
+        assert udic[i]["freq"] is processed
+    for key in dic:
+        np.testing.assert_array_equal(dic[key], original[key])
+    np.testing.assert_array_equal(data, original_data)
 
 
 def test_processed_1d_axis_matches_tnmr_export():
