@@ -16,6 +16,16 @@ results.
 Axes, domains and coordinates
 -----------------------------
 
+* Rebuild time and frequency axes and conversions derived from generic Tecmag
+  universal dictionaries. TNMR stores sweep half-widths; ``guess_udic`` now
+  returns twice those values as full spectral widths. For example, a stored
+  10 kHz half-width and 50 microsecond dwell now produce a 20 kHz width and
+  50 microsecond time step, rather than 10 kHz and 100 microseconds. The
+  qualified even-length processed 1D descending profile already used
+  ``1 / dwell`` and retains its width. Stored samples and acquisition metadata
+  are unchanged. This correction does not qualify multidimensional ppm axes,
+  observation/carrier units or transformation flags.
+
 * Repair JEOL 1D observation-frequency metadata if conversion from Hz to MHz
   loses the positive reference to floating-point underflow. Normalization now
   rejects that reference instead of exposing zero MHz. Representable positive

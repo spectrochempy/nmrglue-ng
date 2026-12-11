@@ -42,6 +42,9 @@ The GitHub contributor graph does not include authors whose upstream pull
 requests have not been merged. ``nmrglue-ng`` nevertheless credits their work
 when it adapts their solutions:
 
+- `Christian Fernandez <https://github.com/fernandezc>`_ authored upstream
+  pull request `#302 <https://github.com/jjhelmus/nmrglue/pull/302>`_, whose
+  Tecmag spectral-width correction was adapted in nmrglue-ng.
 - `Anthony <https://github.com/antonsoo>`_ authored upstream pull requests
   `#295 <https://github.com/jjhelmus/nmrglue/pull/295>`_ and
   `#296 <https://github.com/jjhelmus/nmrglue/pull/296>`_, whose integration
