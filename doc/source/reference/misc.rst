@@ -18,8 +18,9 @@ only the five NMRPipe display fields, without changing either input dictionary.
 ``isinstance(value, (int, float))``, including booleans and subclasses, are
 rejected when ``abs(left - right) > dtol``. For finite numeric values and
 finite tolerances, this accepts the inclusive absolute tolerance boundary.
-Lists and dictionaries are compared recursively; remaining types use ordinary
-equality. NaN values and tolerances are outside this finite-value description.
+Lists and dictionaries are compared recursively. For remaining types, a truthy
+``left != right`` comparison rejects the pair. NaN values and tolerances are
+outside this finite-value description.
 
 .. automodule:: nmrglue.util.misc
 
