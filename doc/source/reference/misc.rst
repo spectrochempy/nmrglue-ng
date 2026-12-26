@@ -14,9 +14,10 @@ Python integer and floating point values. ``ignore_pipe_display=True`` ignores
 only the five NMRPipe display fields, without changing either input dictionary.
 ``pair_similar`` returns the array and metadata comparison results separately.
 
-For finite Python scalars, including finite floats, comparison requires strict
-type equality and an absolute difference less than or equal to ``dtol``. Lists
-and dictionaries are compared recursively.
+``isitemsimilar`` requires matching types. For finite Python ``int`` and
+``float`` values, it accepts an absolute difference less than or equal to
+``dtol``. Lists and dictionaries are compared recursively; other values use
+ordinary equality.
 
 .. automodule:: nmrglue.util.misc
 
