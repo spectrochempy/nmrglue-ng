@@ -57,6 +57,15 @@ def test_item_comparison(left, right, dtol, expected, verbose):
 
 
 @pytest.mark.parametrize('left, right, expected', [
+    (-1., -1.125, True), (-1.125, -1., True),
+    (-1., -1.25, False), (-1.25, -1., False),
+])
+@pytest.mark.parametrize('verbose', [True, False])
+def test_negative_float_item_comparison(left, right, expected, verbose):
+    assert misc.isitemsimilar(left, right, dtol=.125, verb=verbose) is expected
+
+
+@pytest.mark.parametrize('left, right, expected', [
     ({}, {}, True), ({'a': 1}, {'a': 1}, True),
     ({'a': 1}, {'a': 1, 'extra': 2}, False),
     ({'a': 1, 'extra': 2}, {'a': 1}, False),
