@@ -143,7 +143,7 @@ def test_integral_start_matches_float_start_in_bounded_fit(
 
 def test_integral_start_exactly_at_bound_has_no_covariance():
     result, covariance, _, message, status = leastsqbound(
-        lambda p: [p[0] - 1.5], [1], bounds=[(1., None)],
+        lambda p: [p[0] - .5], [1], bounds=[(1., None)],
         Dfun=lambda p: [[1.]], full_output=True,
     )
 
