@@ -1,18 +1,11 @@
 """Constrained multivariate least-squares optimization"""
 
-import warnings
-
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
 from numpy import abs as absolute, atleast_2d
 from numpy.linalg import inv, LinAlgError
 
-try:
-    from scipy.optimize.minpack import _check_func
-except ImportError:
-    from scipy.optimize._minpack_py import _check_func
-
-from scipy.optimize import _minpack, leastsq
+from scipy.optimize import leastsq
 from scipy.optimize._numdiff import approx_derivative
 from scipy.linalg import qr
 
@@ -296,122 +289,78 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         raise ValueError('length of x0 != length of bounds')
     if not isinstance(args, tuple):
         args = (args,)
-    m = _check_func('leastsq', 'func', func, x0, args, n)[0][0]
-    if n > m:
-        raise TypeError(f'Improper input: N={n} must not exceed M={m}')
+    if Dfun is None and epsfcn is None:
+        raise TypeError("epsfcn must be a real number")
 
     # define a wrapped func which accept internal parameters, converts them
     # to external parameters and calls func
     def wfunc(x, *args):
         return func(i2e(x), *args)
 
-    if Dfun is None:
-        if (maxfev == 0):
-            maxfev = 200 * (n + 1)
-        retval = _minpack._lmdif(wfunc, i0, args, full_output, ftol, xtol,
-                                 gtol, maxfev, epsfcn, factor, diag)
-    else:
-        if col_deriv:
-            _check_func('leastsq', 'Dfun', Dfun, x0, args, n, (n, m))
-        else:
-            _check_func('leastsq', 'Dfun', Dfun, x0, args, n, (m, n))
-        if (maxfev == 0):
-            maxfev = 100 * (n + 1)
+    def wDfun(x, *args):
+        jac = asarray(Dfun(i2e(x), *args))
+        if n > 1 and (jac.ndim != 2 or jac.shape[0 if col_deriv else 1] != n):
+            raise TypeError("Dfun must return one derivative vector per parameter")
+        grad = _internal2external_grad(x, bounds)
+        return jac * (grad[:, None] if col_deriv else grad)
 
-        def wDfun(x, *args):  # wrapped Dfun
-            grad = _internal2external_grad(x, bounds)
-            if col_deriv:
-                grad = grad[:, None]
-            return asarray(Dfun(i2e(x), *args)) * grad
+    result = leastsq(
+        wfunc, i0, args=args, Dfun=wDfun if Dfun is not None else None,
+        full_output=full_output, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
+        gtol=gtol, maxfev=maxfev, epsfcn=epsfcn, factor=factor, diag=diag,
+    )
+    if not full_output:
+        xi, info = result
+        return i2e(xi), info
 
-        retval = _minpack._lmder(
-            wfunc, wDfun, i0, args, full_output, col_deriv, ftol, xtol, gtol,
-            maxfev, factor, diag)
+    xi, _, infodict, mesg, info = result
+    x = i2e(xi)
+    m = len(infodict['fvec'])
 
-    errors = {0: ["Improper input parameters.", TypeError],
-              1: ["Both actual and predicted relative reductions "
-                  "in the sum of squares\n  are at most %f" % ftol, None],
-              2: ["The relative error between two consecutive "
-                  "iterates is at most %f" % xtol, None],
-              3: ["Both actual and predicted relative reductions in "
-                  "the sum of squares\n  are at most %f and the "
-                  "relative error between two consecutive "
-                  "iterates is at \n  most %f" % (ftol, xtol), None],
-              4: ["The cosine of the angle between func(x) and any "
-                  "column of the\n  Jacobian is at most %f in "
-                  "absolute value" % gtol, None],
-              5: ["Number of calls to function has reached "
-                  "maxfev = %d." % maxfev, ValueError],
-              6: ["ftol=%f is too small, no further reduction in the sum "
-                  "of squares\n  is possible.""" % ftol, ValueError],
-              7: ["xtol=%f is too small, no further improvement in the "
-                  "approximate\n  solution is possible." % xtol, ValueError],
-              8: ["gtol=%f is too small, func(x) is orthogonal to the "
-                  "columns of\n  the Jacobian to machine "
-                  "precision." % gtol, ValueError],
-              'unknown': ["Unknown error.", TypeError]}
+    # convert fjac from internal params to external
+    grad = _internal2external_grad(xi, bounds)
+    pivots = infodict['ipvt'].copy()
+    if pivots.min() == 1:
+        pivots -= 1
+    cov_x = None
+    at_bound = _at_bound(xi, x, bounds)
+    can_transform = not at_bound and (grad != 0).all()
+    if can_transform:
+        r = triu(transpose(infodict['fjac'])[:n, :]) / take(grad, pivots)
+        for column in range(n):
+            infodict['fjac'][column, :column + 1] = r[:column + 1, column]
+    if (info in [1, 2, 3, 4] and can_transform and Dfun is None
+            and any(lower is not None or upper is not None for lower, upper in bounds)):
+        lower = array([-inf if lo is None else lo for lo, hi in bounds])
+        upper = array([inf if hi is None else hi for lo, hi in bounds])
+        scale = minimum(maximum(1., absolute(x)), upper - lower)
+        step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
+        evaluations = 0
 
-    info = retval[-1]    # The FORTRAN return value
+        def covariance_func(parameters, *arguments):
+            nonlocal evaluations
+            evaluations += 1
+            return func(parameters, *arguments)
 
-    if (info not in [1, 2, 3, 4] and not full_output):
-        if info in [5, 6, 7, 8]:
-            warnings.warn(errors[info][0], RuntimeWarning)
-        else:
-            try:
-                raise errors[info][1](errors[info][0])
-            except KeyError:
-                raise errors['unknown'][1](errors['unknown'][0])
-
-    mesg = errors[info][0]
-    x = i2e(retval[0])  # internal params to external params
-
-    if full_output:
-        # convert fjac from internal params to external
-        grad = _internal2external_grad(retval[0], bounds)
-        pivots = retval[1]['ipvt'].copy()
-        if pivots.min() == 1:
-            pivots -= 1
-        cov_x = None
-        at_bound = _at_bound(retval[0], x, bounds)
-        can_transform = not at_bound and (grad != 0).all()
-        if can_transform:
-            r = triu(transpose(retval[1]['fjac'])[:n, :]) / take(grad, pivots)
-            for column in range(n):
-                retval[1]['fjac'][column, :column + 1] = r[:column + 1, column]
-        if (info in [1, 2, 3, 4] and can_transform and Dfun is None
-                and any(lower is not None or upper is not None for lower, upper in bounds)):
-            lower = array([-inf if lo is None else lo for lo, hi in bounds])
-            upper = array([inf if hi is None else hi for lo, hi in bounds])
-            scale = minimum(maximum(1., absolute(x)), upper - lower)
-            step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
-            evaluations = 0
-
-            def covariance_func(parameters, *arguments):
-                nonlocal evaluations
-                evaluations += 1
-                return func(parameters, *arguments)
-
-            jacobian = approx_derivative(
-                covariance_func, x, method='3-point', abs_step=step,
-                f0=retval[1]['fvec'], bounds=(lower, upper), args=args)
-            q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
-            origin = retval[1]['ipvt'].min()
-            retval[1]['ipvt'] = new_pivots + origin
-            pivots = new_pivots
-            retval[1]['fjac'] = retval[1]['fjac'] * 0.
-            retval[1]['fjac'][:, :n] = r.T
-            retval[1]['qtf'] = dot(q.T, retval[1]['fvec'])
-            retval[1]['nfev'] += evaluations
-            can_transform = (absolute(r.diagonal()) >
-                             finfo(float).eps * max(m, n) * absolute(r[0, 0])).all()
-        if info in [1, 2, 3, 4] and can_transform:
-            perm = take(eye(n), pivots, 0)
-            R = dot(r, perm)
-            try:
-                inverse_R = inv(R)
-                cov_x = dot(inverse_R, transpose(inverse_R))
-            except (LinAlgError, ValueError):
-                pass
-        return (x, cov_x) + retval[1:-1] + (mesg, info)
-    else:
-        return (x, info)
+        jacobian = approx_derivative(
+            covariance_func, x, method='3-point', abs_step=step,
+            f0=infodict['fvec'], bounds=(lower, upper), args=args)
+        q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
+        origin = infodict['ipvt'].min()
+        infodict['ipvt'] = new_pivots + origin
+        pivots = new_pivots
+        infodict['fjac'] = infodict['fjac'] * 0.
+        infodict['fjac'][:, :n] = r.T
+        infodict['qtf'] = dot(q.T, infodict['fvec'])
+        infodict['nfev'] += evaluations
+        can_transform = (absolute(r.diagonal()) >
+                         finfo(float).eps * max(m, n) * absolute(r[0, 0])).all()
+    if info in [1, 2, 3, 4] and can_transform:
+        perm = take(eye(n), pivots, 0)
+        R = dot(r, perm)
+        try:
+            inverse_R = inv(R)
+            cov_x = dot(inverse_R, transpose(inverse_R))
+        except (LinAlgError, ValueError):
+            pass
+    return x, cov_x, infodict, mesg, info
