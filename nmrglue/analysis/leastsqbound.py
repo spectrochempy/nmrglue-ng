@@ -287,6 +287,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     n = len(x0)
     if len(bounds) != n:
         raise ValueError('length of x0 != length of bounds')
+    i0 = i0.astype(float, casting='safe', copy=False)
     if not isinstance(args, tuple):
         args = (args,)
     if Dfun is None and epsfcn is None:
@@ -315,7 +316,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
 
     xi, _, infodict, mesg, info = result
     x = i2e(xi)
-    m = len(infodict['fvec'])
+    m = asarray(infodict['fvec']).size
 
     # convert fjac from internal params to external
     grad = _internal2external_grad(xi, bounds)
