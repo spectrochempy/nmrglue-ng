@@ -211,6 +211,11 @@ def test_ext_updates_indirect_metadata_and_axis(
 @pytest.mark.parametrize(
     ("x1", "xn", "options", "expected"),
     [
+        (0, 3, {}, slice(0, 3)),
+        (0.5, 3, {}, slice(0, 3)),
+        (0, 4, {"pow2": True}, slice(0, 4)),
+        (0, 4, {"round": 4}, slice(0, 4)),
+        (0, "default", {}, slice(0, 16)),
         (5, 20, {}, slice(4, 16)),
         (18, 20, {}, slice(15, 16)),
         (9, 20, {"pow2": True}, slice(8, 16)),
