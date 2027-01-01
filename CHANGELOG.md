@@ -11,7 +11,7 @@ Versions without a published Git tag describe development or release preparation
 
 - Speed up multidimensional simulation of named lineshapes using bounded
   contractions, adapted from Woonghee Lee's jjhelmus/nmrglue#311. Keep the
-  original simulation for custom profiles and accept empty peak lists.
+  original simulation for custom profiles and accept empty peak lists. (#454)
 
 - Treat an EXT direct-axis start that rounds to zero from a non-negative
   coordinate as the first point before adjusting the extraction width. (#453)
