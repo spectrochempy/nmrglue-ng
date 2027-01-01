@@ -336,7 +336,7 @@ def test_mirror_literal_reference_and_frequency_calibration(
         ({"x1": 2, "xn": 5, "y1": 2, "yn": 3}, (1, 5, 1, 3)),
         ({"x1": 3, "xn": 5, "pow2": True}, (2, 6, 0, 4)),
         ({"x1": -1, "xn": 3}, (0, 5, 0, 4)),
-        ({"x1": 6, "xn": 10}, (3, 8, 0, 4)),
+        ({"x1": 6, "xn": 10}, (5, 8, 0, 4)),
     ],
 )
 @pytest.mark.parametrize("frequency", [False, True])

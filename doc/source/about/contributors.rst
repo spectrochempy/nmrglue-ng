@@ -72,6 +72,10 @@ when it adapts their solutions:
   JCAMP-DX FID work informed nmrglue-ng pull requests
   `#54 <https://github.com/spectrochempy/nmrglue-ng/pull/54>`_ and
   `#63 <https://github.com/spectrochempy/nmrglue-ng/pull/63>`_.
+- `Chorispora <https://github.com/Chorispora>`_ authored upstream pull
+  request `#310 <https://github.com/jjhelmus/nmrglue/pull/310>`_, whose
+  direct-axis EXT correction was adapted in nmrglue-ng pull request
+  `#451 <https://github.com/spectrochempy/nmrglue-ng/pull/451>`_.
 - `Renée Otten <https://github.com/reneeotten>`_ authored upstream pull
   request `#289 <https://github.com/jjhelmus/nmrglue/pull/289>`_, whose
   NMRPipe extraction-metadata repair was adapted and extended in nmrglue-ng
