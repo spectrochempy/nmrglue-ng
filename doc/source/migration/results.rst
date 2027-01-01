@@ -569,6 +569,13 @@ Fitting, lineshapes and uncertainties
   The corrected fit reaches 1.5. Recheck fitted parameters and uncertainties
   before reusing earlier results.
 
+* Refit models started exactly on a parameter bound. A previous fit could
+  report convergence at that bound even when a step into the feasible region
+  reduced the residual norm. The solver now checks feasible steps after fitting
+  the other parameters. Recheck fitted parameters and covariance. A restarted
+  interior fit uses the Jacobian at the final solution to calculate covariance.
+  A fitted parameter on a bound still leaves covariance unavailable.
+
 * Recompute ``linesh.estimate_scales`` initial parameters from original spectra
   when large finite intensities overflowed projection sums, or very small
   complex intensities lost ratios. The same local profiles now give stable

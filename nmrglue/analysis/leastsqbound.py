@@ -1,13 +1,15 @@
 """Constrained multivariate least-squares optimization"""
 
+from warnings import warn
+
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
-from numpy import abs as absolute, atleast_2d
+from numpy import abs as absolute, atleast_1d, atleast_2d, nextafter, spacing, zeros_like
 from numpy.linalg import inv, LinAlgError
 
 from scipy.optimize import leastsq
 from scipy.optimize._numdiff import approx_derivative
-from scipy.linalg import qr
+from scipy.linalg import norm, qr
 
 
 def _internal2external_grad(xi, bounds):
@@ -36,12 +38,144 @@ def _at_bound(xi, xe, bounds):
                 (upper is not None and value >= upper)):
             return True
         if lower is not None and upper is not None:
-            fraction = (sin(internal) + 1.) / 2.
-            if fraction in (0., 1.):
+            if sin(internal) in (-1., 1.):
                 return True
         elif (lower is not None or upper is not None) and sqrt(internal * internal + 1.) == 1.:
             return True
     return False
+
+
+def _near_starting_endpoint(x, x0, bounds, endpoints):
+    """Detect possible stagnation without classifying an endpoint as active."""
+    for index in endpoints:
+        lower, upper = bounds[index]
+        if lower is None or upper is None:
+            scale = max(1., abs(x0[index]))
+        else:
+            scale = upper - lower
+        if abs(x[index] - x0[index]) <= sqrt(finfo(float).eps) * scale:
+            return True
+    return False
+
+
+def _improves(candidate, residual, affected=None):
+    """Compare squared norms while allowing for rounding in affected residuals."""
+    candidate = asarray(candidate, dtype=float)
+    residual = asarray(residual, dtype=float)
+    scale = max(absolute(candidate).max(), absolute(residual).max())
+    if not (0 < scale < inf):
+        return False
+    candidate = candidate / scale
+    residual = residual / scale
+    difference = candidate - residual
+    total = candidate + residual
+    changed = difference != 0
+    if affected is not None:
+        changed |= affected
+    rounding = 4 * finfo(float).eps * dot(
+        absolute(total[changed]), maximum(absolute(candidate[changed]), absolute(residual[changed])),
+    )
+    return dot(difference, total) < -rounding
+
+
+def _probe_inward(trial, index, endpoint, bound, i2e, func, args, residual, budget):
+    """Leave a trial at its first improving step or restore its endpoint."""
+    lower, upper = bound
+    side = -1 if endpoint == lower else 1
+    limit = upper if side == -1 else lower
+    if limit is None:
+        limit = -side * inf
+
+    start = trial[index]
+    step = finfo(float).eps**(1./8.)
+    affected = zeros_like(residual, dtype=bool)
+    evaluations = 0
+    ascent = False
+    while evaluations < budget:
+        trial[index] = start + step
+        candidate = i2e(trial)
+        rounded = side * candidate[index] >= side * endpoint
+        if rounded:
+            closest = nextafter(endpoint, limit)
+            trial[index] = _external2internal_lambda(bound)(closest)
+            candidate = i2e(trial)
+            if side * candidate[index] >= side * endpoint:
+                break
+
+        value = atleast_1d(func(candidate, *args)).copy()
+        evaluations += 1
+        affected |= value != residual
+        if _improves(value, residual, affected):
+            return value, evaluations, ascent
+        ascent |= _improves(residual, value, affected)
+        if rounded:
+            break
+        step /= 2.
+    trial[index] = start
+    return None, evaluations, ascent
+
+
+def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, residual, budget):
+    """Try feasible steps off fixed endpoints and back to released endpoints."""
+    trial = xi.copy()
+    moved = set()
+    restored = set()
+    evaluations = 0
+    best = residual
+    if not (0 < norm(best, check_finite=False) < inf):
+        return trial, moved, restored, evaluations
+
+    for index in sorted(released):
+        if evaluations >= budget:
+            break
+        if xe[index] == x0[index]:
+            continue
+        trial[index] = i0[index]
+        value = atleast_1d(func(i2e(trial), *args)).copy()
+        evaluations += 1
+        restore = _improves(value, best)
+        if (not restore and not _improves(best, value)
+                and _near_starting_endpoint(xe, x0, bounds, (index,))):
+            remaining = budget - evaluations
+            inward, probes, ascent = _probe_inward(
+                trial, index, x0[index], bounds[index], i2e, func, args, value, remaining,
+            )
+            evaluations += probes
+            restore = inward is None and ascent and probes < remaining
+        if restore:
+            best = value
+            restored.add(index)
+        else:
+            trial[index] = xi[index]
+
+    for index in fixed:
+        if evaluations >= budget:
+            break
+        value, probes, _ = _probe_inward(
+            trial, index, x0[index], bounds[index], i2e, func, args, best, budget - evaluations,
+        )
+        evaluations += probes
+        if value is not None:
+            best = value
+            moved.add(index)
+    return trial, moved, restored, evaluations
+
+def _restart_epsfcn(epsfcn, trial, moved, bounds, i2e):
+    """Keep the internal difference step above external reconstruction noise."""
+    indices = list(moved)
+    values = absolute(i2e(trial)[indices])
+    widths = array([
+        1. if lower is None or upper is None else upper - lower
+        for lower, upper in (bounds[index] for index in indices)
+    ])
+    resolution = spacing(maximum(values, widths))
+    jac = _internal2external_grad(trial, bounds)[indices]
+    scale = absolute(trial[indices] * jac)
+    nonzero = scale > 0
+    if nonzero.any():
+        relative_step = 4 * resolution[nonzero] / scale[nonzero]
+        return max(epsfcn, min(.5, relative_step.max())**2)
+    return epsfcn
 
 
 def _internal2external_func(bounds):
@@ -69,11 +203,19 @@ def _internal2external_lambda(bound):
     if lower is None and upper is None:  # no constraints
         return lambda x: x
     elif upper is None:     # only lower bound
-        return lambda x: lower - 1. + sqrt(x * x + 1.)
+        return lambda x: lower + (sqrt(x * x + 1.) - 1.)
     elif lower is None:     # only upper bound
-        return lambda x: upper + 1. - sqrt(x * x + 1.)
+        return lambda x: upper - (sqrt(x * x + 1.) - 1.)
     else:
-        return lambda x: lower + ((upper - lower) / 2.) * (sin(x) + 1.)
+        half_width = (upper - lower) / 2.
+
+        def convert(x):
+            fraction = sin(x)
+            if fraction <= 0.:
+                return lower + half_width * (1. + fraction)
+            return upper - half_width * (1. - fraction)
+
+        return convert
 
 
 def _external2internal_func(bounds):
@@ -105,7 +247,15 @@ def _external2internal_lambda(bound):
     elif lower is None:     # only upper bound
         return lambda x: sqrt((upper - x + 1.) ** 2 - 1)
     else:
-        return lambda x: arcsin((2. * (x - lower) / (upper - lower)) - 1.)
+        half_width = (upper - lower) / 2.
+
+        def convert(x):
+            from_lower, from_upper = x - lower, upper - x
+            if from_lower <= from_upper:
+                return arcsin(from_lower / half_width - 1.)
+            return arcsin(1. - from_upper / half_width)
+
+        return convert
 
 
 def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
@@ -125,9 +275,13 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         should take at least one (possibly length N vector) argument and
         returns M floating point numbers.
     x0 : ndarray
-        The starting estimate for the minimization. For bounded fits, integer
-        and boolean starting values are converted to double precision before
-        applying the bound transformation.
+        The starting estimate for the minimization. For bounded fits, integer,
+        boolean and lower-precision floating starting values are converted to
+        double precision before applying the bound transformation. If a fit
+        stalls at an endpoint,
+        the solver can first hold the starting endpoints fixed, then release
+        them with feasible steps that lower the residual norm.
+        A released endpoint can be restored if it improves the fitted residual.
     args : tuple
         Any extra arguments to func are placed in this tuple.
     bounds : list
@@ -150,8 +304,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         Orthogonality desired between the function vector and the columns of
         the Jacobian.
     maxfev : int
-        The maximum number of solver calls to the function. If zero, then 100*(N+1) is
-        the maximum where N is the number of elements in x0.
+        The residual evaluation budget for the solver, including inward
+        probes and any restart. If zero, the budget is 100*(N+1) with Dfun
+        and 200*(N+1) otherwise, as in SciPy leastsq.
     epsfcn : float
         A suitable step length for the forward-difference approximation of the
         Jacobian (for Dfun=None). If epsfcn is less than the machine precision,
@@ -178,7 +333,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     infodict : dict
         a dictionary of optional outputs with the key s::
 
-            - 'nfev' : the number of function calls
+            - 'nfev' : the solver evaluation count, including inward probes,
+                       earlier solver runs and any covariance evaluations
             - 'fvec' : the function evaluated at the output
             - 'fjac' : A permutation of the R matrix of a QR
                      factorization of the final approximate
@@ -191,7 +347,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
                      with diagonal elements of nonincreasing
                      magnitude. Column j of p is column ipvt(j)
                      of the identity matrix.
-            - 'qtf'  : the vector (transpose(q) * fvec).
+            - 'qtf'  : the vector (transpose(q) * fvec)
+            - 'njev' : when Dfun is supplied, the number of Jacobian
+                       evaluations across all solves and final covariance.
 
     mesg : str
         A string message giving information about the cause of failure.
@@ -227,15 +385,17 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         p_i = arcsin((2 * (p_e - min) / (max - min)) - 1.)
         p_e = min + ((max - min) / 2.) * (sin(p_i) + 1.)
 
+    Both two-sided transformations are evaluated relative to the nearer bound.
+
     With only ``max`` defined ::
 
         p_i = sqrt((max - p_e + 1.)**2 - 1.)
-        p_e = max + 1. - sqrt(p_i**2 + 1.)
+        p_e = max - (sqrt(p_i**2 + 1.) - 1.)
 
     With only ``min`` defined ::
 
         p_i = sqrt((p_e - min + 1.)**2 - 1.)
-        p_e = min - 1. + sqrt(p_i**2 + 1.)
+        p_e = min + (sqrt(p_i**2 + 1.) - 1.)
 
     These transformations are used in the MINUIT package, and described in
     detail in the section 1.3.1 of the MINUIT User's Guide.
@@ -259,8 +419,10 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     It adds up to 2*N residual evaluations after the solver, included in nfev
     but outside maxfev. The reported fjac triangular block, ipvt and qtf are
     rebuilt from the external Jacobian. Unused fjac entries are zero; they
-    should not be interpreted as MINPACK Householder vectors. Analytic-Dfun
-    and unsuccessful fits retain the existing transformed solver outputs.
+    should not be interpreted as MINPACK Householder vectors. Analytic
+    fits without a restart and unsuccessful fits retain the transformed
+    solver outputs. After an analytic restart, one extra call to Dfun at
+    the final interior solution builds the external factorization.
 
     To Do
     -----
@@ -285,41 +447,141 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     e2i = _external2internal_func(bounds)
 
     x0 = array(x0, ndmin=1)
-    if x0.dtype.kind in "biu":
-        x0 = x0.astype(float)
+    casting = 'unsafe' if x0.dtype.kind in "biu" else 'safe'
+    x0 = x0.astype(float, casting=casting, copy=False)
     i0 = e2i(x0)
     n = len(x0)
     if len(bounds) != n:
         raise ValueError('length of x0 != length of bounds')
-    i0 = i0.astype(float, casting='safe', copy=False)
     if not isinstance(args, tuple):
         args = (args,)
     if Dfun is None and epsfcn is None:
         raise TypeError("epsfcn must be a real number")
 
+    endpoints = {
+        index for index, (value, (lower, upper)) in enumerate(zip(x0, bounds))
+        if lower != upper and value in (lower, upper)
+    }
+    started_on_bound = bool(endpoints)
+    initial_endpoints = endpoints.copy()
+    fixed = []
+    restarted = False
+
+    def fixed_start(x):
+        if fixed:
+            x = x.copy()
+            x[fixed] = i0[fixed]
+        return x
+
     # define a wrapped func which accept internal parameters, converts them
     # to external parameters and calls func
     def wfunc(x, *args):
-        return func(i2e(x), *args)
+        residual = func(i2e(fixed_start(x)), *args)
+        return atleast_1d(residual).copy() if started_on_bound else residual
 
-    def wDfun(x, *args):
-        jac = asarray(Dfun(i2e(x), *args))
+    def external_jacobian(x, *args):
+        jac = asarray(Dfun(x, *args))
         if n > 1 and (jac.ndim != 2 or jac.shape[0 if col_deriv else 1] != n):
             raise TypeError("Dfun must return one derivative vector per parameter")
+        return jac
+
+    def wDfun(x, *args):
+        x = fixed_start(x)
+        jac = external_jacobian(i2e(x), *args)
         grad = _internal2external_grad(x, bounds)
+        grad[fixed] = 0.
         return jac * (grad[:, None] if col_deriv else grad)
 
-    result = leastsq(
-        wfunc, i0, args=args, Dfun=wDfun if Dfun is not None else None,
-        full_output=full_output, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
-        gtol=gtol, maxfev=maxfev, epsfcn=epsfcn, factor=factor, diag=diag,
-    )
-    if not full_output:
+    def solve(start, budget, diagnostics, step_eps=epsfcn):
+        return leastsq(
+            wfunc, start, args=args, Dfun=wDfun if Dfun is not None else None,
+            full_output=diagnostics, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
+            gtol=gtol, maxfev=budget, epsfcn=step_eps, factor=factor, diag=diag,
+        )
+
+    diagnostics = full_output or started_on_bound
+    result = solve(i0, maxfev, diagnostics)
+    if not diagnostics:
         xi, info = result
         return i2e(xi), info
 
-    xi, _, infodict, mesg, info = result
-    x = i2e(xi)
+    used = 0
+    jacobian_evaluations = 0
+    budget = maxfev or (200 if Dfun is None else 100) * (n + 1)
+    min_solver_calls = n + 2 if Dfun is None else 2
+    baseline = None
+    if started_on_bound:
+        xi, _, primary_info, _, status = result
+        x = i2e(xi)
+        possible_stall = _at_bound(xi, x, bounds) or _near_starting_endpoint(x, x0, bounds, endpoints)
+        if status in (1, 2, 3, 4) and possible_stall and asarray(primary_info['fvec']).any():
+            fixed = sorted(endpoints)
+            if len(fixed) != n or (x != x0).any():
+                if primary_info['nfev'] + min_solver_calls < budget:
+                    baseline = result
+                    used = primary_info['nfev']
+                    jacobian_evaluations = primary_info.get('njev', 0)
+                    result = solve(i0, budget - used, True)
+                else:
+                    fixed = []
+                    result = (*result[:-1], 5)
+        else:
+            started_on_bound = False
+
+    while True:
+        xi, _, infodict, mesg, info = result
+        xi = fixed_start(xi)
+        x = i2e(xi)
+        used += infodict.get('nfev', 0)
+        jacobian_evaluations += infodict.get('njev', 0)
+        if not started_on_bound or info not in (1, 2, 3, 4):
+            break
+        if not asarray(infodict['fvec']).any():
+            break
+        if used + min_solver_calls >= budget:
+            info = 5
+            break
+
+        remaining = budget - used - min_solver_calls
+        trial, moved, pinned, probes = _endpoint_trial(
+            xi, x, x0, i0, bounds, fixed, initial_endpoints - endpoints, i2e, func, args,
+            infodict['fvec'], remaining,
+        )
+        used += probes
+        if not (moved or pinned):
+            if probes == remaining:
+                info = 5
+            break
+
+        endpoints.difference_update(moved)
+        endpoints.update(pinned)
+        fixed = sorted(endpoints)
+        restarted = True
+        step_eps = epsfcn
+        if Dfun is None and moved:
+            step_eps = _restart_epsfcn(epsfcn, trial, moved, bounds, i2e)
+        result = solve(trial, budget - used, True, step_eps)
+
+    if baseline is not None and _improves(baseline[2]['fvec'], infodict['fvec']):
+        xi, _, infodict, baseline_message, baseline_status = baseline
+        if info in (1, 2, 3, 4):
+            mesg, info = baseline_message, baseline_status
+        x = i2e(xi)
+        restarted = False
+
+    if info == 5 and started_on_bound:
+        mesg = f"Number of calls to function has reached maxfev = {budget}."
+
+    if not full_output:
+        if info == 0:
+            raise TypeError(mesg)
+        if info in (5, 6, 7, 8):
+            warn(mesg, RuntimeWarning, stacklevel=2)
+        return x, info
+
+    infodict['nfev'] = used
+    if 'njev' in infodict:
+        infodict['njev'] = jacobian_evaluations
     m = asarray(infodict['fvec']).size
 
     # convert fjac from internal params to external
@@ -334,30 +596,37 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         r = triu(transpose(infodict['fjac'])[:n, :]) / take(grad, pivots)
         for column in range(n):
             infodict['fjac'][column, :column + 1] = r[:column + 1, column]
-    if (info in [1, 2, 3, 4] and can_transform and Dfun is None
-            and any(lower is not None or upper is not None for lower, upper in bounds)):
-        lower = array([-inf if lo is None else lo for lo, hi in bounds])
-        upper = array([inf if hi is None else hi for lo, hi in bounds])
-        scale = minimum(maximum(1., absolute(x)), upper - lower)
-        step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
-        evaluations = 0
+    numerical_covariance = Dfun is None and any(lo is not None or hi is not None for lo, hi in bounds)
+    if info in (1, 2, 3, 4) and can_transform and (numerical_covariance or restarted):
+        if Dfun is None:
+            lower = array([-inf if lo is None else lo for lo, hi in bounds])
+            upper = array([inf if hi is None else hi for lo, hi in bounds])
+            scale = minimum(maximum(1., absolute(x)), upper - lower)
+            step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
+            infodict['fvec'] = infodict['fvec'].copy()
 
-        def covariance_func(parameters, *arguments):
-            nonlocal evaluations
-            evaluations += 1
-            return func(parameters, *arguments)
+            def covariance_func(parameters, *arguments):
+                infodict['nfev'] += 1
+                return asarray(func(parameters, *arguments)).copy()
 
-        jacobian = approx_derivative(
-            covariance_func, x, method='3-point', abs_step=step,
-            f0=infodict['fvec'], bounds=(lower, upper), args=args)
-        q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
+            jacobian = approx_derivative(
+                covariance_func, x, method='3-point', abs_step=step,
+                f0=infodict['fvec'], bounds=(lower, upper), args=args)
+        else:
+            jacobian = external_jacobian(x, *args)
+            if n == 1:
+                jacobian = jacobian.reshape(-1, 1)
+            elif col_deriv:
+                jacobian = jacobian.T
+            infodict['njev'] += 1
+        external = atleast_2d(asarray(jacobian, dtype=float))
+        q, r, new_pivots = qr(external, mode='economic', pivoting=True)
         origin = infodict['ipvt'].min()
         infodict['ipvt'] = new_pivots + origin
         pivots = new_pivots
         infodict['fjac'] = infodict['fjac'] * 0.
         infodict['fjac'][:, :n] = r.T
         infodict['qtf'] = dot(q.T, infodict['fvec'])
-        infodict['nfev'] += evaluations
         can_transform = (absolute(r.diagonal()) >
                          finfo(float).eps * max(m, n) * absolute(r[0, 0])).all()
     if info in [1, 2, 3, 4] and can_transform:
