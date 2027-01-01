@@ -18,6 +18,7 @@ from ..fileio import table
 pi = np.pi
 _SIMULATION_WORKSPACE_BYTES = 8 * 1024**2
 _SEPARABLE_LINESHAPES = (gauss_fwhm, lorentz_fwhm, voigt_fwhm, pvoigt_fwhm)
+_SIMULATION_SEQUENCES = (list, tuple, np.ndarray)
 
 
 # table packing/unpacking
@@ -675,8 +676,19 @@ def sim_NDregion(shape, lineshapes, params, amps):
     # determine the number of parameters in each dimension.
     dim_nparam = [c.nparam(l) for l, c in zip(shape, ls_classes)]
 
-    # parse the params parameter
     n_peaks = len(params)
+    use_blocked = (
+        ndim > 1 and n_peaks > 1
+        and type(lineshapes) in _SIMULATION_SEQUENCES
+        and all(isinstance(label, str) for label in lineshapes)
+        and all(type(cls) in _SEPARABLE_LINESHAPES for cls in ls_classes)
+        and type(amps) in _SIMULATION_SEQUENCES
+        and type(params) in _SIMULATION_SEQUENCES
+        and all(type(peak) in _SIMULATION_SEQUENCES
+                and all(type(axis) in _SIMULATION_SEQUENCES for axis in peak)
+                for peak in params)
+    )
+    flat = None if use_blocked else []
     for i, param in enumerate(params):
         if len(param) != ndim:
             err = "Incorrect number of parameters for peak %i"
@@ -685,23 +697,20 @@ def sim_NDregion(shape, lineshapes, params, amps):
             if len(dim_param) != dim_nparam[j]:
                 err = "Incorrect number of parameters in peak %i dimension %i"
                 raise ValueError(err % (i, j))
+            if flat is not None:
+                flat.extend(dim_param)
 
     if len(amps) != n_peaks:
         raise ValueError("Incorrect number of amplitudes provided")
     if n_peaks == 0:
         return np.zeros(shape)
-    if (ndim > 1 and n_peaks > 1
-            and all(isinstance(label, str) for label in lineshapes)
-            and all(type(cls) in _SEPARABLE_LINESHAPES for cls in ls_classes)):
+    if use_blocked:
         simulated = _sim_NDregion_blocked(shape, ls_classes, params, amps)
         if simulated is not None:
             return simulated
+        flat = [value for peak in params for axis in peak for value in axis]
 
-    p = list(amps)
-    for peak in params:
-        for dim_param in peak:
-            p.extend(dim_param)
-    return s_NDregion(p, shape, ls_classes, n_peaks)
+    return s_NDregion(list(amps) + flat, shape, ls_classes, n_peaks)
 
 
 def _sim_NDregion_blocked(shape, ls_classes, params, amps):
@@ -742,7 +751,8 @@ def _sim_NDregion_blocked(shape, ls_classes, params, amps):
                 shape, ls_classes, peak, profiles
             ):
                 profile = cls.sim(length, list(dim_param))
-                if (profile.shape != (length,) or profile.dtype != np.dtype(float)
+                if (type(profile) is not np.ndarray or profile.shape != (length,)
+                        or profile.dtype != np.dtype(float)
                         or not (-2 <= profile.min() and profile.max() <= 2)):
                     return None
                 axis_profiles[row] = profile

@@ -146,3 +146,50 @@ def test_empty_peak_list_is_a_zero_region():
 def test_scalar_region_keeps_legacy_behavior():
     result = linesh.sim_NDregion((), [], [[], []], [1, 2])
     np.testing.assert_array_equal(result, np.array(3.0))
+
+
+class _SinglePass:
+    def __init__(self, values):
+        self.size = len(values)
+        self.iterator = iter(values)
+
+    def __len__(self):
+        return self.size
+
+    def __iter__(self):
+        return self.iterator
+
+
+@pytest.mark.parametrize("kind", ["views", "peaks", "dimensions"])
+def test_iterable_inputs_preserve_legacy_simulation(kind):
+    shape = (2, 2)
+    labels = ["g", "l"]
+    params = [[(0., 2), (1., 2)], [(1., 2), (0., 2)]]
+    amps = [2, 1]
+    expected = _legacy(
+        shape, [lineshapes1d.ls_str2class(label) for label in labels], params, amps
+    )
+    if kind == "views":
+        params, amps = dict(enumerate(params)).values(), dict(enumerate(amps)).values()
+    elif kind == "peaks":
+        params = _SinglePass(params)
+    else:
+        params = [[_SinglePass(dim) for dim in peak] for peak in params]
+
+    np.testing.assert_array_equal(linesh.sim_NDregion(shape, labels, params, amps), expected)
+
+
+def test_masked_named_profile_preserves_the_mask():
+    shape = (2, 2)
+    labels = ["g", "l"]
+    centers = np.ma.array([1., 2.], mask=[False, True])
+    params = [[(centers, 2), (1., 2)]] * 2
+    amps = [2, 1]
+    expected = _legacy(
+        shape, [lineshapes1d.ls_str2class(label) for label in labels], params, amps
+    )
+
+    result = linesh.sim_NDregion(shape, labels, params, amps)
+
+    np.testing.assert_array_equal(np.ma.getmaskarray(result), expected.mask)
+    np.testing.assert_array_equal(result.compressed(), expected.compressed())
