@@ -100,3 +100,53 @@ def test_scalar_residual_with_bounded_covariance(orientation):
     assert status in (1, 2, 3, 4), message
     np.testing.assert_allclose(result, [.75], atol=1e-10)
     np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64, np.bool_])
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+@pytest.mark.parametrize(
+    ("bounds", "start", "truth"),
+    [
+        ([(.8, None)], [1], [1.5]),
+        ([(None, 1.2)], [1], [.4]),
+        ([(.95, 1.2)], [1], [1.05]),
+        ([(None, 1.2), (.8, None)], [1, 1], [.4, 1.5]),
+        ([(-.2, None)], [0], [.4]),
+    ],
+)
+def test_integral_start_matches_float_start_in_bounded_fit(
+    bounds, start, truth, orientation, dtype,
+):
+    initial = np.asarray(start, dtype=dtype)
+    identity = np.eye(len(start))
+    matrix = np.vstack((identity, 2 * identity))
+
+    def residual(p):
+        return matrix @ (p - truth)
+
+    def jacobian(p):
+        return matrix.T if orientation == "column" else matrix
+
+    options = dict(
+        bounds=bounds, full_output=True, col_deriv=orientation == "column",
+        Dfun=None if orientation == "numeric" else jacobian,
+    )
+    expected = leastsqbound(residual, initial.astype(float), **options)
+    result = leastsqbound(residual, initial, **options)
+
+    assert result[-1] in (1, 2, 3, 4), result[-2]
+    np.testing.assert_allclose(result[0], truth, rtol=0, atol=1e-8)
+    np.testing.assert_allclose(result[1], identity / 5, rtol=2e-6, atol=1e-12)
+    np.testing.assert_equal(result, expected)
+    np.testing.assert_array_equal(initial, start)
+
+
+def test_integral_start_exactly_at_bound_has_no_covariance():
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: [p[0] - .5], [1], bounds=[(1., None)],
+        Dfun=lambda p: [[1.]], full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_array_equal(result, [1.])
+    assert covariance is None

@@ -562,6 +562,13 @@ Linear prediction and enhancement
 Fitting, lineshapes and uncertainties
 -------------------------------------
 
+* Refit bounded models that passed integer or boolean starting values to
+  ``leastsqbound``. The bound transformation now uses double precision for
+  these starts. For example, with ``x0=[1]``, a lower bound of 0.8 and residual
+  ``p[0] - 1.5``, an earlier fit could stop at 0.8 and report convergence.
+  The corrected fit reaches 1.5. Recheck fitted parameters and uncertainties
+  before reusing earlier results.
+
 * Recompute ``linesh.estimate_scales`` initial parameters from original spectra
   when large finite intensities overflowed projection sums, or very small
   complex intensities lost ratios. The same local profiles now give stable
