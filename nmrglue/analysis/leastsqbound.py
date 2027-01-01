@@ -38,8 +38,7 @@ def _at_bound(xi, xe, bounds):
                 (upper is not None and value >= upper)):
             return True
         if lower is not None and upper is not None:
-            fraction = (sin(internal) + 1.) / 2.
-            if fraction in (0., 1.):
+            if sin(internal) in (-1., 1.):
                 return True
         elif (lower is not None or upper is not None) and sqrt(internal * internal + 1.) == 1.:
             return True
@@ -225,7 +224,15 @@ def _external2internal_lambda(bound):
     elif lower is None:     # only upper bound
         return lambda x: sqrt((upper - x + 1.) ** 2 - 1)
     else:
-        return lambda x: arcsin((2. * (x - lower) / (upper - lower)) - 1.)
+        half_width = (upper - lower) / 2.
+
+        def convert(x):
+            from_lower, from_upper = x - lower, upper - x
+            if from_lower <= from_upper:
+                return arcsin(from_lower / half_width - 1.)
+            return arcsin(1. - from_upper / half_width)
+
+        return convert
 
 
 def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
@@ -245,9 +252,10 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         should take at least one (possibly length N vector) argument and
         returns M floating point numbers.
     x0 : ndarray
-        The starting estimate for the minimization. For bounded fits, integer
-        and boolean starting values are converted to double precision before
-        applying the bound transformation. If a fit stalls at an endpoint,
+        The starting estimate for the minimization. For bounded fits, integer,
+        boolean and lower-precision floating starting values are converted to
+        double precision before applying the bound transformation. If a fit
+        stalls at an endpoint,
         the solver can first hold the starting endpoints fixed, then release
         them with feasible steps that lower the residual norm.
         A released endpoint can be restored if it improves the fitted residual.
@@ -354,7 +362,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         p_i = arcsin((2 * (p_e - min) / (max - min)) - 1.)
         p_e = min + ((max - min) / 2.) * (sin(p_i) + 1.)
 
-    The two-sided reconstruction is evaluated relative to the nearer bound.
+    Both two-sided transformations are evaluated relative to the nearer bound.
 
     With only ``max`` defined ::
 
@@ -416,13 +424,12 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     e2i = _external2internal_func(bounds)
 
     x0 = array(x0, ndmin=1)
-    if x0.dtype.kind in "biu":
-        x0 = x0.astype(float)
+    casting = 'unsafe' if x0.dtype.kind in "biu" else 'safe'
+    x0 = x0.astype(float, casting=casting, copy=False)
     i0 = e2i(x0)
     n = len(x0)
     if len(bounds) != n:
         raise ValueError('length of x0 != length of bounds')
-    i0 = i0.astype(float, casting='safe', copy=False)
     if not isinstance(args, tuple):
         args = (args,)
     if Dfun is None and epsfcn is None:

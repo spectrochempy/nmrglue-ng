@@ -519,3 +519,33 @@ def test_rank_deficient_float32_jacobian_after_restart_has_no_covariance(col_der
     np.testing.assert_allclose(result.sum(), 1., rtol=0, atol=1e-10)
     np.testing.assert_allclose(info["fvec"], 0., rtol=0, atol=1e-10)
     assert covariance is None
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32])
+@pytest.mark.parametrize("analytic", [False, True])
+def test_low_precision_start_is_exactly_on_fixed_two_sided_endpoint(dtype, analytic):
+    result, covariance, info, message, status = leastsqbound(
+        lambda p: p - [-.25, .5], np.zeros(2, dtype=dtype),
+        bounds=[(0., 1.), (0., None)], full_output=True,
+        Dfun=(lambda p: np.eye(2)) if analytic else None,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert result[0] == 0.
+    np.testing.assert_allclose(result[1], .5, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(info["fvec"], [.25, 0.], rtol=0, atol=1e-10)
+    assert covariance is None
+
+
+@pytest.mark.parametrize("analytic", [False, True])
+def test_representable_interior_point_adjacent_to_two_sided_upper_bound(analytic):
+    target = np.nextafter(1., 0.)
+    result, covariance, info, message, status = leastsqbound(
+        lambda p: p - target, [1.], bounds=[(-1., 1.)], full_output=True,
+        Dfun=(lambda p: 1.) if analytic else None,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_array_equal(result, [target])
+    np.testing.assert_array_equal(info["fvec"], [0.])
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
