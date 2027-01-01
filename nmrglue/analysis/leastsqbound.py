@@ -531,7 +531,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         result = solve(trial, budget - used, True, step_eps)
 
     if baseline is not None and _improves(baseline[2]['fvec'], infodict['fvec']):
-        xi, _, infodict, mesg, info = baseline
+        xi, _, infodict, baseline_message, baseline_status = baseline
+        if info in (1, 2, 3, 4):
+            mesg, info = baseline_message, baseline_status
         x = i2e(xi)
         restarted = False
 

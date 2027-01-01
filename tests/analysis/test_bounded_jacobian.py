@@ -461,3 +461,20 @@ def test_inward_search_detects_tiny_descent_with_an_unrelated_residual():
     assert status in (1, 2, 3, 4), message
     np.testing.assert_array_equal(result, [target])
     np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+
+
+def test_restoring_better_initial_fit_does_not_hide_exhausted_retry_budget():
+    def residual(p):
+        return p - [.5, .5]
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [0., 0.], bounds=[(0., 1.), (0., None)],
+        maxfev=85, full_output=True,
+    )
+
+    assert status == 5
+    assert "maxfev = 85" in message
+    assert info["nfev"] == 85
+    np.testing.assert_allclose(result, [.5, 0.], rtol=0, atol=1e-10)
+    np.testing.assert_array_equal(info["fvec"], residual(result))
+    assert covariance is None
