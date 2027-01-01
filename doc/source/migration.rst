@@ -51,7 +51,8 @@ unavailable uncertainties.
    * - Workflow
      - Main checks
    * - :ref:`Axes and coordinates <migration-axes>`
-     - Rebuild calibrated axes; check dimension order, peak positions and domains.
+     - Rebuild calibrated axes and check dimension order, peak positions and
+       domains. Recheck NMRPipe EXT calls that start at zero.
    * - :ref:`Storage and conversion <migration-storage>`
      - Reload affected files or regenerate exports from original metadata/samples.
    * - :ref:`Transforms and quadrature <migration-transforms>`

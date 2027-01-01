@@ -16,6 +16,15 @@ results.
 Axes, domains and coordinates
 -----------------------------
 
+* Re-extract spectra from the original data if your
+  :func:`~nmrglue.process.pipe_proc.ext` calls start at zero. On a 16-point
+  axis, ``x1=0, xn=3`` extracted points 1 through 4 in historical nmrglue.
+  The corrected nmrglue-ng call selects points 1 through 3, matching NMRPipe.
+  With a non-negative or default end, a non-negative start that rounds to
+  zero selects the first point before ``round`` or ``pow2`` adjusts the width.
+  Recheck the extracted size and, with ``sw=True``, the sweep width and
+  calibrated axis before comparing or exporting the result.
+
 * Rebuild time and frequency axes and conversions derived from generic Tecmag
   universal dictionaries. TNMR stores sweep half-widths; ``guess_udic`` now
   returns twice those values as full spectral widths. For example, a stored
