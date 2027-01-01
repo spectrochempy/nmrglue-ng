@@ -95,6 +95,37 @@ can affect the selected support. Use known signal-free regions with
 :func:`poly_fd` when the selected support is unreliable.
 
 
+Tracewise correction of a 2D array
+----------------------------------
+
+For 2D data, give the NumPy axis explicitly. Axis 1 fits each row and axis 0
+fits each column. Each trace has its own polynomial. A one-dimensional mask
+with the selected axis length is shared across traces. A mask of the full
+matrix shape supplies selections for individual traces in their original
+order. The B1 mask selects fit points. The B2 mask excludes points.
+
+.. code-block:: python
+
+    import nmrglue as ng
+    import numpy as np
+
+    # Process rows of a real 2D spectrum with a shared set of anchors.
+    x = np.linspace(-1, 1, 129)
+    matrix = np.array([0.3 + 0.2 * x, 0.1 - 0.4 * x])
+    matrix[:, 60:65] += np.array([1.0, -0.5])[:, None]
+    anchors = np.abs(x) > 0.3
+
+    corrected, backgrounds = ng.proc_bl.poly_fd(
+        matrix, axis=1, degree=1, baseline_mask=anchors, return_baseline=True,
+    )
+
+:func:`poly_fd_auto` also accepts an explicit axis. It returns the selected
+support as a boolean matrix in the input's axis order. The noise level is
+estimated separately for each trace unless a shared scalar is supplied.
+If a trace fails, the error reports the normalized axis and zero-based trace
+index. Both functions preserve the input and its masks.
+
+
 User Functions
 --------------
 
