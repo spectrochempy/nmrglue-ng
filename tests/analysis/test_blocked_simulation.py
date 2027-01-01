@@ -209,3 +209,20 @@ def test_timedelta_amplitudes_keep_legacy_numeric_conversion():
 
     np.testing.assert_array_equal(actual, expected)
     assert actual[1, 2] == 6
+
+
+@pytest.mark.parametrize("center", [2**32, 2**63])
+def test_unsigned_dimension_preserves_lineshape_grid_dtype(center):
+    shape = (np.uint64(3), 3)
+    labels = ["l", "l"]
+    params = [[(center, 2), (1, 2)]] * 2
+    amps = [2, 1]
+    profiles = [lineshapes1d.ls_str2class(label) for label in labels]
+    try:
+        expected = _legacy(shape, profiles, params, amps)
+    except OverflowError:
+        with pytest.raises(OverflowError):
+            linesh.sim_NDregion(shape, labels, params, amps)
+    else:
+        actual = linesh.sim_NDregion(shape, labels, params, amps)
+        np.testing.assert_allclose(actual, expected, rtol=2e-15, atol=0)

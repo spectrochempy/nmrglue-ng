@@ -713,12 +713,12 @@ def sim_NDregion(shape, lineshapes, params, amps):
     return s_NDregion(list(amps) + flat, shape, ls_classes, n_peaks)
 
 
-def _sim_NDregion_blocked(shape, ls_classes, params, amps):
+def _sim_NDregion_blocked(profile_lengths, ls_classes, params, amps):
     """Contract separable profiles in peak blocks and output row tiles."""
     if not all((type(size) is int or isinstance(size, np.integer)) and size > 0
-               for size in shape):
+               for size in profile_lengths):
         return None
-    shape = tuple(map(int, shape))
+    shape = tuple(map(int, profile_lengths))
     workspace = _SIMULATION_WORKSPACE_BYTES // np.dtype(float).itemsize
     profile_size = sum(shape) + 2
     block_size = min(len(params), max(1, workspace // (2 * profile_size)))
@@ -750,7 +750,7 @@ def _sim_NDregion_blocked(shape, ls_classes, params, amps):
             amplitudes[row] = amplitude
             peak = params[start + row]
             for length, cls, dim_param, axis_profiles in zip(
-                shape, ls_classes, peak, profiles
+                profile_lengths, ls_classes, peak, profiles
             ):
                 profile = cls.sim(length, list(dim_param))
                 if (type(profile) is not np.ndarray or profile.shape != (length,)
