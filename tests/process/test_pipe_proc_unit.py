@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -105,6 +107,27 @@ def test_zd_uses_nmrpipe_fractional_width(wide, effective_width, func):
     _, result = ng.pipe_proc.zd(
         {}, data.copy(), wide=wide, x0=20, slope=1, func=func, g=2
     )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    ("wide", "points"),
+    [
+        (Fraction(5), 5),
+        (Fraction(11, 2), 6),
+        (Fraction(11, 2) - Fraction(1, 10**20), 5),
+        (Fraction(-1, 4), 0),
+    ],
+)
+def test_zd_boxcar_accepts_rational_widths(wide, points):
+    data = np.ones((8, 64))
+    expected = data.copy()
+    for row in range(data.shape[0]):
+        center = 20 + row
+        expected[row, center - points:center + points + 1] = 0
+
+    _, result = ng.pipe_proc.zd({}, data, wide=wide, x0=20, slope=1, func=0)
 
     np.testing.assert_array_equal(result, expected)
 
