@@ -9,7 +9,7 @@ import scipy.ndimage
 import scipy.signal
 from itertools import groupby
 from operator import itemgetter
-from numbers import Real
+from numbers import Integral, Real
 
 
 # Linear (First order) baseline correction
@@ -466,38 +466,111 @@ def poly_td(data):
     raise NotImplementedError
 
 
-def poly_fd(data):
+def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
+    """Subtract a polynomial baseline from a real 1D spectrum.
+
+    Parameters
+    ----------
+    data : array_like
+        Nonempty one-dimensional real integer or floating-point data.
+        All samples must be finite after conversion to double precision.
+    degree : int
+        Nonnegative polynomial degree. Use zero for a constant baseline.
+    baseline_mask : array_like of bool
+        Same shape as data. Each true value selects a point presumed free
+        of signal for the least-squares fit. There must be at least
+        ``degree + 1`` selected points and the fit must have full numerical
+        rank.
+    return_baseline : bool, optional
+        Return the estimated baseline alongside the corrected spectrum.
+
+    Returns
+    -------
+    corrected : ndarray
+        Corrected spectrum, with the same shape as data and dtype float64.
+    baseline : ndarray, optional
+        Estimated baseline, with the same shape and dtype as corrected.
+        Returned as ``(corrected, baseline)`` when requested.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an unsupported type. Neither data nor baseline_mask
+        may be a MaskedArray, and the mask must have boolean dtype.
+    ValueError
+        If shapes or the degree are invalid, the support is insufficient,
+        the fit is rank deficient, or conversion, evaluation or subtraction
+        produces a nonfinite value.
+    numpy.linalg.LinAlgError
+        If the least-squares solver fails to converge.
+
+    Notes
+    -----
+    The fit uses equally weighted selected samples from the original index
+    grid, scaled to [-1, 1] over the full spectrum (0 for a single point).
+    A constant fit uses the mean of the selected points. For higher degrees,
+    the Chebyshev design matrix uses a relative singular-value cutoff of
+    float64 epsilon times the larger matrix dimension. The fitted baseline
+    is evaluated and subtracted at every point. Distribute the selected
+    regions across the spectrum: extrapolation beyond them can amplify
+    noise, and signal within them can bias the fit. Neither input is modified.
     """
-    Polynomial frequency domain baseline correction - Not Implemented
-    """
-    # From NMRPipe paper (appendix):
-    #
-    # applies a polynomial baseline correction of the order specified by
-    # argument -ord via an automated base-line detection method when used
-    # with argument -auto.  The default is a forth-order polynomial. The
-    # automated base-line mode works as follows: a copy of a given vector is
-    # divided into a series of adjacent sections, typically eight points wide.
-    # The average value of each section is subtracted from all points in that
-    # section, to generate a 'centered' vector.  The intensities of the entire
-    # centered vector are sorted, and the standard deviation of the noise is
-    # estimated under the assumption that a given fraction (typically about
-    # 30%) of the smallest intensities belong to the base-line, and that the
-    # noise is normally distributed.  This noise estimate is multiplied by a
-    # constant, typically about 1.5, to yield a classification threshold.
-    # Then, each section in the centered vector is classified as base line only
-    # if its standard deviation does not exceed the threshold.  These
-    # classifications are used to correct the original vector.
-    #
-    # Algorithm
-    #
-    # 1. Divide into 'blocks'
-    # 2. Center each block and create centered vector
-    # 3. Calculate intensity (abs) of each centered vector
-    # 4. Sort intensities, lower 30% belong to baseline
-    # 5. Fit base line intensities to Normal distribution, gives estimation
-    #    of standard deviation (std) of noise
-    # 6. Classification threshold set to 1.5*std
-    # 7. Qualify each block in centered vector as baseline only
-    #    (its std < thres) or not (std > thres)
-    # 8. Fit baseline only points to polynomial and subtract off
-    raise NotImplementedError
+    if np.ma.isMaskedArray(data) or np.ma.isMaskedArray(baseline_mask):
+        raise TypeError("data and baseline_mask must not be masked arrays")
+    if not isinstance(degree, Integral) or isinstance(
+        degree, (bool, np.bool_, np.timedelta64),
+    ):
+        raise TypeError("degree must be an integer")
+    if not isinstance(return_baseline, (bool, np.bool_)):
+        raise TypeError("return_baseline must be a boolean")
+    degree = int(degree)
+    if degree < 0:
+        raise ValueError("degree must be nonnegative")
+
+    data = np.asarray(data)
+    if data.dtype.kind not in "iuf":
+        raise TypeError("data must contain real integers or floats")
+    if data.ndim != 1 or data.size == 0:
+        raise ValueError("data must be a nonempty one-dimensional spectrum")
+    baseline_mask = np.asarray(baseline_mask)
+    if baseline_mask.dtype.kind != "b":
+        raise TypeError("baseline_mask must contain booleans")
+    if baseline_mask.shape != data.shape:
+        raise ValueError("baseline_mask must have the same shape as data")
+    if np.count_nonzero(baseline_mask) <= degree:
+        raise ValueError("baseline_mask must select at least degree + 1 points")
+
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        data = data.astype(np.float64, copy=False)
+    if not np.isfinite(data).all():
+        raise ValueError("data must be finite in float64")
+
+    values = data[baseline_mask]
+    precision = np.finfo(np.float64)
+    scale = max(np.max(np.abs(values)), precision.tiny)
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        scaled_values = values / scale
+        if degree == 0:
+            baseline = np.full(data.shape, np.mean(scaled_values) * scale)
+        else:
+            span = data.size - 1
+            grid = (2 * np.arange(data.size, dtype=np.float64) - span) / span
+            design = np.polynomial.chebyshev.chebvander(grid[baseline_mask], degree)
+            cutoff = precision.eps * max(design.shape)
+            # Center the scaled values so a constant background is exact
+            # even when its magnitude reaches the float64 limit.
+            offset = (np.min(scaled_values) + np.max(scaled_values)) / 2
+            coefficients, _, rank, _ = np.linalg.lstsq(
+                design, scaled_values - offset, rcond=cutoff,
+            )
+            if rank != degree + 1:
+                raise ValueError("polynomial baseline fit is rank deficient")
+            baseline = np.polynomial.chebyshev.chebval(grid, coefficients)
+            baseline = (baseline + offset) * scale
+        corrected = data - baseline
+    if not np.isfinite(baseline).all() or not np.isfinite(corrected).all():
+        raise ValueError("polynomial baseline and corrected data must be finite")
+
+    if return_baseline:
+        return corrected, baseline
+    return corrected
