@@ -90,6 +90,17 @@ def test_explicit_noise_allows_constant_trace():
     np.testing.assert_array_equal(mask, True)
 
 
+@pytest.mark.parametrize("size", [7, 9])
+def test_full_rank_interpolation_accepts_complete_support(size):
+    data = np.ones(size)
+    corrected, baseline, mask = proc_bl.poly_fd_auto(
+        data, degree=size - 1, window=5, noise_sigma=0.1, background_fraction=1,
+    )
+    np.testing.assert_array_equal(corrected, 0)
+    np.testing.assert_array_equal(baseline, data)
+    np.testing.assert_array_equal(mask, True)
+
+
 @pytest.mark.parametrize("kwargs, error, message", [
     ({"window": 2}, ValueError, "window"),
     ({"window": 8}, ValueError, "window"),

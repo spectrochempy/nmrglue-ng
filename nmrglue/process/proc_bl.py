@@ -809,12 +809,16 @@ def _check_auto_baseline_support(design, mask, window, stage):
     cutoff = np.finfo(float).eps * max(selected.shape) * singular_values[0]
     if singular_values[-1] <= cutoff:
         raise ValueError(f"{stage} baseline support is rank deficient")
-    # Multiplication by the orthonormal left singular vectors preserves row
-    # norms. This avoids forming the full grid-by-support prediction matrix.
-    scaled_vectors = right_vectors.T / singular_values
-    amplification = np.linalg.norm(design @ scaled_vectors, axis=1)
-    if np.max(amplification) > 1:
-        raise ValueError(f"{stage} baseline support is poorly distributed")
+    # On the support, the squared norms are diagonal entries of an
+    # orthogonal projector and are at most one by construction.
+    unselected = design[~mask]
+    if unselected.size:
+        # Left singular vectors preserve row norms, so the support-by-grid
+        # prediction matrix does not need to be formed.
+        scaled_vectors = right_vectors.T / singular_values
+        amplification = np.linalg.norm(unselected @ scaled_vectors, axis=1)
+        if np.max(amplification) > 1:
+            raise ValueError(f"{stage} baseline support is poorly distributed")
 
 
 def _auto_baseline_mask(residual, eligible, segments, kernel, point_limit, mean_limit, guard):
