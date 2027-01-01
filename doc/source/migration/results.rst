@@ -16,6 +16,13 @@ results.
 Axes, domains and coordinates
 -----------------------------
 
+* Re-extract spectra from the original data if the direct-axis endpoints of
+  :func:`~nmrglue.process.pipe_proc.ext` extend past the last stored point.
+  The endpoints are clipped before ``round`` or ``pow2`` adjusts the width.
+  On a 16-point axis, ``x1=5, xn=20`` selects points 5 through 16 with
+  default width rounding. Recheck the extracted size and the calibration
+  when using ``sw=True``.
+
 * Re-extract spectra from the original data if your
   :func:`~nmrglue.process.pipe_proc.ext` calls start at zero. On a 16-point
   axis, ``x1=0, xn=3`` extracted points 1 through 4 in historical nmrglue.
@@ -444,6 +451,13 @@ Transforms, phasing and quadrature
 Windows, filters and baselines
 ------------------------------
 
+* Reprocess spectra if you used a fractional boxcar half-width with
+  :func:`~nmrglue.process.pipe_proc.zd` (``func=0``). The wrapper rounds
+  ``wide`` to the nearest point, with ties rounded up: ``wide=5.5``
+  uses 6 points rather than 5. Direct calls to ``proc_base.zd_boxcar``
+  retain their previous conversion. Recheck downstream results based
+  on the size of the zeroed band.
+
 * Recompute ``proc_bl.med`` results obtained from integer or boolean matrices.
   Fractional baseline residuals are now returned as floating-point values,
   matching 1D arithmetic. The original integer matrix is preserved; floating
@@ -572,7 +586,9 @@ Fitting, lineshapes and uncertainties
 * Refit models started exactly on a parameter bound. A previous fit could
   report convergence at that bound even when a step into the feasible region
   reduced the residual norm. The solver now checks feasible steps after fitting
-  the other parameters. Recheck fitted parameters and covariance. A restarted
+  the other parameters. Starting values of lower floating precision are
+  converted to double precision before the bound transformation. Recheck
+  fitted parameters and covariance. A restarted
   interior fit uses the Jacobian at the final solution to calculate covariance.
   A fitted parameter on a bound still leaves covariance unavailable.
 

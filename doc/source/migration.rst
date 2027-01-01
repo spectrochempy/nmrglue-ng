@@ -52,13 +52,14 @@ unavailable uncertainties.
      - Main checks
    * - :ref:`Axes and coordinates <migration-axes>`
      - Rebuild calibrated axes and check dimension order, peak positions and
-       domains. Recheck NMRPipe EXT calls that start at zero.
+       domains. Recheck NMRPipe EXT calls that start at zero or extend beyond
+       the direct axis.
    * - :ref:`Storage and conversion <migration-storage>`
      - Reload affected files or regenerate exports from original metadata/samples.
    * - :ref:`Transforms and quadrature <migration-transforms>`
      - Reprocess affected spectra; inspect complex channels before selecting real data.
    * - :ref:`Windows and filters <migration-windows>`
-     - Recompute smoothing/baselines and retry corrected window/filter calls.
+     - Recompute affected smoothing, baselines and fractional ZD boxcar filters.
    * - :ref:`Prediction <migration-prediction>`
      - Retry failed models and check prediction windows, stabilization and saved sizes.
    * - :ref:`Fitting <migration-fitting>`

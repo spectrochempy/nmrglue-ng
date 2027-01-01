@@ -424,13 +424,11 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     solver outputs. After an analytic restart, one extra call to Dfun at
     the final interior solution builds the external factorization.
 
-    To Do
-    -----
-    Currently the ``factor`` and ``diag`` parameters scale the
-    internal parameter list, but should scale the external parameter list.
+    The ``factor`` and ``diag`` parameters scale the internal parameters.
 
-    Outside the numerical interior covariance calculation described above,
-    qtf still reflects the internal solver factorization.
+    When the external factorization is rebuilt for covariance, ``qtf``
+    uses the external Jacobian. Otherwise, it reflects the solver's
+    internal factorization.
 
     References
     ----------
