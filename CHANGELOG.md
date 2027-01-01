@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Round fractional boxcar half-widths in `pipe_proc.zd` to the nearest point
+  with ties rounded up, following the upstream fix by @harivyasi (jjhelmus/nmrglue#283). (#452)
+
 - Clip the direct bounds in `pipe_proc.ext` before adjusting the window width,
   following the upstream fix by @Chorispora (jjhelmus/nmrglue#310). (#451)
 

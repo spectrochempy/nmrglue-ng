@@ -63,6 +63,10 @@ when it adapts their solutions:
   `#49 <https://github.com/spectrochempy/nmrglue-ng/pull/49>`_,
   `#52 <https://github.com/spectrochempy/nmrglue-ng/pull/52>`_, and
   `#53 <https://github.com/spectrochempy/nmrglue-ng/pull/53>`_.
+  Shashank also authored upstream pull request
+  `#283 <https://github.com/jjhelmus/nmrglue/pull/283>`_, whose ZD
+  rounding correction was adapted in nmrglue-ng pull request
+  `#452 <https://github.com/spectrochempy/nmrglue-ng/pull/452>`_.
 - `Juuso Lehtivarjo <https://github.com/JLVarjo>`_ authored upstream pull
   request `#231 <https://github.com/jjhelmus/nmrglue/pull/231>`_, whose
   JCAMP-DX FID work informed nmrglue-ng pull requests

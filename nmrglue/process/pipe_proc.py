@@ -3037,6 +3037,13 @@ def smo(dic, data, n=1, center=False):
 
 def _nmrpipe_zd_width(wide):
     """Return NMRPipe's discrete ZD width for a non-negative finite value."""
+    if isinstance(wide, numbers.Integral):
+        return int(wide)
+    if isinstance(wide, numbers.Rational):
+        if wide < 0:
+            return wide
+        points, remainder = divmod(wide, 1)
+        return points + int(remainder >= 0.5)
     if isinstance(wide, numbers.Real) and np.isfinite(wide) and wide >= 0:
         return int(np.floor(float(wide) + 0.5))
     return wide
@@ -3053,9 +3060,9 @@ def zd(dic, data, wide=1.0, x0=1.0, slope=0, func=0, g=1):
     data : ndarray
         Array of NMR data.
     wide : float
-        Width of the diagonal band in points. For triangle, sine bell, and
-        Gaussian windows, non-negative finite values use NMRPipe's effective
-        discrete width ``floor(wide + 0.5)``.
+        Half-width of the diagonal band in points. For all four windows,
+        non-negative finite values are rounded to the nearest point, with
+        ties rounded up.
     x0 : int
         Starting location of the diagonal band in points.
     slope : float
@@ -3086,6 +3093,7 @@ def zd(dic, data, wide=1.0, x0=1.0, slope=0, func=0, g=1):
         slope = data.shape[-1] * sw1 / (data.shape[0] * sw2)
 
     if func == 0:
+        wide = _nmrpipe_zd_width(wide)
         data = p.zd_boxcar(data, wide, x0 - 1, slope)
     elif func == 1:
         wide = _nmrpipe_zd_width(wide)
