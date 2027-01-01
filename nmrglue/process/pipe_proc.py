@@ -2010,8 +2010,9 @@ def ext(dic, data, x1="default", xn="default", y1="default", yn="default",
 
     Notes
     -----
-    The `time` parameter is not implemented.  Using multiple conflicting
-    parameters may result in different results than NMRPipe.
+    Direct-axis endpoints beyond the final point are clipped before
+    ``round`` or ``pow2`` adjusts the extraction width. Using conflicting
+    region parameters can produce a different selection from NMRPipe.
 
     """
     # this function does not wrap proc_base.ext rather the slicing is

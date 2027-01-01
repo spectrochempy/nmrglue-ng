@@ -9,39 +9,49 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
-- Let bounded least-squares fits leave an initial endpoint when an inward
-  step reduces the residual norm. Retain external covariance at interior
-  solutions and unavailable covariance at active bounds. (#457)
+## 1.6.4 - 2027-01-01
 
-- Convert integer and boolean starting estimates to double precision before
-  transforming bounded fit parameters. Refit affected models to recover
-  interior parameter estimates and their uncertainties. (#456)
+### Axes and processing
 
-- Use SciPy's public `leastsq` solver for bounded fits, adapting
-  jjhelmus/nmrglue#305 while preserving Jacobian validation and external
-  covariance handling. (#455)
+- Rebuild axes and conversions based on generic Tecmag universal
+  dictionaries. TNMR stores sweep half-widths, so the generic reader now
+  doubles them to report full spectral widths. The qualified processed 1D
+  axis retains its dwell-based width. Observation and carrier conventions
+  and multidimensional qualification remain separate. Adapted from
+  jjhelmus/nmrglue#302. (#449)
+- Re-extract NMRPipe EXT regions whose direct-axis endpoints fall beyond
+  the stored data or whose non-negative start rounds to zero. Upper limits
+  are clipped before adjusting the extraction width, and a start rounding
+  to zero selects the first point when the end is non-negative or default.
+  The upper-bound fix adapts Chorispora's jjhelmus/nmrglue#310. (#451, #453)
+- Reprocess NMRPipe ZD boxcar operations that use fractional half-widths.
+  A half-width of 5.5 now rounds up to 6 points. Adapted from Shashank S.
+  Harivyasi's jjhelmus/nmrglue#283. (#452)
 
-- Speed up multidimensional simulation of named lineshapes using bounded
-  contractions, adapted from Woonghee Lee's jjhelmus/nmrglue#311. Keep the
-  original simulation for custom profiles and accept empty peak lists. (#454)
+### Fitting and simulation
 
-- Treat an EXT direct-axis start that rounds to zero from a non-negative
-  coordinate as the first point before adjusting the extraction width. (#453)
+- Refit bounded least-squares models that used integer or boolean starts,
+  or started exactly at a bound and stopped there. Bounded fits transform
+  starting estimates in double precision and can leave an initial bound
+  when an inward step reduces the residual norm. Covariance for restarted
+  interior fits uses the Jacobian at the final solution. A fitted parameter
+  at a bound leaves joint covariance unavailable. (#456, #457)
+- Use the public SciPy least-squares solver for bounded fitting. The wrapper
+  retains Jacobian validation and external covariance handling. Adapted
+  from aeiwz's jjhelmus/nmrglue#305. (#455)
+- Speed up simulation of named multidimensional lineshapes with a bounded
+  contraction workspace. Custom profiles retain the original simulation
+  path, and empty peak lists produce zero-filled regions. Adapted from
+  Woonghee Lee's jjhelmus/nmrglue#311. (#454)
 
-- Round fractional boxcar half-widths in `pipe_proc.zd` to the nearest point
-  with ties rounded up, following the upstream fix by @harivyasi (jjhelmus/nmrglue#283). (#452)
+### Documentation and validation
 
-- Clip the direct bounds in `pipe_proc.ext` before adjusting the window width,
-  following the upstream fix by @Chorispora (jjhelmus/nmrglue#310). (#451)
-
-- Use full spectral widths when building Tecmag universal dictionaries from
-  stored sweep half-widths, following jjhelmus/nmrglue#302. Rebuild axes and
-  conversions derived from the previous generic widths. The qualified processed
-  1D axis retains its dwell-based width; observation/carrier conventions and
-  multidimensional qualification remain separate. (#449)
-
-- Document AI-assisted development, human maintainer responsibility, validation
-  limitations, and disclosure of substantial AI assistance in contributions. (#448)
+- Clarify the README workflows and point readers to the migration guide
+  and versioned release notes. (#447)
+- Describe AI-assisted development, maintainer responsibility, validation
+  limitations and contributor disclosures. (#448)
+- Document the existing scalar comparison tolerance and test its boundary
+  for negative values. (#450)
 
 ## 1.6.3 - 2026-12-01
 
