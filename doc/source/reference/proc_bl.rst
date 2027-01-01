@@ -61,6 +61,40 @@ spectrum to limit extrapolation. Check the effect on signed peak areas as
 well as the residual baseline when quantitative results matter.
 
 
+Automatic polynomial baseline selection
+---------------------------------------
+
+Use :func:`poly_fd_auto` to select the points for a polynomial fit on a real
+1D spectrum. It returns the corrected spectrum, the fitted baseline, and the
+boolean mask used for the fit. In this example, a solvent region is excluded
+from classification and fitting.
+
+.. code-block:: python
+
+    import nmrglue as ng
+    import numpy as np
+
+    rng = np.random.default_rng(42)
+    x = np.linspace(-1, 1, 1024)
+    baseline_true = 0.2 + 0.1 * x
+    peak = 0.15 * np.maximum(0, 1 - np.abs(x + 0.45) / 0.12)**2
+    solvent = 0.4 * np.maximum(0, 1 - np.abs(x - 0.4) / 0.07)**2
+    spectrum = baseline_true + peak + solvent + rng.normal(0, 0.01, x.size)
+    exclude_mask = np.abs(x - 0.4) <= 0.1
+
+    corrected, baseline, mask = ng.proc_bl.poly_fd_auto(
+        spectrum, degree=1, window=31, exclude_mask=exclude_mask,
+    )
+
+The mask marks the samples used by :func:`poly_fd`. Inspect the mask and the
+effect on signed peak areas before using the correction quantitatively.
+A window width is a number of points, so change it with the sampling density
+to keep the same physical width. This detector is calibrated for independent
+Gaussian noise. Correlated noise, broad weak features, and a dense spectrum
+can affect the selected support. Use known signal-free regions with
+:func:`poly_fd` when the selected support is unreliable.
+
+
 User Functions
 --------------
 
@@ -73,6 +107,7 @@ User Functions
     med
     baseline_corrector
     poly_fd
+    poly_fd_auto
     sol_general
     sol_boxcar
     sol_sine

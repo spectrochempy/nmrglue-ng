@@ -574,3 +574,262 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     if return_baseline:
         return corrected, baseline
     return corrected
+
+
+def poly_fd_auto(
+    data, *, degree, window, exclude_mask=None, noise_sigma=None,
+    threshold=3.5, background_fraction=0.30,
+):
+    """Select baseline points and subtract a polynomial from a real 1D spectrum.
+
+    Parameters
+    ----------
+    data : array_like
+        Nonempty one-dimensional real integer or floating-point data.
+        All samples must be finite after conversion to double precision.
+    degree : int
+        Nonnegative degree of the polynomial background.
+    window : int
+        Odd window width in points, from 5 through the spectrum size.
+        Adjust the width in points to keep the same physical width when
+        changing the sampling grid.
+    exclude_mask : array_like of bool, optional
+        Same shape as data. True points are excluded from detection, noise
+        estimation, and both fits. The fitted baseline is subtracted at
+        every point, including these exclusions.
+    noise_sigma : float, optional
+        Positive finite noise standard deviation in intensity units.
+        If omitted, estimate it from contiguous second differences.
+    threshold : float, optional
+        Positive finite multiplier of the noise standard deviation for
+        rejection by point amplitude and coherent window average.
+    background_fraction : float, optional
+        Fraction in (0, 1] of the quietest windows in each third of the
+        trace used to initialize the fit.
+        Ties at the cutoff are included. The final support can be larger or
+        smaller than the initial selection.
+
+    Returns
+    -------
+    corrected : ndarray
+        Corrected spectrum with dtype float64.
+    baseline : ndarray
+        Estimated polynomial baseline with dtype float64.
+    baseline_mask : ndarray of bool
+        True at the points used by the final fit. All outputs have the shape
+        of data. Inputs are preserved.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an unsupported type. MaskedArray inputs are rejected.
+    ValueError
+        If parameters, shapes or data are invalid, no full window is available,
+        noise cannot be estimated as positive and finite, or the support is
+        insufficient, rank deficient or poorly distributed over the grid.
+        Nonfinite evaluation or subtraction also raises ValueError.
+    numpy.linalg.LinAlgError
+        If the fit or support decomposition fails to converge.
+
+    Notes
+    -----
+    A window never crosses an excluded point. A segment shorter than the
+    window supplies no fit points. At segment edges, the nearest complete
+    window provides the local statistic. An affine detrend ranks windows
+    for the provisional fit. The point and averaged residual tests then
+    reassess all admissible points over a fixed sequence of refinements.
+    The coherent test is tightened to the noise threshold, with a guard
+    of about three quarters of a window on either side of final excursions.
+    :func:`poly_fd` performs the final fit.
+
+    The noise estimate and window threshold are calibrated for independent
+    Gaussian noise. Correlated noise or a dense spectrum can bias selection,
+    even with a supplied noise level. A broad feature that resembles the
+    polynomial background may be included in the support. Inspect the mask
+    and signed peak areas when quantitative results matter.
+    """
+    if np.ma.isMaskedArray(data) or np.ma.isMaskedArray(exclude_mask):
+        raise TypeError("data and exclude_mask must not be masked arrays")
+    for value, name in ((degree, "degree"), (window, "window")):
+        if not isinstance(value, Integral) or isinstance(
+            value, (bool, np.bool_, np.timedelta64),
+        ):
+            raise TypeError(f"{name} must be an integer")
+    degree, window = int(degree), int(window)
+    if degree < 0:
+        raise ValueError("degree must be nonnegative")
+    threshold = _auto_baseline_positive(threshold, "threshold")
+    background_fraction = _auto_baseline_positive(
+        background_fraction, "background_fraction",
+    )
+    if background_fraction > 1:
+        raise ValueError("background_fraction must be at most 1")
+    if noise_sigma is not None:
+        noise_sigma = _auto_baseline_positive(noise_sigma, "noise_sigma")
+
+    data = np.asarray(data)
+    if data.dtype.kind not in "iuf":
+        raise TypeError("data must contain real integers or floats")
+    if data.ndim != 1 or data.size == 0:
+        raise ValueError("data must be a nonempty one-dimensional spectrum")
+    if not 5 <= window <= data.size or window % 2 == 0:
+        raise ValueError("window must be an odd width from 5 through the spectrum size")
+    if exclude_mask is None:
+        eligible = np.ones(data.shape, dtype=bool)
+    else:
+        exclude_mask = np.asarray(exclude_mask)
+        if exclude_mask.dtype.kind != "b":
+            raise TypeError("exclude_mask must contain booleans")
+        if exclude_mask.shape != data.shape:
+            raise ValueError("exclude_mask must have the same shape as data")
+        eligible = ~exclude_mask
+
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        data = data.astype(np.float64, copy=False)
+    if not np.isfinite(data).all():
+        raise ValueError("data must be finite in float64")
+
+    bounds = np.flatnonzero(np.diff(eligible, prepend=False, append=False)).reshape(-1, 2)
+    segments = [slice(start, stop) for start, stop in bounds]
+    full_segments = [
+        segment for segment in segments if segment.stop - segment.start >= window
+    ]
+    if not full_segments:
+        raise ValueError("no complete baseline window outside exclusions")
+
+    # Normalize using eligible points only, so excluded intensities cannot
+    # affect the detector. In the provisional trace they are replaced by zero.
+    values = data[eligible]
+    scale = max(np.max(np.abs(values)), noise_sigma or 0, np.finfo(float).tiny)
+    scaled = np.zeros_like(data)
+    with np.errstate(under="ignore"):
+        scaled[eligible] = values / scale
+    if noise_sigma is None:
+        second_differences = np.concatenate([
+            np.diff(scaled[segment], n=2) for segment in segments
+            if segment.stop - segment.start >= 3
+        ])
+        mad = np.median(np.abs(second_differences - np.median(second_differences)))
+        sigma = mad / (0.6744897501960817 * np.sqrt(6))
+    else:
+        sigma = noise_sigma / scale
+    if sigma <= 0 or not np.isfinite(sigma):
+        raise ValueError("cannot determine positive noise; supply noise_sigma or use poly_fd")
+
+    radius = window // 2
+    ramp = np.arange(-radius, radius + 1, dtype=float)
+    ramp /= np.linalg.norm(ramp)
+    scores = [_auto_baseline_dispersion(scaled[segment], ramp) for segment in full_segments]
+    # Rank the quiet windows within each third to spread the initial support.
+    third = data.size // 3
+    split = [third, data.size - third]
+    sectors = [
+        np.searchsorted(split, np.arange(segment.start + radius, segment.stop - radius), side="right")
+        for segment in full_segments
+    ]
+    limits = []
+    for sector in range(3):
+        pool = np.concatenate([score[index == sector] for score, index in zip(scores, sectors)])
+        if pool.size:
+            cutoff_index = int(np.ceil(background_fraction * pool.size)) - 1
+            limits.append(np.partition(pool, cutoff_index)[cutoff_index])
+        else:
+            limits.append(-np.inf)
+    seed = np.zeros_like(eligible)
+    for segment, dispersion, sector in zip(full_segments, scores, sectors):
+        seed[segment] = np.pad(dispersion <= np.asarray(limits)[sector], radius, mode="edge")
+
+    if np.count_nonzero(seed) < max(window, degree + 1):
+        raise ValueError("insufficient initial baseline support")
+    span = data.size - 1
+    grid = (2 * np.arange(data.size, dtype=np.float64) - span) / span
+    design = np.polynomial.chebyshev.chebvander(grid, degree)
+    _check_auto_baseline_support(design, seed, window, "initial")
+    residual = poly_fd(scaled, degree=degree, baseline_mask=seed)
+
+    point_limit = threshold * float(sigma)
+    noise_limit = threshold * (float(sigma) / float(np.sqrt(window)))
+    mean_kernel = np.full(window, 1 / window)
+    # Tighten the coherent test after the provisional fit has moved away
+    # from broad peaks. At the final noise limit, exclude a half-window
+    # around coherent excursions to protect their immediately adjacent tails.
+    for multiplier in (1.5, 1.0, 0.7, 0.5, 0.0, 0.0):
+        mask = _auto_baseline_mask(
+            residual, eligible, full_segments, mean_kernel, point_limit,
+            max(multiplier * sigma, noise_limit), guard=multiplier == 0,
+        )
+        _check_auto_baseline_support(design, mask, window, "refined")
+        residual = poly_fd(scaled, degree=degree, baseline_mask=mask)
+
+    mask = _auto_baseline_mask(
+        residual, eligible, full_segments, mean_kernel, point_limit,
+        noise_limit, guard=True,
+    )
+    _check_auto_baseline_support(design, mask, window, "final")
+    corrected, baseline = poly_fd(
+        data, degree=degree, baseline_mask=mask, return_baseline=True,
+    )
+    return corrected, baseline, mask
+
+
+def _auto_baseline_positive(value, name):
+    """Validate a positive, finite intensity or dimensionless parameter."""
+    if not isinstance(value, Real) or isinstance(value, (bool, np.bool_, np.timedelta64)):
+        raise TypeError(f"{name} must be a real number")
+    try:
+        value = float(value)
+    except OverflowError as error:
+        raise ValueError(f"{name} must be positive and finite") from error
+    if not np.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be positive and finite")
+    return value
+
+
+def _auto_baseline_dispersion(data, unit_ramp):
+    """RMS after local affine detrending, one value per full window."""
+    width = unit_ramp.size
+    windows = np.lib.stride_tricks.sliding_window_view(data, width)
+    dispersion = np.empty(len(windows))
+    # Bound memory for centered windows independently of spectrum length.
+    batch_size = max(1, 65536 // width)
+    for start in range(0, len(windows), batch_size):
+        batch = windows[start:start + batch_size]
+        centered = batch - batch.mean(axis=1, keepdims=True)
+        centered -= (centered @ unit_ramp)[:, None] * unit_ramp
+        dispersion[start:start + len(batch)] = np.linalg.norm(centered, axis=1)
+    return dispersion / np.sqrt(width)
+
+
+def _check_auto_baseline_support(design, mask, window, stage):
+    """Reject underdetermined fits and noisy extrapolation on the full grid."""
+    if np.count_nonzero(mask) < max(window, design.shape[1]):
+        raise ValueError(f"insufficient {stage} baseline support")
+    selected = design[mask]
+    _, singular_values, right_vectors = np.linalg.svd(selected, full_matrices=False)
+    cutoff = np.finfo(float).eps * max(selected.shape) * singular_values[0]
+    if singular_values[-1] <= cutoff:
+        raise ValueError(f"{stage} baseline support is rank deficient")
+    # Multiplication by the orthonormal left singular vectors preserves row
+    # norms. This avoids forming the full grid-by-support prediction matrix.
+    scaled_vectors = right_vectors.T / singular_values
+    amplification = np.linalg.norm(design @ scaled_vectors, axis=1)
+    if np.max(amplification) > 1:
+        raise ValueError(f"{stage} baseline support is poorly distributed")
+
+
+def _auto_baseline_mask(residual, eligible, segments, kernel, point_limit, mean_limit, guard):
+    """Classify points and coherent excursions within eligible segments."""
+    width = kernel.size
+    radius = width // 2
+    mask = np.zeros_like(eligible)
+    guard_radius = (3 * radius + 1) // 2
+    for segment in segments:
+        region = residual[segment]
+        averaged = np.convolve(region, kernel, mode="valid")
+        coherent = np.pad(np.abs(averaged) > mean_limit, radius, mode="edge")
+        if guard:
+            coherent = scipy.ndimage.maximum_filter1d(
+                coherent, size=2 * guard_radius + 1, mode="constant",
+            )
+        mask[segment] = (np.abs(region) <= point_limit) & ~coherent
+    return mask

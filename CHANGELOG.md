@@ -11,6 +11,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Select signal-free regions automatically for a polynomial 1D baseline
+  with `proc_bl.poly_fd_auto`. Supply a window width and optional exclusions.
+  The correction returns the fitted baseline and selected mask for
+  inspection. (#460)
 - Fit and subtract a polynomial baseline from a real 1D spectrum with
   `proc_bl.poly_fd`. Set the degree and a boolean mask of signal-free
   points, and optionally return the fitted baseline. The former one-argument
