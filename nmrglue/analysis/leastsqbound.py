@@ -1,13 +1,15 @@
 """Constrained multivariate least-squares optimization"""
 
+from warnings import warn
+
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
-from numpy import abs as absolute, atleast_2d
+from numpy import abs as absolute, atleast_1d, atleast_2d
 from numpy.linalg import inv, LinAlgError
 
 from scipy.optimize import leastsq
 from scipy.optimize._numdiff import approx_derivative
-from scipy.linalg import qr
+from scipy.linalg import norm, qr
 
 
 def _internal2external_grad(xi, bounds):
@@ -42,6 +44,45 @@ def _at_bound(xi, xe, bounds):
         elif (lower is not None or upper is not None) and sqrt(internal * internal + 1.) == 1.:
             return True
     return False
+
+
+def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budget):
+    """Seek smaller residual norms by perturbing unchanged endpoints."""
+    trial = xi.copy()
+    moved = set()
+    evaluations = 0
+    best = norm(residual, check_finite=False)
+    if not (0 < best < inf):
+        return trial, moved, evaluations
+
+    for index in sorted(endpoints):
+        if evaluations >= budget:
+            break
+        lower, upper = bounds[index]
+        side = -1 if x0[index] == lower else 1
+        represented = sin(xi[index]) if lower is not None and upper is not None else 0.
+        if side * xe[index] < side * x0[index] and represented != side:
+            continue
+
+        step = finfo(float).eps**(1./8.)
+        for _ in range(16):
+            if evaluations >= budget:
+                break
+            trial[index] = xi[index] + step
+            candidate = i2e(trial)
+            if side * candidate[index] >= side * xe[index]:
+                break
+
+            value = norm(atleast_1d(func(candidate, *args)), check_finite=False)
+            evaluations += 1
+            if value < best:
+                best = value
+                moved.add(index)
+                break
+            step /= 2.
+        if index not in moved:
+            trial[index] = xi[index]
+    return trial, moved, evaluations
 
 
 def _internal2external_func(bounds):
@@ -127,7 +168,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     x0 : ndarray
         The starting estimate for the minimization. For bounded fits, integer
         and boolean starting values are converted to double precision before
-        applying the bound transformation.
+        applying the bound transformation. If a fit stops on an endpoint
+        where it started, the solver can restart from a feasible inward
+        step that lowers the residual norm.
     args : tuple
         Any extra arguments to func are placed in this tuple.
     bounds : list
@@ -150,8 +193,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         Orthogonality desired between the function vector and the columns of
         the Jacobian.
     maxfev : int
-        The maximum number of solver calls to the function. If zero, then 100*(N+1) is
-        the maximum where N is the number of elements in x0.
+        The residual evaluation budget for the solver, including inward
+        probes and any restart. If zero, the budget is 100*(N+1) with Dfun
+        and 200*(N+1) otherwise, as in SciPy leastsq.
     epsfcn : float
         A suitable step length for the forward-difference approximation of the
         Jacobian (for Dfun=None). If epsfcn is less than the machine precision,
@@ -178,7 +222,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     infodict : dict
         a dictionary of optional outputs with the key s::
 
-            - 'nfev' : the number of function calls
+            - 'nfev' : the solver evaluation count, including inward probes,
+                       earlier solver runs and any covariance evaluations
             - 'fvec' : the function evaluated at the output
             - 'fjac' : A permutation of the R matrix of a QR
                      factorization of the final approximate
@@ -309,17 +354,53 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         grad = _internal2external_grad(x, bounds)
         return jac * (grad[:, None] if col_deriv else grad)
 
-    result = leastsq(
-        wfunc, i0, args=args, Dfun=wDfun if Dfun is not None else None,
-        full_output=full_output, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
-        gtol=gtol, maxfev=maxfev, epsfcn=epsfcn, factor=factor, diag=diag,
-    )
-    if not full_output:
+    def solve(start, budget, diagnostics):
+        return leastsq(
+            wfunc, start, args=args, Dfun=wDfun if Dfun is not None else None,
+            full_output=diagnostics, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
+            gtol=gtol, maxfev=budget, epsfcn=epsfcn, factor=factor, diag=diag,
+        )
+
+    endpoints = {
+        index for index, (value, (lower, upper)) in enumerate(zip(x0, bounds))
+        if lower != upper and value in (lower, upper)
+    }
+    diagnostics = full_output or bool(endpoints)
+    result = solve(i0, maxfev, diagnostics)
+    if not diagnostics:
         xi, info = result
         return i2e(xi), info
 
-    xi, _, infodict, mesg, info = result
-    x = i2e(xi)
+    used = 0
+    budget = maxfev or (200 if Dfun is None else 100) * (n + 1)
+    min_solver_calls = n + 2 if Dfun is None else 2
+    while True:
+        xi, _, infodict, mesg, info = result
+        x = i2e(xi)
+        used += infodict.get('nfev', 0)
+        if not endpoints or info not in (1, 2, 3, 4) or used + min_solver_calls >= budget:
+            break
+
+        remaining = budget - used - min_solver_calls
+        trial, moved, probes = _inward_trial(
+            xi, x, x0, bounds, endpoints, i2e, func, args,
+            infodict['fvec'], remaining,
+        )
+        used += probes
+        if not moved:
+            break
+
+        endpoints.difference_update(moved)
+        result = solve(trial, budget - used, True)
+
+    if not full_output:
+        if info == 0:
+            raise TypeError(mesg)
+        if info in (5, 6, 7, 8):
+            warn(mesg, RuntimeWarning, stacklevel=2)
+        return x, info
+
+    infodict['nfev'] = used
     m = asarray(infodict['fvec']).size
 
     # convert fjac from internal params to external
