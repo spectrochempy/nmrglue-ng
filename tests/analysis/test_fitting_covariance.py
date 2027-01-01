@@ -1,8 +1,7 @@
 import numpy as np
 import pytest
-from scipy.optimize import _minpack
 
-from nmrglue.analysis import linesh
+from nmrglue.analysis import leastsqbound as bounded_module, linesh
 from nmrglue.analysis.leastsqbound import leastsqbound
 
 
@@ -11,18 +10,17 @@ from nmrglue.analysis.leastsqbound import leastsqbound
     [(0., None), (None, 5.)],
     [(0., 10.), (0., 5.)],
 ])
-@pytest.mark.parametrize("one_based", [False, True])
-def test_full_output_covariance_matches_linear_model(bounds, one_based, monkeypatch):
-    if one_based:
-        original = _minpack._lmdif
+@pytest.mark.parametrize("pivot_base", [0, 1])
+def test_full_output_covariance_matches_linear_model(bounds, pivot_base, monkeypatch):
+    original = bounded_module.leastsq
 
-        def with_one_based_pivots(*args):
-            result = original(*args)
-            if result[1]['ipvt'].min() == 0:
-                result[1]['ipvt'] += 1
-            return result
+    def with_pivots(*args, **kwargs):
+        result = original(*args, **kwargs)
+        pivots = result[2]['ipvt']
+        result[2]['ipvt'] = pivots - pivots.min() + pivot_base
+        return result
 
-        monkeypatch.setattr(_minpack, '_lmdif', with_one_based_pivots)
+    monkeypatch.setattr(bounded_module, 'leastsq', with_pivots)
     matrix = np.array([[.1, 3.], [.2, -1.], [.1, 5.], [.4, .5]])
     truth = np.array([3., 1.])
     observed = matrix @ truth
@@ -35,6 +33,7 @@ def test_full_output_covariance_matches_linear_model(bounds, one_based, monkeypa
     np.testing.assert_allclose(covariance, np.linalg.inv(matrix.T @ matrix),
                                rtol=2e-6, atol=1e-8)
     np.testing.assert_allclose(info['fvec'], matrix @ result - observed, atol=1e-12)
+    np.testing.assert_array_equal(np.sort(info['ipvt']), [pivot_base, pivot_base + 1])
 
 
 def test_full_output_at_degenerate_bound_has_no_covariance():

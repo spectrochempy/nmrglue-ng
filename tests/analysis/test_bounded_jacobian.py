@@ -38,3 +38,65 @@ def test_bounded_analytic_jacobian_recovers_known_parameters(bounds, col_deriv, 
     np.testing.assert_allclose(result, truth, rtol=0, atol=1e-8)
     np.testing.assert_allclose(result, numeric, rtol=0, atol=1e-8)
     np.testing.assert_allclose(residual(result, matrix, observed), 0., atol=1e-7)
+
+
+@pytest.mark.parametrize("col_deriv", [False, True])
+@pytest.mark.parametrize("valid_first", [False, True])
+def test_rejects_jacobian_missing_a_parameter_axis_before_broadcast(
+    col_deriv, valid_first
+):
+    matrix = np.array([[.1, 3.], [.2, -1.], [.1, 5.], [.4, .5]])
+    truth = np.array([3., 1.])
+    calls = 0
+
+    def jacobian(p):
+        nonlocal calls
+        calls += 1
+        if calls == 1 and valid_first:
+            return matrix.T if col_deriv else matrix
+        return np.ones(4) if col_deriv else np.ones((4, 1))
+
+    with pytest.raises(TypeError, match="one derivative vector per parameter"):
+        leastsqbound(
+            lambda p: matrix @ (p - truth), [2., .5],
+            bounds=[(0., 10.), (-2., 5.)], Dfun=jacobian, col_deriv=col_deriv,
+        )
+
+
+@pytest.mark.parametrize("full_output", [False, True])
+def test_bounded_numeric_jacobian_still_requires_numeric_epsfcn(full_output):
+    with pytest.raises(TypeError, match="real number"):
+        leastsqbound(
+            lambda p: [p[0] - .5, 2 * (p[0] - .5)], [.2],
+            bounds=[(0., 2.)], epsfcn=None, full_output=full_output,
+        )
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.float32])
+def test_bounded_solver_checks_residual_in_double_precision(dtype):
+    def residual(p):
+        return [1 / float(p[0]) - 1 / 1.5]
+
+    result, covariance, _, message, status = leastsqbound(
+        residual, [dtype(1)], bounds=[(0., None)], full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, [1.5], atol=1e-10)
+    np.testing.assert_allclose(covariance, [[1.5**4]], rtol=2e-6)
+
+
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+def test_scalar_residual_with_bounded_covariance(orientation):
+    def residual(p):
+        return p[0] - .75
+
+    result, covariance, _, message, status = leastsqbound(
+        residual, [.4], bounds=[(0., 2.)], full_output=True,
+        Dfun=None if orientation == "numeric" else lambda p: 1.,
+        col_deriv=orientation == "column",
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, [.75], atol=1e-10)
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
