@@ -1973,9 +1973,11 @@ def ext(dic, data, x1="default", xn="default", y1="default", yn="default",
         Dictionary of NMRPipe parameters.
     data : ndarray
         Array of NMR data.
-    x1 : int or 'default'
-        Starting point of the X-axis extraction. 'default' will start the
-        extraction at the first point.
+    x1 : float or 'default'
+        Starting point of the X-axis extraction. 'default' starts at the
+        first point. With a non-negative or default end, a non-negative
+        start that rounds to zero selects the first point. If the end also
+        rounds to zero, it selects that same point.
     xn : int or 'default'
         Ending point of the X-axis extraction. 'default' will stop the
         extraction at the last point.
@@ -2030,6 +2032,10 @@ def ext(dic, data, x1="default", xn="default", y1="default", yn="default",
         x_max = data.shape[-1]
     else:
         x_max = min(np.round(xn), data.shape[-1])
+
+    if x_min == -1 and x1 >= 0 and (xn == "default" or xn >= 0):
+        x_min = 0
+        x_max = max(1, x_max)
 
     if left:
         x_min = 0
