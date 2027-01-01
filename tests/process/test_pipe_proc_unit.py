@@ -81,7 +81,7 @@ def test_ht_ps90_180_matches_mirror_image_reference(data, expected, dtype):
     np.testing.assert_allclose(result, expected, rtol=1e-6, atol=1e-6)
 
 
-@pytest.mark.parametrize("func", FUNCTIONS)
+@pytest.mark.parametrize("func", [0, *FUNCTIONS])
 @pytest.mark.parametrize(
     ("wide", "effective_width"),
     [
@@ -97,7 +97,8 @@ def test_ht_ps90_180_matches_mirror_image_reference(data, expected, dtype):
 def test_zd_uses_nmrpipe_fractional_width(wide, effective_width, func):
     data = np.ones((8, 64))
     kwargs = {"g": 2} if func == 3 else {}
-    expected = FUNCTIONS[func](
+    window = ng.proc_base.zd_boxcar if func == 0 else FUNCTIONS[func]
+    expected = window(
         data.copy(), wide=effective_width, x0=19, slope=1, **kwargs
     )
 

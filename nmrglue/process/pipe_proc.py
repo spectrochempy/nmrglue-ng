@@ -3086,6 +3086,7 @@ def zd(dic, data, wide=1.0, x0=1.0, slope=0, func=0, g=1):
         slope = data.shape[-1] * sw1 / (data.shape[0] * sw2)
 
     if func == 0:
+        wide = _nmrpipe_zd_width(wide)
         data = p.zd_boxcar(data, wide, x0 - 1, slope)
     elif func == 1:
         wide = _nmrpipe_zd_width(wide)
