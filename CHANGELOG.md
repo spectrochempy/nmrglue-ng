@@ -9,6 +9,13 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+### Axes and processing
+
+- Fit and subtract a polynomial baseline from a real 1D spectrum with
+  `proc_bl.poly_fd`. Set the degree and a boolean mask of signal-free
+  points, and optionally return the fitted baseline. The former one-argument
+  stub now requires both parameters. (#459)
+
 ## 1.6.4 - 2027-01-01
 
 ### Axes and processing
