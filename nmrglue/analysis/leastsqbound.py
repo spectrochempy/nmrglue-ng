@@ -4,7 +4,7 @@ from warnings import warn
 
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
-from numpy import abs as absolute, atleast_1d, atleast_2d
+from numpy import abs as absolute, atleast_1d, atleast_2d, nextafter, spacing
 from numpy.linalg import inv, LinAlgError
 
 from scipy.optimize import leastsq
@@ -60,9 +60,9 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
             break
         lower, upper = bounds[index]
         side = -1 if x0[index] == lower else 1
-        represented = sin(xi[index]) if lower is not None and upper is not None else 0.
-        if side * xe[index] < side * x0[index] and represented != side:
-            continue
+        limit = upper if side == -1 else lower
+        if limit is None:
+            limit = -side * inf
 
         step = finfo(float).eps**(1./8.)
         for _ in range(16):
@@ -70,8 +70,13 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
                 break
             trial[index] = xi[index] + step
             candidate = i2e(trial)
-            if side * candidate[index] >= side * xe[index]:
-                break
+            rounded = side * candidate[index] >= side * xe[index]
+            if rounded:
+                closest = nextafter(xe[index], limit)
+                trial[index] = _external2internal_lambda(bounds[index])(closest)
+                candidate = i2e(trial)
+                if side * candidate[index] >= side * xe[index]:
+                    break
 
             value = norm(atleast_1d(func(candidate, *args)), check_finite=False)
             evaluations += 1
@@ -79,10 +84,30 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
                 best = value
                 moved.add(index)
                 break
+            if rounded:
+                break
             step /= 2.
         if index not in moved:
             trial[index] = xi[index]
     return trial, moved, evaluations
+
+
+def _restart_epsfcn(epsfcn, trial, moved, bounds, i2e):
+    """Keep the internal difference step above external reconstruction noise."""
+    indices = list(moved)
+    values = absolute(i2e(trial)[indices])
+    widths = array([
+        1. if lower is None or upper is None else upper - lower
+        for lower, upper in (bounds[index] for index in indices)
+    ])
+    resolution = spacing(maximum(values, widths))
+    jac = _internal2external_grad(trial, bounds)[indices]
+    scale = absolute(trial[indices] * jac)
+    nonzero = scale > 0
+    if nonzero.any():
+        relative_step = 4 * resolution[nonzero] / scale[nonzero]
+        return max(epsfcn, min(.5, relative_step.max())**2)
+    return epsfcn
 
 
 def _internal2external_func(bounds):
@@ -110,11 +135,19 @@ def _internal2external_lambda(bound):
     if lower is None and upper is None:  # no constraints
         return lambda x: x
     elif upper is None:     # only lower bound
-        return lambda x: lower - 1. + sqrt(x * x + 1.)
+        return lambda x: lower + (sqrt(x * x + 1.) - 1.)
     elif lower is None:     # only upper bound
-        return lambda x: upper + 1. - sqrt(x * x + 1.)
+        return lambda x: upper - (sqrt(x * x + 1.) - 1.)
     else:
-        return lambda x: lower + ((upper - lower) / 2.) * (sin(x) + 1.)
+        half_width = (upper - lower) / 2.
+
+        def convert(x):
+            fraction = sin(x)
+            if fraction <= 0.:
+                return lower + half_width * (1. + fraction)
+            return upper - half_width * (1. - fraction)
+
+        return convert
 
 
 def _external2internal_func(bounds):
@@ -168,9 +201,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     x0 : ndarray
         The starting estimate for the minimization. For bounded fits, integer
         and boolean starting values are converted to double precision before
-        applying the bound transformation. If a fit stops on an endpoint
-        where it started, the solver can restart from a feasible inward
-        step that lowers the residual norm.
+        applying the bound transformation. Parameters started on endpoints
+        are held there during the first solve. The solver can then release
+        an endpoint by taking a feasible step that lowers the residual norm.
     args : tuple
         Any extra arguments to func are placed in this tuple.
     bounds : list
@@ -272,15 +305,17 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         p_i = arcsin((2 * (p_e - min) / (max - min)) - 1.)
         p_e = min + ((max - min) / 2.) * (sin(p_i) + 1.)
 
+    The two-sided reconstruction is evaluated relative to the nearer bound.
+
     With only ``max`` defined ::
 
         p_i = sqrt((max - p_e + 1.)**2 - 1.)
-        p_e = max + 1. - sqrt(p_i**2 + 1.)
+        p_e = max - (sqrt(p_i**2 + 1.) - 1.)
 
     With only ``min`` defined ::
 
         p_i = sqrt((p_e - min + 1.)**2 - 1.)
-        p_e = min - 1. + sqrt(p_i**2 + 1.)
+        p_e = min + (sqrt(p_i**2 + 1.) - 1.)
 
     These transformations are used in the MINUIT package, and described in
     detail in the section 1.3.1 of the MINUIT User's Guide.
@@ -342,30 +377,42 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     if Dfun is None and epsfcn is None:
         raise TypeError("epsfcn must be a real number")
 
-    # define a wrapped func which accept internal parameters, converts them
-    # to external parameters and calls func
-    def wfunc(x, *args):
-        return func(i2e(x), *args)
-
-    def wDfun(x, *args):
-        jac = asarray(Dfun(i2e(x), *args))
-        if n > 1 and (jac.ndim != 2 or jac.shape[0 if col_deriv else 1] != n):
-            raise TypeError("Dfun must return one derivative vector per parameter")
-        grad = _internal2external_grad(x, bounds)
-        return jac * (grad[:, None] if col_deriv else grad)
-
-    def solve(start, budget, diagnostics):
-        return leastsq(
-            wfunc, start, args=args, Dfun=wDfun if Dfun is not None else None,
-            full_output=diagnostics, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
-            gtol=gtol, maxfev=budget, epsfcn=epsfcn, factor=factor, diag=diag,
-        )
-
     endpoints = {
         index for index, (value, (lower, upper)) in enumerate(zip(x0, bounds))
         if lower != upper and value in (lower, upper)
     }
-    diagnostics = full_output or bool(endpoints)
+    started_on_bound = bool(endpoints)
+    fixed = sorted(endpoints)
+
+    def fixed_start(x):
+        if fixed:
+            x = x.copy()
+            x[fixed] = i0[fixed]
+        return x
+
+    # define a wrapped func which accept internal parameters, converts them
+    # to external parameters and calls func
+    def wfunc(x, *args):
+        residual = func(i2e(fixed_start(x)), *args)
+        return atleast_1d(residual).copy() if started_on_bound else residual
+
+    def wDfun(x, *args):
+        x = fixed_start(x)
+        jac = asarray(Dfun(i2e(x), *args))
+        if n > 1 and (jac.ndim != 2 or jac.shape[0 if col_deriv else 1] != n):
+            raise TypeError("Dfun must return one derivative vector per parameter")
+        grad = _internal2external_grad(x, bounds)
+        grad[fixed] = 0.
+        return jac * (grad[:, None] if col_deriv else grad)
+
+    def solve(start, budget, diagnostics, step_eps=epsfcn):
+        return leastsq(
+            wfunc, start, args=args, Dfun=wDfun if Dfun is not None else None,
+            full_output=diagnostics, col_deriv=col_deriv, ftol=ftol, xtol=xtol,
+            gtol=gtol, maxfev=budget, epsfcn=step_eps, factor=factor, diag=diag,
+        )
+
+    diagnostics = full_output or started_on_bound
     result = solve(i0, maxfev, diagnostics)
     if not diagnostics:
         xi, info = result
@@ -376,6 +423,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     min_solver_calls = n + 2 if Dfun is None else 2
     while True:
         xi, _, infodict, mesg, info = result
+        xi = fixed_start(xi)
         x = i2e(xi)
         used += infodict.get('nfev', 0)
         if not endpoints or info not in (1, 2, 3, 4) or used + min_solver_calls >= budget:
@@ -391,7 +439,11 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
             break
 
         endpoints.difference_update(moved)
-        result = solve(trial, budget - used, True)
+        fixed = sorted(endpoints)
+        step_eps = epsfcn
+        if Dfun is None:
+            step_eps = _restart_epsfcn(epsfcn, trial, moved, bounds, i2e)
+        result = solve(trial, budget - used, True, step_eps)
 
     if not full_output:
         if info == 0:
@@ -422,11 +474,12 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         scale = minimum(maximum(1., absolute(x)), upper - lower)
         step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
         evaluations = 0
+        infodict['fvec'] = infodict['fvec'].copy()
 
         def covariance_func(parameters, *arguments):
             nonlocal evaluations
             evaluations += 1
-            return func(parameters, *arguments)
+            return asarray(func(parameters, *arguments)).copy()
 
         jacobian = approx_derivative(
             covariance_func, x, method='3-point', abs_step=step,

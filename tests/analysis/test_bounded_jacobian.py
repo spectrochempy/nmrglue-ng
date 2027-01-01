@@ -162,6 +162,12 @@ def test_integral_start_exactly_at_bound_has_no_covariance():
         ((1., 2.), 2., 1.5),
         ((1., None), 1., 1.000001),
         ((-.1, .1), .1, .099999),
+        ((.1, None), .1, .8),
+        ((.3, None), .3, .8),
+        ((None, .2), .2, -.3),
+        ((-100., .1), .1, -.3),
+        ((1e8, None), 1e8, 1e8 + 1.),
+        ((1e10, None), 1e10, np.nextafter(1e10, np.inf)),
     ],
 )
 def test_fit_leaves_starting_bound_for_interior_optimum(bounds, start, target, orientation):
@@ -189,7 +195,8 @@ def test_fit_leaves_starting_bound_for_interior_optimum(bounds, start, target, o
     assert status in (1, 2, 3, 4), message
     assert simple_status == status
     np.testing.assert_array_equal(simple_result, result)
-    np.testing.assert_allclose(result, [target], rtol=0, atol=1e-10)
+    atol = max(1e-10, abs(np.spacing(target)) / 2)
+    np.testing.assert_allclose(result, [target], rtol=0, atol=atol)
     np.testing.assert_allclose(covariance, [[.2]], rtol=2e-6)
     np.testing.assert_array_equal(info["fvec"], residual(result, target))
     np.testing.assert_array_equal(initial, [start])
@@ -197,12 +204,13 @@ def test_fit_leaves_starting_bound_for_interior_optimum(bounds, start, target, o
 
 @pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
 @pytest.mark.parametrize("active", [False, True])
-def test_bound_start_checks_descent_after_other_parameter_moves(orientation, active):
-    matrix = np.array([[1., 1.], [0., 1.], [0., 2.]])
-    target = np.array([-.5 if active else .5, -1.])
-    initial = np.array([0., 2.])
+@pytest.mark.parametrize("upper", [None, 1.])
+def test_bound_start_checks_descent_after_other_parameter_moves(orientation, active, upper):
+    matrix = np.array([[1., -2.], [0., 1.], [0., 2.]])
+    target = np.array([-.5 if active else .5, .4])
+    initial = np.array([0., 0.])
     options = dict(
-        bounds=[(0., None), (None, None)], full_output=True,
+        bounds=[(0., upper), (None, None)], full_output=True,
         Dfun=None if orientation == "numeric" else
         lambda p: matrix.T if orientation == "column" else matrix,
         col_deriv=orientation == "column",
@@ -213,7 +221,7 @@ def test_bound_start_checks_descent_after_other_parameter_moves(orientation, act
 
     assert status in (1, 2, 3, 4), message
     if active:
-        expected = [0., -13. / 12.]
+        expected = [0., .4 + 1. / 9.]
         assert covariance is None
     else:
         expected = target
@@ -248,3 +256,40 @@ def test_bound_start_counts_solver_runs_and_respects_residual_budget():
     assert 1. < result[0] <= 1.5
     assert covariance is None
     assert info["nfev"] == 4 == len(calls) - 4
+
+
+def test_rejected_bound_probes_preserve_solver_residual_with_reused_buffer():
+    buffer = np.empty(1)
+
+    def residual(p):
+        buffer[:] = 1e12 * p + 1.
+        return buffer
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [0.], bounds=[(0., None)], Dfun=lambda p: 1e12,
+        full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_array_equal(result, [0.])
+    np.testing.assert_array_equal(info["fvec"], [1.])
+    assert covariance is None
+
+
+
+def test_restarted_numeric_solver_and_covariance_accept_reused_residual_buffer():
+    buffer = np.empty(2)
+    weights = np.array([1., 2.])
+
+    def residual(p):
+        buffer[:] = weights * (p[0] - 1.5)
+        return buffer
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [1.], bounds=[(1., None)], full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, [1.5], rtol=0, atol=1e-10)
+    np.testing.assert_allclose(covariance, [[.2]], rtol=2e-6)
+    np.testing.assert_array_equal(info["fvec"], residual(result))
