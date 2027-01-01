@@ -407,3 +407,57 @@ def test_roundoff_in_inward_trial_does_not_release_active_endpoint(orientation):
     assert result[0] == 0.
     np.testing.assert_allclose(result[1], 2., rtol=0, atol=1e-8)
     assert covariance is None
+
+
+@pytest.mark.parametrize("analytic,maxfev", [(False, 7), (True, 3)])
+def test_mixed_endpoint_and_free_start_reports_insufficient_budget(analytic, maxfev):
+    options = dict(
+        bounds=[(0., None), (None, None)], maxfev=maxfev,
+        Dfun=(lambda p: np.eye(2)) if analytic else None,
+    )
+
+    def residual(p):
+        return p - [1., 0.]
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [0., 0.], full_output=True, **options,
+    )
+
+    assert status == 5
+    assert f"maxfev = {maxfev}" in message
+    assert info["nfev"] <= maxfev
+    np.testing.assert_array_equal(result, [0., 0.])
+    np.testing.assert_array_equal(info["fvec"], [-1., 0.])
+    assert covariance is None
+
+    with pytest.warns(RuntimeWarning, match=f"maxfev = {maxfev}"):
+        simple, simple_status = leastsqbound(residual, [0., 0.], **options)
+    np.testing.assert_array_equal(simple, result)
+    assert simple_status == status
+
+
+@pytest.mark.parametrize("analytic", [False, True])
+@pytest.mark.parametrize("free_start", [.5, .75 - 1e-9])
+def test_partially_rounded_residual_change_cannot_release_active_bound(analytic, free_start):
+    matrix = np.array([[2., 2.], [1., 0.]])
+    offset = np.array([1.5, -1.])
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: matrix @ p - offset, [0., free_start], bounds=[(0., 1.)] * 2,
+        Dfun=(lambda p: matrix) if analytic else None, full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert result[0] == 0.
+    np.testing.assert_allclose(result[1], .75, rtol=0, atol=1e-8)
+    assert covariance is None
+
+
+def test_inward_search_detects_tiny_descent_with_an_unrelated_residual():
+    target = np.nextafter(1., np.inf)
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: [p[0] - target, 1.], [1.], bounds=[(1., None)], full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_array_equal(result, [target])
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)

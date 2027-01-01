@@ -4,7 +4,7 @@ from warnings import warn
 
 from numpy import array, asarray, take, eye, triu, transpose, dot
 from numpy import empty_like, sqrt, cos, sin, arcsin, inf, finfo, maximum, minimum
-from numpy import abs as absolute, atleast_1d, atleast_2d, nextafter, spacing
+from numpy import abs as absolute, atleast_1d, atleast_2d, nextafter, spacing, zeros_like
 from numpy.linalg import inv, LinAlgError
 
 from scipy.optimize import leastsq
@@ -59,7 +59,8 @@ def _near_starting_endpoint(x, x0, bounds, endpoints):
     return False
 
 
-def _improves(candidate, residual):
+def _improves(candidate, residual, affected=None):
+    """Compare squared norms while allowing for rounding in affected residuals."""
     scale = max(absolute(candidate).max(), absolute(residual).max())
     if not (0 < scale < inf):
         return False
@@ -68,6 +69,8 @@ def _improves(candidate, residual):
     difference = candidate - residual
     total = candidate + residual
     changed = difference != 0
+    if affected is not None:
+        changed |= affected
     rounding = 4 * finfo(float).eps * dot(
         absolute(total[changed]), maximum(absolute(candidate[changed]), absolute(residual[changed])),
     )
@@ -107,6 +110,7 @@ def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, re
             limit = -side * inf
 
         step = finfo(float).eps**(1./8.)
+        affected = zeros_like(best, dtype=bool)
         while evaluations < budget:
             trial[index] = xi[index] + step
             candidate = i2e(trial)
@@ -120,7 +124,8 @@ def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, re
 
             value = atleast_1d(func(candidate, *args)).copy()
             evaluations += 1
-            if _improves(value, best):
+            affected |= value != best
+            if _improves(value, best, affected):
                 best = value
                 moved.add(index)
                 break
@@ -487,7 +492,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
                     result = solve(i0, budget - used, True)
                 else:
                     fixed = []
-                    started_on_bound = False
+                    result = (*result[:-1], 5)
         else:
             started_on_bound = False
 
