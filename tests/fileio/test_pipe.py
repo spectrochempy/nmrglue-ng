@@ -5,7 +5,6 @@ import tempfile
 import glob
 from pathlib import Path
 
-import pytest
 from numpy.testing import assert_array_equal
 import nmrglue as ng
 from nmrglue.fileio.pipe import fdata2dic
@@ -189,40 +188,6 @@ def test_1d_freq():
     assert data[1].real == 2.
     check_simple_roundtrip(dic, data)
     check_ppm_limits(dic, data, 0, [149.00, 55.25])
-
-
-@pytest.mark.parametrize(
-    ("x1", "xn", "options", "expected"),
-    [
-        (5, 20, {}, slice(4, 16)),
-        (18, 20, {}, slice(15, 16)),
-        (9, 20, {"pow2": True}, slice(8, 16)),
-        (9, 20, {"round": 32}, slice(0, 16)),
-        (5, 12, {"round": 8}, slice(4, 12)),
-    ],
-)
-def test_ext_clips_direct_bounds_before_rounding(x1, xn, options, expected):
-    dic, data = ng.pipe.read(NMRPIPE_1D_FREQ)
-    original_sw = dic["FDF2SW"]
-
-    result_dic, result = ng.pipe_proc.ext(dic, data, x1=x1, xn=xn, **options)
-
-    assert_array_equal(result, data[expected])
-    assert result_dic["FDSIZE"] == expected.stop - expected.start
-    assert result_dic["FDF2X1"] == expected.start + 1
-    assert result_dic["FDF2XN"] == expected.stop
-    assert result_dic["FDF2SW"] == original_sw * result.size / data.size
-
-
-def test_ext_clips_direct_bounds_and_preserves_indirect_size():
-    dic, data = ng.pipe.read(NMRPIPE_2D_FREQ)
-    indirect_size = dic["FDSPECNUM"], dic["FDSLICECOUNT"]
-
-    result_dic, result = ng.pipe_proc.ext(dic, data, x1=4, xn=12, sw=False)
-
-    assert_array_equal(result, data[:, 3:])
-    assert result_dic["FDSIZE"] == result.shape[-1]
-    assert (result_dic["FDSPECNUM"], result_dic["FDSLICECOUNT"]) == indirect_size
 
 
 def test_1d_ext():

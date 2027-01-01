@@ -1,7 +1,12 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 import nmrglue as ng
+
+
+PIPE_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "fileio" / "data"
 
 
 FUNCTIONS = {
@@ -178,3 +183,37 @@ def test_ext_updates_indirect_metadata_and_axis(
     assert read_dic["FDSPECNUM"] == result.shape[0]
     assert read_data.shape == result.shape
     np.testing.assert_array_equal(read_data, result)
+
+
+@pytest.mark.parametrize(
+    ("x1", "xn", "options", "expected"),
+    [
+        (5, 20, {}, slice(4, 16)),
+        (18, 20, {}, slice(15, 16)),
+        (9, 20, {"pow2": True}, slice(8, 16)),
+        (9, 20, {"round": 32}, slice(0, 16)),
+        (5, 12, {"round": 8}, slice(4, 12)),
+    ],
+)
+def test_ext_clips_direct_bounds_before_rounding(x1, xn, options, expected):
+    dic, data = ng.pipe.read(PIPE_FIXTURES / "nmrpipe_1d_freq.fid")
+    original_sw = dic["FDF2SW"]
+
+    result_dic, result = ng.pipe_proc.ext(dic, data, x1=x1, xn=xn, **options)
+
+    np.testing.assert_array_equal(result, data[expected])
+    assert result_dic["FDSIZE"] == expected.stop - expected.start
+    assert result_dic["FDF2X1"] == expected.start + 1
+    assert result_dic["FDF2XN"] == expected.stop
+    assert result_dic["FDF2SW"] == original_sw * result.size / data.size
+
+
+def test_ext_clips_direct_bounds_and_preserves_indirect_size():
+    dic, data = ng.pipe.read(PIPE_FIXTURES / "nmrpipe_2d_freq.ft2")
+    indirect_size = dic["FDSPECNUM"], dic["FDSLICECOUNT"]
+
+    result_dic, result = ng.pipe_proc.ext(dic, data, x1=4, xn=12, sw=False)
+
+    np.testing.assert_array_equal(result, data[:, 3:])
+    assert result_dic["FDSIZE"] == result.shape[-1]
+    assert (result_dic["FDSPECNUM"], result_dic["FDSLICECOUNT"]) == indirect_size
