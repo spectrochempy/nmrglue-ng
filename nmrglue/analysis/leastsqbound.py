@@ -78,6 +78,43 @@ def _improves(candidate, residual, affected=None):
     return dot(difference, total) < -rounding
 
 
+def _probe_inward(trial, index, endpoint, bound, i2e, func, args, residual, budget):
+    """Leave a trial at its first improving step or restore its endpoint."""
+    lower, upper = bound
+    side = -1 if endpoint == lower else 1
+    limit = upper if side == -1 else lower
+    if limit is None:
+        limit = -side * inf
+
+    start = trial[index]
+    step = finfo(float).eps**(1./8.)
+    affected = zeros_like(residual, dtype=bool)
+    evaluations = 0
+    ascent = False
+    while evaluations < budget:
+        trial[index] = start + step
+        candidate = i2e(trial)
+        rounded = side * candidate[index] >= side * endpoint
+        if rounded:
+            closest = nextafter(endpoint, limit)
+            trial[index] = _external2internal_lambda(bound)(closest)
+            candidate = i2e(trial)
+            if side * candidate[index] >= side * endpoint:
+                break
+
+        value = atleast_1d(func(candidate, *args)).copy()
+        evaluations += 1
+        affected |= value != residual
+        if _improves(value, residual, affected):
+            return value, evaluations, ascent
+        ascent |= _improves(residual, value, affected)
+        if rounded:
+            break
+        step /= 2.
+    trial[index] = start
+    return None, evaluations, ascent
+
+
 def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, residual, budget):
     """Try feasible steps off fixed endpoints and back to released endpoints."""
     trial = xi.copy()
@@ -96,45 +133,31 @@ def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, re
         trial[index] = i0[index]
         value = atleast_1d(func(i2e(trial), *args)).copy()
         evaluations += 1
-        if _improves(value, best):
+        restore = _improves(value, best)
+        if (not restore and not _improves(best, value)
+                and _near_starting_endpoint(xe, x0, bounds, (index,))):
+            remaining = budget - evaluations
+            inward, probes, ascent = _probe_inward(
+                trial, index, x0[index], bounds[index], i2e, func, args, value, remaining,
+            )
+            evaluations += probes
+            restore = inward is None and ascent and probes < remaining
+        if restore:
             best = value
             restored.add(index)
         else:
             trial[index] = xi[index]
+
     for index in fixed:
         if evaluations >= budget:
             break
-        lower, upper = bounds[index]
-        side = -1 if x0[index] == lower else 1
-        limit = upper if side == -1 else lower
-        if limit is None:
-            limit = -side * inf
-
-        step = finfo(float).eps**(1./8.)
-        affected = zeros_like(best, dtype=bool)
-        while evaluations < budget:
-            trial[index] = xi[index] + step
-            candidate = i2e(trial)
-            rounded = side * candidate[index] >= side * xe[index]
-            if rounded:
-                closest = nextafter(xe[index], limit)
-                trial[index] = _external2internal_lambda(bounds[index])(closest)
-                candidate = i2e(trial)
-                if side * candidate[index] >= side * xe[index]:
-                    break
-
-            value = atleast_1d(func(candidate, *args)).copy()
-            evaluations += 1
-            affected |= value != best
-            if _improves(value, best, affected):
-                best = value
-                moved.add(index)
-                break
-            if rounded:
-                break
-            step /= 2.
-        if index not in moved:
-            trial[index] = xi[index]
+        value, probes, _ = _probe_inward(
+            trial, index, x0[index], bounds[index], i2e, func, args, best, budget - evaluations,
+        )
+        evaluations += probes
+        if value is not None:
+            best = value
+            moved.add(index)
     return trial, moved, restored, evaluations
 
 def _restart_epsfcn(epsfcn, trial, moved, bounds, i2e):

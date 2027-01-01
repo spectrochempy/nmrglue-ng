@@ -549,3 +549,25 @@ def test_representable_interior_point_adjacent_to_two_sided_upper_bound(analytic
     np.testing.assert_array_equal(result, [target])
     np.testing.assert_array_equal(info["fvec"], [0.])
     np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+
+
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+def test_restart_returns_to_active_bound_when_projection_rounds_residuals(orientation):
+    matrix = np.array([[0., 2.], [1., 2.]])
+    offset = np.array([2., 1.])
+
+    def jacobian(p):
+        return matrix.T if orientation == "column" else matrix
+
+    result, covariance, info, message, status = leastsqbound(
+        lambda p: matrix @ p - offset, [0., 0.],
+        bounds=[(0., None)] * 2, full_output=True,
+        Dfun=None if orientation == "numeric" else jacobian,
+        col_deriv=orientation == "column",
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert result[0] == 0.
+    np.testing.assert_allclose(result[1], .75, rtol=0, atol=1e-8)
+    np.testing.assert_allclose(info["fvec"], [-.5, .5], rtol=0, atol=2e-8)
+    assert covariance is None
