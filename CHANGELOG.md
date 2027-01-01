@@ -10,7 +10,7 @@ Versions without a published Git tag describe development or release preparation
 ## Unreleased
 
 - Round fractional boxcar half-widths in `pipe_proc.zd` to the nearest point
-  with ties rounded up, following the upstream fix by @harivyasi (jjhelmus/nmrglue#283).
+  with ties rounded up, following the upstream fix by @harivyasi (jjhelmus/nmrglue#283). (#452)
 
 - Use full spectral widths when building Tecmag universal dictionaries from
   stored sweep half-widths, following jjhelmus/nmrglue#302. Rebuild axes and
