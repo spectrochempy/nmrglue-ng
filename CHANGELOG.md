@@ -10,7 +10,7 @@ Versions without a published Git tag describe development or release preparation
 ## Unreleased
 
 - Treat an EXT direct-axis start that rounds to zero from a non-negative
-  coordinate as the first point before adjusting the extraction width.
+  coordinate as the first point before adjusting the extraction width. (#453)
 
 - Round fractional boxcar half-widths in `pipe_proc.zd` to the nearest point
   with ties rounded up, following the upstream fix by @harivyasi (jjhelmus/nmrglue#283). (#452)
