@@ -1975,8 +1975,9 @@ def ext(dic, data, x1="default", xn="default", y1="default", yn="default",
         Array of NMR data.
     x1 : float or 'default'
         Starting point of the X-axis extraction. 'default' starts at the
-        first point. If a non-negative coordinate rounds to zero, start at
-        the first point before adjusting the extraction width.
+        first point. With a non-negative or default end, a non-negative
+        start that rounds to zero selects the first point. If the end also
+        rounds to zero, it selects that same point.
     xn : int or 'default'
         Ending point of the X-axis extraction. 'default' will stop the
         extraction at the last point.
@@ -2025,15 +2026,16 @@ def ext(dic, data, x1="default", xn="default", y1="default", yn="default",
     if x1 == "default":
         x_min = 0
     else:
-        x_start = np.round(x1)
-        if x1 >= 0:
-            x_start = max(1, x_start)
-        x_min = min(x_start, data.shape[-1]) - 1
+        x_min = min(np.round(x1), data.shape[-1]) - 1
 
     if xn == "default":
         x_max = data.shape[-1]
     else:
         x_max = min(np.round(xn), data.shape[-1])
+
+    if x_min == -1 and x1 >= 0 and (xn == "default" or xn >= 0):
+        x_min = 0
+        x_max = max(1, x_max)
 
     if left:
         x_min = 0
