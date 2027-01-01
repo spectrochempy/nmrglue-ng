@@ -232,12 +232,17 @@ def test_bound_start_checks_descent_after_other_parameter_moves(orientation, act
 
 def test_bound_start_counts_solver_runs_and_respects_residual_budget():
     calls = []
+    jacobians = []
 
     def residual(p):
         calls.append(p[0])
         return p[0] - 1.5
 
-    options = dict(bounds=[(1., None)], Dfun=lambda p: 1., full_output=True)
+    def jacobian(p):
+        jacobians.append(p[0])
+        return 1.
+
+    options = dict(bounds=[(1., None)], Dfun=jacobian, full_output=True)
     result, covariance, info, message, status = leastsqbound(
         residual, [1.], maxfev=50, **options,
     )
@@ -246,6 +251,7 @@ def test_bound_start_counts_solver_runs_and_respects_residual_budget():
     np.testing.assert_allclose(result, [1.5], rtol=0, atol=1e-10)
     np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
     assert info["nfev"] == len(calls) - 4  # two SciPy checks per solver run
+    assert info["njev"] == len(jacobians) - 2  # one SciPy check per solver run
 
     calls.clear()
     result, covariance, info, message, status = leastsqbound(
@@ -336,16 +342,18 @@ def test_analytic_restart_covariance_uses_jacobian_at_final_solution(col_deriv):
     np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
 
 
+@pytest.mark.parametrize("analytic", [False, True])
 @pytest.mark.parametrize(
     ("bounds", "start", "target", "atol"),
     [
-        ((0., 1e8), 0., 1e-6, 6e-9),
+        ((0., 1e8), 0., 1e-6, 1e8 * np.finfo(float).eps),
         ((1., None), 1., np.nextafter(1., np.inf), 0.),
     ],
 )
-def test_inward_search_reaches_small_but_representable_steps(bounds, start, target, atol):
+def test_inward_search_reaches_small_but_representable_steps(bounds, start, target, atol, analytic):
     result, covariance, _, message, status = leastsqbound(
         lambda p: p - target, [start], bounds=[bounds], full_output=True,
+        Dfun=(lambda p: 1.) if analytic else None,
     )
 
     assert status in (1, 2, 3, 4), message
@@ -364,4 +372,38 @@ def test_incomplete_endpoint_search_does_not_report_convergence(maxfev):
     assert f"maxfev = {maxfev}" in message
     assert info["nfev"] <= maxfev
     np.testing.assert_array_equal(result, [0., 0.])
+    assert covariance is None
+
+
+def test_mixed_start_keeps_converged_interior_solution():
+    matrix = np.array([[1., -2.], [-1., 1.]])
+    target = np.array([.5, .25])
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: matrix @ (p - target), [0., .5],
+        bounds=[(0., 1.)] * 2, full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, target, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(covariance, [[5., 3.], [3., 2.]], rtol=2e-6)
+
+
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+def test_roundoff_in_inward_trial_does_not_release_active_endpoint(orientation):
+    matrix = np.array([[1., -1.], [-1., -1.]])
+    target = np.array([-.125, 2.])
+
+    def jacobian(p):
+        return matrix.T if orientation == "column" else matrix
+
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: matrix @ (p - target), [0., 0.],
+        bounds=[(0., None)] * 2, full_output=True,
+        Dfun=None if orientation == "numeric" else jacobian,
+        col_deriv=orientation == "column",
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert result[0] == 0.
+    np.testing.assert_allclose(result[1], 2., rtol=0, atol=1e-8)
     assert covariance is None

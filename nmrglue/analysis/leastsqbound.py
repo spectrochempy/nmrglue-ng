@@ -46,13 +46,32 @@ def _at_bound(xi, xe, bounds):
     return False
 
 
+def _near_starting_endpoint(x, x0, bounds, endpoints):
+    """Detect possible stagnation without classifying an endpoint as active."""
+    for index in endpoints:
+        lower, upper = bounds[index]
+        if lower is None or upper is None:
+            scale = max(1., abs(x0[index]))
+        else:
+            scale = upper - lower
+        if abs(x[index] - x0[index]) <= sqrt(finfo(float).eps) * scale:
+            return True
+    return False
+
+
 def _improves(candidate, residual):
     scale = max(absolute(candidate).max(), absolute(residual).max())
     if not (0 < scale < inf):
         return False
     candidate = candidate / scale
     residual = residual / scale
-    return dot(candidate - residual, candidate + residual) < 0
+    difference = candidate - residual
+    total = candidate + residual
+    changed = difference != 0
+    rounding = 4 * finfo(float).eps * dot(
+        absolute(total[changed]), maximum(absolute(candidate[changed]), absolute(residual[changed])),
+    )
+    return dot(difference, total) < -rounding
 
 
 def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, residual, budget):
@@ -221,9 +240,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     x0 : ndarray
         The starting estimate for the minimization. For bounded fits, integer
         and boolean starting values are converted to double precision before
-        applying the bound transformation. Parameters started on endpoints
-        are held there during the first solve. The solver can then release
-        an endpoint by taking a feasible step that lowers the residual norm.
+        applying the bound transformation. If a fit stalls at an endpoint,
+        the solver can first hold the starting endpoints fixed, then release
+        them with feasible steps that lower the residual norm.
         A released endpoint can be restored if it improves the fitted residual.
     args : tuple
         Any extra arguments to func are placed in this tuple.
@@ -290,7 +309,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
                      with diagonal elements of nonincreasing
                      magnitude. Column j of p is column ipvt(j)
                      of the identity matrix.
-            - 'qtf'  : the vector (transpose(q) * fvec).
+            - 'qtf'  : the vector (transpose(q) * fvec)
+            - 'njev' : when Dfun is supplied, the number of Jacobian
+                       evaluations across all solves and final covariance.
 
     mesg : str
         A string message giving information about the cause of failure.
@@ -405,8 +426,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         if lower != upper and value in (lower, upper)
     }
     started_on_bound = bool(endpoints)
-    fixed = sorted(endpoints)
     initial_endpoints = endpoints.copy()
+    fixed = []
     restarted = False
 
     def fixed_start(x):
@@ -448,13 +469,34 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         return i2e(xi), info
 
     used = 0
+    jacobian_evaluations = 0
     budget = maxfev or (200 if Dfun is None else 100) * (n + 1)
     min_solver_calls = n + 2 if Dfun is None else 2
+    baseline = None
+    if started_on_bound:
+        xi, _, primary_info, _, status = result
+        x = i2e(xi)
+        possible_stall = _at_bound(xi, x, bounds) or _near_starting_endpoint(x, x0, bounds, endpoints)
+        if status in (1, 2, 3, 4) and possible_stall and asarray(primary_info['fvec']).any():
+            fixed = sorted(endpoints)
+            if len(fixed) != n or (x != x0).any():
+                if primary_info['nfev'] + min_solver_calls < budget:
+                    baseline = result
+                    used = primary_info['nfev']
+                    jacobian_evaluations = primary_info.get('njev', 0)
+                    result = solve(i0, budget - used, True)
+                else:
+                    fixed = []
+                    started_on_bound = False
+        else:
+            started_on_bound = False
+
     while True:
         xi, _, infodict, mesg, info = result
         xi = fixed_start(xi)
         x = i2e(xi)
         used += infodict.get('nfev', 0)
+        jacobian_evaluations += infodict.get('njev', 0)
         if not started_on_bound or info not in (1, 2, 3, 4):
             break
         if not asarray(infodict['fvec']).any():
@@ -483,6 +525,11 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
             step_eps = _restart_epsfcn(epsfcn, trial, moved, bounds, i2e)
         result = solve(trial, budget - used, True, step_eps)
 
+    if baseline is not None and _improves(baseline[2]['fvec'], infodict['fvec']):
+        xi, _, infodict, mesg, info = baseline
+        x = i2e(xi)
+        restarted = False
+
     if info == 5 and started_on_bound:
         mesg = f"Number of calls to function has reached maxfev = {budget}."
 
@@ -494,6 +541,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         return x, info
 
     infodict['nfev'] = used
+    if 'njev' in infodict:
+        infodict['njev'] = jacobian_evaluations
     m = asarray(infodict['fvec']).size
 
     # convert fjac from internal params to external
