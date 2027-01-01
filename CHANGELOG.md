@@ -11,7 +11,7 @@ Versions without a published Git tag describe development or release preparation
 
 - Let bounded least-squares fits leave an initial endpoint when an inward
   step reduces the residual norm. Retain external covariance at interior
-  solutions and unavailable covariance at active bounds.
+  solutions and unavailable covariance at active bounds. (#457)
 
 - Convert integer and boolean starting estimates to double precision before
   transforming bounded fit parameters. Refit affected models to recover
