@@ -10,10 +10,14 @@ import numpy as np
 
 from .leastsqbound import leastsqbound
 from .analysisbase import squish
-from .lineshapes1d import ls_str2class
+from .lineshapes1d import (
+    gauss_fwhm, lorentz_fwhm, ls_str2class, pvoigt_fwhm, voigt_fwhm,
+)
 from ..fileio import table
 
 pi = np.pi
+_SIMULATION_WORKSPACE_BYTES = 8 * 1024**2
+_SEPARABLE_LINESHAPES = (gauss_fwhm, lorentz_fwhm, voigt_fwhm, pvoigt_fwhm)
 
 
 # table packing/unpacking
@@ -647,12 +651,17 @@ def sim_NDregion(shape, lineshapes, params, amps):
     sim : ndarray with shape, shape.
         Simulated region.
 
+    Notes
+    -----
+    An empty peak list produces a zero-filled region. Named real Gaussian,
+    Lorentzian, Voigt and pseudo-Voigt profiles can use blocked simulation
+    in multiple dimensions. The contraction uses at most 8 MiB of workspace
+    for its profile buffers, weighted rows and output tile, excluding the
+    returned array and internal allocations by profile functions and NumPy.
+
     """
-    # parse the user-friendly input into a format digestable by s_NDregion
-    # parse the shape
     ndim = len(shape)
 
-    # parse the lineshape parameters
     if len(lineshapes) != ndim:
         raise ValueError("Incorrect number of lineshapes provided")
 
@@ -668,7 +677,6 @@ def sim_NDregion(shape, lineshapes, params, amps):
 
     # parse the params parameter
     n_peaks = len(params)
-    p = []
     for i, param in enumerate(params):
         if len(param) != ndim:
             err = "Incorrect number of parameters for peak %i"
@@ -678,21 +686,84 @@ def sim_NDregion(shape, lineshapes, params, amps):
                 err = "Incorrect number of parameters in peak %i dimension %i"
                 raise ValueError(err % (i, j))
 
-            for g in dim_param:
-                p.append(g)
-
-    # parse the amps parameter
     if len(amps) != n_peaks:
         raise ValueError("Incorrect number of amplitudes provided")
-    p = list(amps) + p   # amplitudes appended to front of p
+    if n_peaks == 0:
+        return np.zeros(shape)
+    if (ndim > 1 and n_peaks > 1
+            and all(isinstance(label, str) for label in lineshapes)
+            and all(type(cls) in _SEPARABLE_LINESHAPES for cls in ls_classes)):
+        simulated = _sim_NDregion_blocked(shape, ls_classes, params, amps)
+        if simulated is not None:
+            return simulated
 
-    # DEBUGGING
-    # print("p",p)
-    # print("shape",shape)
-    # print("ls_classes",ls_classes)
-    # print("n_peaks",n_peaks)
-
+    p = list(amps)
+    for peak in params:
+        for dim_param in peak:
+            p.extend(dim_param)
     return s_NDregion(p, shape, ls_classes, n_peaks)
+
+
+def _sim_NDregion_blocked(shape, ls_classes, params, amps):
+    """Contract separable profiles in peak blocks and output row tiles."""
+    if not all((type(size) is int or isinstance(size, np.integer)) and size > 0
+               for size in shape):
+        return None
+    shape = tuple(map(int, shape))
+    workspace = _SIMULATION_WORKSPACE_BYTES // np.dtype(float).itemsize
+    profile_size = sum(shape) + 2
+    block_size = min(len(params), max(1, workspace // (2 * profile_size)))
+    available = workspace - block_size * profile_size
+    tile_rows = min(shape[-2], available // (block_size + shape[-1]))
+    if tile_rows < 1:
+        return None
+
+    profiles = [np.empty((block_size, size)) for size in shape]
+    amplitudes = np.empty(block_size)
+    weights = np.empty(block_size)
+    weighted_rows = np.empty(tile_rows * block_size)
+    output_tile = np.empty(tile_rows * shape[-1])
+    out = np.zeros(shape)
+
+    # Keep every weighted product and the sum of their magnitudes finite.
+    # Each accepted profile has an absolute maximum of at most two.
+    amp_limit = np.finfo(float).max / len(params) / (2 ** (len(shape) + 1))
+    for start in range(0, len(params), block_size):
+        count = min(block_size, len(params) - start)
+        for row in range(count):
+            amplitude = amps[start + row]
+            if not isinstance(amplitude, (float, int, np.floating, np.integer)):
+                return None
+            if not -amp_limit <= amplitude <= amp_limit:
+                return None
+            amplitudes[row] = amplitude
+            peak = params[start + row]
+            for length, cls, dim_param, axis_profiles in zip(
+                shape, ls_classes, peak, profiles
+            ):
+                profile = cls.sim(length, list(dim_param))
+                if (profile.shape != (length,) or profile.dtype != np.dtype(float)
+                        or not (-2 <= profile.min() and profile.max() <= 2)):
+                    return None
+                axis_profiles[row] = profile
+                del profile
+
+        for prefix in np.ndindex(shape[:-2]):
+            block_weights = weights[:count]
+            block_weights[:] = amplitudes[:count]
+            for axis_profiles, index in zip(profiles, prefix):
+                block_weights *= axis_profiles[:count, index]
+            plane = out[prefix]
+            for first in range(0, shape[-2], tile_rows):
+                last = min(first + tile_rows, shape[-2])
+                rows = last - first
+                weighted = weighted_rows[:rows * count].reshape(rows, count)
+                tile = output_tile[:rows * shape[-1]].reshape(rows, shape[-1])
+                np.multiply(profiles[-2][:count, first:last].T, block_weights,
+                            out=weighted)
+                np.matmul(weighted, profiles[-1][:count], out=tile)
+                plane[first:last] += tile
+    return out
 
 
 def make_slist(l, t_sizes):
