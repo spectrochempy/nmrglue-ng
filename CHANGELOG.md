@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Clip the direct bounds in `pipe_proc.ext` before adjusting the window width,
+  following the upstream fix by @Chorispora (jjhelmus/nmrglue#310). (#451)
+
 - Use full spectral widths when building Tecmag universal dictionaries from
   stored sweep half-widths, following jjhelmus/nmrglue#302. Rebuild axes and
   conversions derived from the previous generic widths. The qualified processed
