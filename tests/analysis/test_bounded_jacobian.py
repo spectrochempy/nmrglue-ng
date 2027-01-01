@@ -293,3 +293,75 @@ def test_restarted_numeric_solver_and_covariance_accept_reused_residual_buffer()
     np.testing.assert_allclose(result, [1.5], rtol=0, atol=1e-10)
     np.testing.assert_allclose(covariance, [[.2]], rtol=2e-6)
     np.testing.assert_array_equal(info["fvec"], residual(result))
+
+
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+def test_coupled_bound_starts_preserve_active_endpoint_covariance(orientation):
+    matrix = np.array([[1., 1.], [0., 1.]])
+    target = np.array([-1., 2.])
+
+    def residual(p):
+        return matrix @ (p - target)
+
+    def jacobian(p):
+        return matrix.T if orientation == "column" else matrix
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [0., 0.], bounds=[(0., None)] * 2, full_output=True,
+        Dfun=None if orientation == "numeric" else jacobian,
+        col_deriv=orientation == "column",
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert result[0] == 0.
+    np.testing.assert_allclose(result[1], 1.5, rtol=0, atol=1e-8)
+    np.testing.assert_allclose(info["fvec"], [.5, -.5], rtol=0, atol=1e-8)
+    assert covariance is None
+
+
+@pytest.mark.parametrize("col_deriv", [False, True])
+def test_analytic_restart_covariance_uses_jacobian_at_final_solution(col_deriv):
+    matrix = np.array([[1.], [0.]])
+
+    def jacobian(p):
+        return matrix.T if col_deriv else matrix
+
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: [p[0] - .001, 1.], [0.], bounds=[(0., None)],
+        Dfun=jacobian, col_deriv=col_deriv, full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, [.001], rtol=0, atol=1e-5)
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+
+
+@pytest.mark.parametrize(
+    ("bounds", "start", "target", "atol"),
+    [
+        ((0., 1e8), 0., 1e-6, 6e-9),
+        ((1., None), 1., np.nextafter(1., np.inf), 0.),
+    ],
+)
+def test_inward_search_reaches_small_but_representable_steps(bounds, start, target, atol):
+    result, covariance, _, message, status = leastsqbound(
+        lambda p: p - target, [start], bounds=[bounds], full_output=True,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    np.testing.assert_allclose(result, [target], rtol=0, atol=atol)
+    np.testing.assert_allclose(covariance, [[1.]], rtol=2e-6)
+
+
+@pytest.mark.parametrize("maxfev", [6, 19])
+def test_incomplete_endpoint_search_does_not_report_convergence(maxfev):
+    result, covariance, info, message, status = leastsqbound(
+        lambda p: p - [-1., 1.], [0., 0.], bounds=[(0., None)] * 2,
+        maxfev=maxfev, full_output=True,
+    )
+
+    assert status == 5
+    assert f"maxfev = {maxfev}" in message
+    assert info["nfev"] <= maxfev
+    np.testing.assert_array_equal(result, [0., 0.])
+    assert covariance is None

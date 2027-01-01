@@ -571,9 +571,10 @@ Fitting, lineshapes and uncertainties
 
 * Refit models started exactly on a parameter bound. A previous fit could
   report convergence at that bound even when a step into the feasible region
-  reduced the residual norm. Bounded fits can now retry from such a step.
-  Recheck fitted parameters and covariance. A fitted parameter on a bound
-  still leaves covariance unavailable.
+  reduced the residual norm. The solver now checks feasible steps after fitting
+  the other parameters. Recheck fitted parameters and covariance. A restarted
+  interior fit uses the Jacobian at the final solution to calculate covariance.
+  A fitted parameter on a bound still leaves covariance unavailable.
 
 * Recompute ``linesh.estimate_scales`` initial parameters from original spectra
   when large finite intensities overflowed projection sums, or very small

@@ -46,16 +46,39 @@ def _at_bound(xi, xe, bounds):
     return False
 
 
-def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budget):
-    """Seek smaller residual norms by perturbing unchanged endpoints."""
+def _improves(candidate, residual):
+    scale = max(absolute(candidate).max(), absolute(residual).max())
+    if not (0 < scale < inf):
+        return False
+    candidate = candidate / scale
+    residual = residual / scale
+    return dot(candidate - residual, candidate + residual) < 0
+
+
+def _endpoint_trial(xi, xe, x0, i0, bounds, fixed, released, i2e, func, args, residual, budget):
+    """Try feasible steps off fixed endpoints and back to released endpoints."""
     trial = xi.copy()
     moved = set()
+    restored = set()
     evaluations = 0
-    best = norm(residual, check_finite=False)
-    if not (0 < best < inf):
-        return trial, moved, evaluations
+    best = residual
+    if not (0 < norm(best, check_finite=False) < inf):
+        return trial, moved, restored, evaluations
 
-    for index in sorted(endpoints):
+    for index in sorted(released):
+        if evaluations >= budget:
+            break
+        if xe[index] == x0[index]:
+            continue
+        trial[index] = i0[index]
+        value = atleast_1d(func(i2e(trial), *args)).copy()
+        evaluations += 1
+        if _improves(value, best):
+            best = value
+            restored.add(index)
+        else:
+            trial[index] = xi[index]
+    for index in fixed:
         if evaluations >= budget:
             break
         lower, upper = bounds[index]
@@ -65,9 +88,7 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
             limit = -side * inf
 
         step = finfo(float).eps**(1./8.)
-        for _ in range(16):
-            if evaluations >= budget:
-                break
+        while evaluations < budget:
             trial[index] = xi[index] + step
             candidate = i2e(trial)
             rounded = side * candidate[index] >= side * xe[index]
@@ -78,9 +99,9 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
                 if side * candidate[index] >= side * xe[index]:
                     break
 
-            value = norm(atleast_1d(func(candidate, *args)), check_finite=False)
+            value = atleast_1d(func(candidate, *args)).copy()
             evaluations += 1
-            if value < best:
+            if _improves(value, best):
                 best = value
                 moved.add(index)
                 break
@@ -89,8 +110,7 @@ def _inward_trial(xi, xe, x0, bounds, endpoints, i2e, func, args, residual, budg
             step /= 2.
         if index not in moved:
             trial[index] = xi[index]
-    return trial, moved, evaluations
-
+    return trial, moved, restored, evaluations
 
 def _restart_epsfcn(epsfcn, trial, moved, bounds, i2e):
     """Keep the internal difference step above external reconstruction noise."""
@@ -204,6 +224,7 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         applying the bound transformation. Parameters started on endpoints
         are held there during the first solve. The solver can then release
         an endpoint by taking a feasible step that lowers the residual norm.
+        A released endpoint can be restored if it improves the fitted residual.
     args : tuple
         Any extra arguments to func are placed in this tuple.
     bounds : list
@@ -339,8 +360,10 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     It adds up to 2*N residual evaluations after the solver, included in nfev
     but outside maxfev. The reported fjac triangular block, ipvt and qtf are
     rebuilt from the external Jacobian. Unused fjac entries are zero; they
-    should not be interpreted as MINPACK Householder vectors. Analytic-Dfun
-    and unsuccessful fits retain the existing transformed solver outputs.
+    should not be interpreted as MINPACK Householder vectors. Analytic
+    fits without a restart and unsuccessful fits retain the transformed
+    solver outputs. After an analytic restart, one extra call to Dfun at
+    the final interior solution builds the external factorization.
 
     To Do
     -----
@@ -383,6 +406,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     }
     started_on_bound = bool(endpoints)
     fixed = sorted(endpoints)
+    initial_endpoints = endpoints.copy()
+    restarted = False
 
     def fixed_start(x):
         if fixed:
@@ -396,11 +421,15 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         residual = func(i2e(fixed_start(x)), *args)
         return atleast_1d(residual).copy() if started_on_bound else residual
 
-    def wDfun(x, *args):
-        x = fixed_start(x)
-        jac = asarray(Dfun(i2e(x), *args))
+    def external_jacobian(x, *args):
+        jac = asarray(Dfun(x, *args))
         if n > 1 and (jac.ndim != 2 or jac.shape[0 if col_deriv else 1] != n):
             raise TypeError("Dfun must return one derivative vector per parameter")
+        return jac
+
+    def wDfun(x, *args):
+        x = fixed_start(x)
+        jac = external_jacobian(i2e(x), *args)
         grad = _internal2external_grad(x, bounds)
         grad[fixed] = 0.
         return jac * (grad[:, None] if col_deriv else grad)
@@ -426,24 +455,36 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         xi = fixed_start(xi)
         x = i2e(xi)
         used += infodict.get('nfev', 0)
-        if not endpoints or info not in (1, 2, 3, 4) or used + min_solver_calls >= budget:
+        if not started_on_bound or info not in (1, 2, 3, 4):
+            break
+        if not asarray(infodict['fvec']).any():
+            break
+        if used + min_solver_calls >= budget:
+            info = 5
             break
 
         remaining = budget - used - min_solver_calls
-        trial, moved, probes = _inward_trial(
-            xi, x, x0, bounds, endpoints, i2e, func, args,
+        trial, moved, pinned, probes = _endpoint_trial(
+            xi, x, x0, i0, bounds, fixed, initial_endpoints - endpoints, i2e, func, args,
             infodict['fvec'], remaining,
         )
         used += probes
-        if not moved:
+        if not (moved or pinned):
+            if probes == remaining:
+                info = 5
             break
 
         endpoints.difference_update(moved)
+        endpoints.update(pinned)
         fixed = sorted(endpoints)
+        restarted = True
         step_eps = epsfcn
-        if Dfun is None:
+        if Dfun is None and moved:
             step_eps = _restart_epsfcn(epsfcn, trial, moved, bounds, i2e)
         result = solve(trial, budget - used, True, step_eps)
+
+    if info == 5 and started_on_bound:
+        mesg = f"Number of calls to function has reached maxfev = {budget}."
 
     if not full_output:
         if info == 0:
@@ -467,23 +508,29 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         r = triu(transpose(infodict['fjac'])[:n, :]) / take(grad, pivots)
         for column in range(n):
             infodict['fjac'][column, :column + 1] = r[:column + 1, column]
-    if (info in [1, 2, 3, 4] and can_transform and Dfun is None
-            and any(lower is not None or upper is not None for lower, upper in bounds)):
-        lower = array([-inf if lo is None else lo for lo, hi in bounds])
-        upper = array([inf if hi is None else hi for lo, hi in bounds])
-        scale = minimum(maximum(1., absolute(x)), upper - lower)
-        step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
-        evaluations = 0
-        infodict['fvec'] = infodict['fvec'].copy()
+    numerical_covariance = Dfun is None and any(lo is not None or hi is not None for lo, hi in bounds)
+    if info in (1, 2, 3, 4) and can_transform and (numerical_covariance or restarted):
+        if Dfun is None:
+            lower = array([-inf if lo is None else lo for lo, hi in bounds])
+            upper = array([inf if hi is None else hi for lo, hi in bounds])
+            scale = minimum(maximum(1., absolute(x)), upper - lower)
+            step = scale * max(epsfcn, finfo(float).eps)**(1./3.)
+            infodict['fvec'] = infodict['fvec'].copy()
 
-        def covariance_func(parameters, *arguments):
-            nonlocal evaluations
-            evaluations += 1
-            return asarray(func(parameters, *arguments)).copy()
+            def covariance_func(parameters, *arguments):
+                infodict['nfev'] += 1
+                return asarray(func(parameters, *arguments)).copy()
 
-        jacobian = approx_derivative(
-            covariance_func, x, method='3-point', abs_step=step,
-            f0=infodict['fvec'], bounds=(lower, upper), args=args)
+            jacobian = approx_derivative(
+                covariance_func, x, method='3-point', abs_step=step,
+                f0=infodict['fvec'], bounds=(lower, upper), args=args)
+        else:
+            jacobian = external_jacobian(x, *args)
+            if n == 1:
+                jacobian = jacobian.reshape(-1, 1)
+            elif col_deriv:
+                jacobian = jacobian.T
+            infodict['njev'] += 1
         q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
         origin = infodict['ipvt'].min()
         infodict['ipvt'] = new_pivots + origin
@@ -491,7 +538,6 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         infodict['fjac'] = infodict['fjac'] * 0.
         infodict['fjac'][:, :n] = r.T
         infodict['qtf'] = dot(q.T, infodict['fvec'])
-        infodict['nfev'] += evaluations
         can_transform = (absolute(r.diagonal()) >
                          finfo(float).eps * max(m, n) * absolute(r[0, 0])).all()
     if info in [1, 2, 3, 4] and can_transform:
