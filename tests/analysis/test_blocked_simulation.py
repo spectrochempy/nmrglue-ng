@@ -127,7 +127,8 @@ def test_named_profiles_preserve_extended_precision():
         pytest.skip("platform longdouble has no extended precision")
     labels = ("g", "l")
     shape = (5, 6)
-    params = [[(np.longdouble("2.001"), 2), (3, 2)]] * 2
+    center = np.array([2.001], dtype=np.longdouble)
+    params = [[(center, 2), (3, 2)]] * 2
     amps = [1, 2]
     profiles = [lineshapes1d.ls_str2class(label) for label in labels]
     expected = _legacy(shape, profiles, params, amps)
@@ -193,3 +194,18 @@ def test_masked_named_profile_preserves_the_mask():
 
     np.testing.assert_array_equal(np.ma.getmaskarray(result), expected.mask)
     np.testing.assert_array_equal(result.compressed(), expected.compressed())
+
+
+def test_timedelta_amplitudes_keep_legacy_numeric_conversion():
+    shape = (3, 4)
+    labels = ["g", "l"]
+    params = [[(1, 2), (2, 2)]] * 2
+    amps = np.array([5, 1], dtype="timedelta64[s]")
+    expected = _legacy(
+        shape, [lineshapes1d.ls_str2class(label) for label in labels], params, amps
+    )
+
+    actual = linesh.sim_NDregion(shape, labels, params, amps)
+
+    np.testing.assert_array_equal(actual, expected)
+    assert actual[1, 2] == 6

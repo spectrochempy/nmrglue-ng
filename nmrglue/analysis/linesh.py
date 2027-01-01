@@ -741,7 +741,9 @@ def _sim_NDregion_blocked(shape, ls_classes, params, amps):
         count = min(block_size, len(params) - start)
         for row in range(count):
             amplitude = amps[start + row]
-            if not isinstance(amplitude, (float, int, np.floating, np.integer)):
+            if type(amplitude) not in (float, int, bool) and (
+                not isinstance(amplitude, np.generic) or amplitude.dtype.kind not in "iuf"
+            ):
                 return None
             if not -amp_limit <= amplitude <= amp_limit:
                 return None
