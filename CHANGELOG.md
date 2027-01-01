@@ -9,6 +9,10 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Convert integer and boolean starting estimates to double precision before
+  transforming bounded fit parameters. Refit affected models to recover
+  interior parameter estimates and their uncertainties.
+
 - Use SciPy's public `leastsq` solver for bounded fits, adapting
   jjhelmus/nmrglue#305 while preserving Jacobian validation and external
   covariance handling. (#455)

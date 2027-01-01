@@ -125,7 +125,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
         should take at least one (possibly length N vector) argument and
         returns M floating point numbers.
     x0 : ndarray
-        The starting estimate for the minimization.
+        The starting estimate for the minimization. For bounded fits, integer
+        and boolean starting values are converted to double precision before
+        applying the bound transformation.
     args : tuple
         Any extra arguments to func are placed in this tuple.
     bounds : list
@@ -283,6 +285,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     e2i = _external2internal_func(bounds)
 
     x0 = array(x0, ndmin=1)
+    if x0.dtype.kind in "biu":
+        x0 = x0.astype(float)
     i0 = e2i(x0)
     n = len(x0)
     if len(bounds) != n:
