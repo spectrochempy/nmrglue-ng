@@ -478,3 +478,44 @@ def test_restoring_better_initial_fit_does_not_hide_exhausted_retry_budget():
     np.testing.assert_allclose(result, [.5, 0.], rtol=0, atol=1e-10)
     np.testing.assert_array_equal(info["fvec"], residual(result))
     assert covariance is None
+
+
+@pytest.mark.parametrize("orientation", ["numeric", "row", "column"])
+def test_float32_residual_precision_does_not_create_spurious_descent(orientation):
+    def residual(p):
+        return np.array([p[0] + 1.3, 3.], dtype=np.float32)
+
+    def jacobian(p):
+        return [[1., 0.]] if orientation == "column" else [[1.], [0.]]
+
+    result, covariance, info, message, status = leastsqbound(
+        residual, [0.], bounds=[(0., None)], full_output=True,
+        Dfun=None if orientation == "numeric" else jacobian,
+        col_deriv=orientation == "column",
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert info["nfev"] < 50
+    np.testing.assert_array_equal(result, [0.])
+    np.testing.assert_array_equal(info["fvec"], residual(result))
+    assert covariance is None
+
+
+@pytest.mark.parametrize("col_deriv", [False, True])
+def test_rank_deficient_float32_jacobian_after_restart_has_no_covariance(col_deriv):
+    matrix = np.ones((3, 2), dtype=np.float32)
+
+    def jacobian(p):
+        return matrix.T if col_deriv else matrix
+
+    result, covariance, info, message, status = leastsqbound(
+        lambda p: matrix @ (p - [.5, .5]), [0., 0.],
+        bounds=[(0., None)] * 2, full_output=True,
+        Dfun=jacobian, col_deriv=col_deriv,
+    )
+
+    assert status in (1, 2, 3, 4), message
+    assert (result > 0).all()
+    np.testing.assert_allclose(result.sum(), 1., rtol=0, atol=1e-10)
+    np.testing.assert_allclose(info["fvec"], 0., rtol=0, atol=1e-10)
+    assert covariance is None

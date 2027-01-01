@@ -61,6 +61,8 @@ def _near_starting_endpoint(x, x0, bounds, endpoints):
 
 def _improves(candidate, residual, affected=None):
     """Compare squared norms while allowing for rounding in affected residuals."""
+    candidate = asarray(candidate, dtype=float)
+    residual = asarray(residual, dtype=float)
     scale = max(absolute(candidate).max(), absolute(residual).max())
     if not (0 < scale < inf):
         return False
@@ -587,7 +589,8 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
             elif col_deriv:
                 jacobian = jacobian.T
             infodict['njev'] += 1
-        q, r, new_pivots = qr(atleast_2d(jacobian), mode='economic', pivoting=True)
+        external = atleast_2d(asarray(jacobian, dtype=float))
+        q, r, new_pivots = qr(external, mode='economic', pivoting=True)
         origin = infodict['ipvt'].min()
         infodict['ipvt'] = new_pivots + origin
         pivots = new_pivots
