@@ -11,7 +11,7 @@ Versions without a published Git tag describe development or release preparation
 
 - Use SciPy's public `leastsq` solver for bounded fits, adapting
   jjhelmus/nmrglue#305 while preserving Jacobian validation and external
-  covariance handling.
+  covariance handling. (#455)
 
 - Speed up multidimensional simulation of named lineshapes using bounded
   contractions, adapted from Woonghee Lee's jjhelmus/nmrglue#311. Keep the
