@@ -495,8 +495,8 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     Raises
     ------
     TypeError
-        If an argument has an unsupported type. Masked arrays are rejected
-        for both data and baseline_mask, and the mask must have boolean dtype.
+        If an argument has an unsupported type. Neither data nor baseline_mask
+        may be a MaskedArray, and the mask must have boolean dtype.
     ValueError
         If shapes or the degree are invalid, the support is insufficient,
         the fit is rank deficient, or conversion, evaluation or subtraction
@@ -508,7 +508,8 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     -----
     The fit uses equally weighted selected samples from the original index
     grid, scaled to [-1, 1] over the full spectrum (0 for a single point).
-    Its Chebyshev design matrix uses a relative singular-value cutoff of
+    A constant fit uses the mean of the selected points. For higher degrees,
+    the Chebyshev design matrix uses a relative singular-value cutoff of
     float64 epsilon times the larger matrix dimension. The fitted baseline
     is evaluated and subtracted at every point. Distribute the selected
     regions across the spectrum: extrapolation beyond them can amplify
@@ -516,7 +517,9 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     """
     if np.ma.isMaskedArray(data) or np.ma.isMaskedArray(baseline_mask):
         raise TypeError("data and baseline_mask must not be masked arrays")
-    if not isinstance(degree, Integral) or isinstance(degree, (bool, np.bool_)):
+    if not isinstance(degree, Integral) or isinstance(
+        degree, (bool, np.bool_, np.timedelta64),
+    ):
         raise TypeError("degree must be an integer")
     if not isinstance(return_baseline, (bool, np.bool_)):
         raise TypeError("return_baseline must be a boolean")
@@ -542,20 +545,28 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     if not np.isfinite(data).all():
         raise ValueError("data must be finite in float64")
 
-    span = data.size - 1
-    grid = (2 * np.arange(data.size, dtype=np.float64) - span) / max(1, span)
-    design = np.polynomial.chebyshev.chebvander(grid[baseline_mask], degree)
     values = data[baseline_mask]
     precision = np.finfo(np.float64)
     scale = max(np.max(np.abs(values)), precision.tiny)
-    cutoff = precision.eps * max(design.shape)
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-        coefficients, _, rank, _ = np.linalg.lstsq(
-            design, values / scale, rcond=cutoff,
-        )
-        if rank != degree + 1:
-            raise ValueError("polynomial baseline fit is rank deficient")
-        baseline = np.polynomial.chebyshev.chebval(grid, coefficients) * scale
+        scaled_values = values / scale
+        if degree == 0:
+            baseline = np.full(data.shape, np.mean(scaled_values) * scale)
+        else:
+            span = data.size - 1
+            grid = (2 * np.arange(data.size, dtype=np.float64) - span) / span
+            design = np.polynomial.chebyshev.chebvander(grid[baseline_mask], degree)
+            cutoff = precision.eps * max(design.shape)
+            # Center the scaled values so a constant background is exact
+            # even when its magnitude reaches the float64 limit.
+            offset = (np.min(scaled_values) + np.max(scaled_values)) / 2
+            coefficients, _, rank, _ = np.linalg.lstsq(
+                design, scaled_values - offset, rcond=cutoff,
+            )
+            if rank != degree + 1:
+                raise ValueError("polynomial baseline fit is rank deficient")
+            baseline = np.polynomial.chebyshev.chebval(grid, coefficients)
+            baseline = (baseline + offset) * scale
         corrected = data - baseline
     if not np.isfinite(baseline).all() or not np.isfinite(corrected).all():
         raise ValueError("polynomial baseline and corrected data must be finite")

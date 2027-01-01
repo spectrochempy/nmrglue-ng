@@ -124,10 +124,12 @@ def test_invalid_data(data, message):
         proc_bl.poly_fd(data, degree=0, baseline_mask=[True, False])
 
 
-@pytest.mark.parametrize("degree", [True, np.bool_(False), 1.0, np.array(1), None])
+@pytest.mark.parametrize("degree", [
+    True, np.bool_(False), 1.0, np.array(1), np.timedelta64(1, "ns"), None,
+])
 def test_noninteger_degree(degree):
     with pytest.raises(TypeError, match="degree"):
-        proc_bl.poly_fd([1], degree=degree, baseline_mask=[True])
+        proc_bl.poly_fd([1, 2], degree=degree, baseline_mask=[True, True])
 
 
 @pytest.mark.parametrize("mask", [
@@ -176,13 +178,25 @@ def test_support_can_have_insufficient_numerical_rank():
     np.testing.assert_array_equal(mask, before)
 
 
-def test_constant_fit_near_float_limit():
-    limit = np.finfo(np.float64).max
+@pytest.mark.parametrize("degree", [0, 1, 2])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_constant_fit_at_float_limit(degree, sign):
+    limit = sign * np.finfo(np.float64).max
     corrected, baseline = proc_bl.poly_fd(
-        [limit / 2] * 4, degree=0, baseline_mask=[True] * 4, return_baseline=True,
+        [limit] * 6, degree=degree, baseline_mask=[True] * 6, return_baseline=True,
     )
     np.testing.assert_array_equal(corrected, 0)
-    np.testing.assert_array_equal(baseline, limit / 2)
+    np.testing.assert_array_equal(baseline, limit)
+
+
+def test_constant_fit_cancels_opposite_float_limits():
+    limit = np.finfo(np.float64).max
+    data = np.array([limit, -limit])
+    corrected, baseline = proc_bl.poly_fd(
+        data, degree=0, baseline_mask=[True, True], return_baseline=True,
+    )
+    np.testing.assert_array_equal(corrected, data)
+    np.testing.assert_array_equal(baseline, 0)
 
 
 @pytest.mark.parametrize("over", ["raise", "warn"])
