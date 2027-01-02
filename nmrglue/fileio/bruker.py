@@ -30,6 +30,7 @@ the file with nmrglue.
 from functools import reduce
 import operator
 import os
+from pathlib import Path
 from warnings import warn
 
 import numpy as np
@@ -1351,17 +1352,20 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         dic = dict()
 
     if read_acqus:
-        # If acqus files were not listed check in the usual place.
-        acqus_dir = os.path.dirname(os.path.dirname(dir))
         if acqus_files is not None:
-            acqus_dic = read_acqus_file(dir, acqus_files)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
-
-        elif os.path.isdir(acqus_dir):
-            acqus_dic = read_acqus_file(acqus_dir)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
+            dic = _merge_dict(dic, read_acqus_file(dir, acqus_files))
+        else:
+            processing_dir = Path(dir).absolute()
+            parts = processing_dir.parts
+            if ".." in parts:
+                # Resolve '..' using filesystem semantics, while keeping
+                # links in the remaining named experiment path intact.
+                prefix_length = len(parts) - parts[::-1].index("..")
+                processing_dir = Path(*parts[:prefix_length]).resolve()
+                processing_dir = processing_dir.joinpath(*parts[prefix_length:])
+            acqus_dir = processing_dir.parent.parent
+            if os.path.isdir(acqus_dir):
+                dic = _merge_dict(dic, read_acqus_file(acqus_dir))
 
     # determine shape and complexity for direct dim if needed
     if submatrix_shape is None or shape is None:

@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Locate Bruker acquisition parameters from equivalent processed paths,
+  including a trailing separator or the current directory. (#476)
+
 - Keep fractional linear and constant baseline corrections for integer input
   by returning floating-point data. (#475)
 
