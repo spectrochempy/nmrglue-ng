@@ -11,9 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
-- Export real Bruker FIDs as real arrays in `convert.converter.to_bruker`.
-  Regenerate affected FIDs from their original samples to remove
-  the extraneous interleaved zeros. (#470)
+- Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
+  Recreate existing conversions built from kHz coordinates and remove any
+  compensating rescaling of the input. (#464)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
@@ -28,6 +28,9 @@ Versions without a published Git tag describe development or release preparation
   `proc_bl.poly_fd`. Set the degree and a boolean mask of signal-free
   points, and optionally return the fitted baseline. The former one-argument
   stub now requires both parameters. (#459)
+- Export real Bruker FIDs as real arrays in `convert.converter.to_bruker`.
+  Regenerate affected FIDs from their original samples to remove
+  the extraneous interleaved zeros. (#470)
 
 ## 1.6.4 - 2027-01-01
 

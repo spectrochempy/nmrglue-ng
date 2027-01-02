@@ -55,10 +55,27 @@ def test_uc_from_freqscale():
     new_hz_scale = uc_from_hz.hz_scale()
     assert_array_equal(hz_scale, new_hz_scale)
 
-    khz_scale = hz_scale * 1.0e3
+    khz_scale = hz_scale / 1.0e3
     uc_from_khz = uc_from_freqscale(khz_scale, udic[0]['obs'], 'khz')
-    new_khz_scale = uc_from_khz.hz_scale() * 1.0e3
-    assert_array_equal(khz_scale, new_khz_scale)
+    np.testing.assert_allclose(uc_from_khz.hz_scale(), hz_scale, atol=1e-10,
+                               rtol=0)
+
+
+def test_uc_from_khz_uses_hertz_for_calibration():
+    uc = ng.fileiobase.uc_from_freqscale([12.0, 2.0, -8.0], 500.0, 'khz')
+
+    assert_array_equal(uc.hz_scale(), [12000.0, 2000.0, -8000.0])
+    assert_array_equal(uc.ppm_scale(), [24.0, 4.0, -16.0])
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.int8])
+def test_uc_from_khz_uses_precision_sufficient_for_hertz(dtype):
+    scale = np.array([52, 2, -48], dtype=dtype)
+    with np.errstate(over='raise', invalid='raise'):
+        uc = ng.fileiobase.uc_from_freqscale(scale, 500.0, 'khz')
+
+    assert_array_equal(uc.hz_scale(), [52000.0, 2000.0, -48000.0])
+    assert_array_equal(uc.ppm_scale(), [104.0, 4.0, -96.0])
 
 
 # regression test for https://github.com/jjhelmus/nmrglue/issues/113
