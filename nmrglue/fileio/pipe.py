@@ -897,6 +897,8 @@ def write_lowmem(filename, dic, data, overwrite=False):
         Set True to overwrite files, False will raise a Warning if file
         exists.
 
+    Notes
+    -----
     Overwrite uses the same replacement and permission rules as
     :func:`write`. A multi-file series is written one plane at a time.
 
