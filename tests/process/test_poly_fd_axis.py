@@ -1,5 +1,9 @@
 """Scientific and API checks for tracewise polynomial baseline correction."""
 
+import gc
+import warnings
+import weakref
+
 import numpy as np
 import pytest
 from scipy.integrate import trapezoid
@@ -364,3 +368,34 @@ def test_invalid_error_policy(on_error):
         proc_bl.poly_fd(
             data, degree=0, baseline_mask=[True]*9, axis=1, on_error=on_error,
         )
+
+
+@pytest.mark.parametrize("on_error", ["raise", "nan"])
+def test_trace_failure_does_not_retain_the_matrix(noisy_spectra, on_error):
+    data = _partly_refused(noisy_spectra, axis=1)
+    reference = weakref.ref(data)
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            try:
+                proc_bl.poly_fd_auto(
+                    data, degree=2, window=19, axis=1, on_error=on_error,
+                )
+            except ValueError:
+                pass
+        del data
+        assert reference() is None
+    finally:
+        if enabled:
+            gc.enable()
+
+
+def test_nan_policy_for_a_shared_mask_without_enough_points(noisy_spectra):
+    with pytest.warns(RuntimeWarning, match="3 traces failed: 0, 1, 2"):
+        corrected = proc_bl.poly_fd(
+            noisy_spectra, degree=2, baseline_mask=np.zeros(513, dtype=bool),
+            axis=1, on_error="nan",
+        )
+    assert np.isnan(corrected).all()

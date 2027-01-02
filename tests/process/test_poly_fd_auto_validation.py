@@ -141,7 +141,7 @@ def test_nominal_2d_batches_replay_1d_results(size, family):
             message = f"axis {axis}, trace {index}: {reason}"
             if len(rejected) > 1:
                 indices = ", ".join(str(failed) for failed, _ in rejected)
-                message += f" ({len(rejected)} traces failed: {indices})"
+                message += f" (first error; {len(rejected)} traces failed: {indices})"
             assert str(error.value) == message
             keep = np.ones(len(traces), dtype=bool)
             keep[[index for index, _ in rejected]] = False

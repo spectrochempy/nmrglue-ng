@@ -126,7 +126,8 @@ estimated separately for each trace unless a shared scalar is supplied.
 Both functions preserve the input and its masks.
 
 By default, one failing trace stops the whole call. The error reports the
-normalized axis and the zero-based indices of all failing traces. Pass
+normalized axis, the zero-based indices of all failing traces and the reason
+for the first failure. Pass
 ``on_error="nan"`` to keep the other traces: failing traces are filled with
 NaN, their support mask is False, and a ``RuntimeWarning`` lists them.
 
@@ -138,9 +139,10 @@ NaN, their support mask is False, and a ``RuntimeWarning`` lists them.
     )
     refused = np.isnan(corrected).all(axis=1)
 
-Automatic selection can refuse many traces with high degrees, such as 3, on
-large matrices. An all-zero trace is also refused unless ``noise_sigma`` is
-supplied. Check the refused traces before using the result.
+Automatic selection can refuse many traces when ``window`` is narrow for the
+point density, or with high degrees such as 3. Try a wider ``window`` first if
+many traces are refused. An all-zero trace is also refused unless
+``noise_sigma`` is supplied. Check the refused traces before using the result.
 
 
 User Functions

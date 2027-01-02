@@ -498,7 +498,10 @@ def poly_fd(
         raises an error that lists every failing trace. "nan" fills the
         outputs of failing traces with NaN (False in a returned mask),
         keeps the other traces and emits a RuntimeWarning. A 1D spectrum
-        counts as one trace. Invalid arguments always raise.
+        counts as one trace. Invalid types, shapes, axes and parameter
+        values always raise. Selecting too few points for the requested
+        degree is a trace failure, even when a shared mask causes it
+        for every trace.
 
     Returns
     -------
@@ -635,7 +638,10 @@ def poly_fd_auto(
         raises an error that lists every failing trace. "nan" fills the
         outputs of failing traces with NaN (False in a returned mask),
         keeps the other traces and emits a RuntimeWarning. A 1D spectrum
-        counts as one trace. Invalid arguments always raise.
+        counts as one trace. Invalid types, shapes, axes and parameter
+        values always raise. Selecting too few points for the requested
+        degree is a trace failure, even when a shared mask causes it
+        for every trace.
 
     Returns
     -------
@@ -664,9 +670,9 @@ def poly_fd_auto(
     For 2D data the returned mask has the shape of the matrix, even if
     exclusions were shared. With the default ``on_error="raise"``, an error
     identifies the axis and the zero-based indices of all failing traces and
-    prevents a partial result. Refusals can be frequent for high degrees
-    on large matrices, and an all-zero trace is refused unless
-    ``noise_sigma`` is supplied.
+    prevents a partial result. Refusals can be frequent when the window is
+    narrow for the point density, or for high degrees. An all-zero trace is
+    refused unless ``noise_sigma`` is supplied.
 
     A window never crosses an excluded point. A segment shorter than the
     window supplies no fit points. At segment edges, the nearest complete
@@ -880,9 +886,12 @@ def _apply_baseline_traces(data, axis, mask, fit, dtypes, on_error):
         message = f"axis {axis}, trace {failed[0]}: {first}"
         if len(failed) > 1:
             indices = ", ".join(map(str, failed))
-            message += f" ({len(failed)} traces failed: {indices})"
-        if on_error == "raise":
-            raise type(first)(message) from first
+            message += f" (first error; {len(failed)} traces failed: {indices})"
+        try:
+            if on_error == "raise":
+                raise type(first)(message) from first
+        finally:
+            first = None
         warnings.warn(message, RuntimeWarning, stacklevel=3)
     if data.ndim == 1:
         return tuple(output[0] for output in outputs)
