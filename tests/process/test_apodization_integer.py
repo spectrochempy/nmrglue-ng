@@ -115,3 +115,18 @@ def test_inverse_trapezoid_does_not_remove_existing_mask():
     assert np.ma.isMaskedArray(result)
     np.testing.assert_array_equal(result.mask, [False, False, False, True])
     assert dic["FDMAX"] == 7
+
+
+@pytest.mark.parametrize("parameters", [{}, {"start": 2, "size": 1, "one": True},
+                                        {"start": 1, "size": 2, "one": True}])
+def test_zero_first_point_scale_does_not_require_exact_sample(monkeypatch, parameters):
+    monkeypatch.setattr(np, "longdouble", np.float64)
+    data = np.array([2**53 + 1, 2, 3], dtype="int64")
+    udic = fileiobase.create_blank_udic(1)
+    udic[0].update(size=3, sw=1000, time=True, freq=False, complex=False)
+
+    dic, result = pipe_proc.em(pipe.create_dic(udic), data, c=0.0, **parameters)
+
+    np.testing.assert_array_equal(result, [0, 2, 3])
+    assert dic["FDMAX"] == 3
+    assert int(data[0]) == 2**53 + 1

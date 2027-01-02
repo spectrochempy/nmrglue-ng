@@ -281,6 +281,13 @@ def apod(dic, data, qName=None, q1=1.0, q2=1.0, q3=1.0, c=1.0, start=1,
         raise ValueError("qName must be SP, EM, GM, GMB, TM, TRI or JMOD")
 
 
+def _zero_first_apodization_point(data, c, inv):
+    if data.dtype.kind in "biu" and not inv and np.ndim(c) == 0 and c == 0:
+        data = data.copy()
+        np.ma.getdata(data)[..., :1] = 0
+    return data
+
+
 def _partial_apodization(data, start, stop, one, apply_window, *args, **kwargs):
     window = apply_window(data[..., start:stop], *args, **kwargs)
     if data.dtype.kind in "biu":
@@ -350,6 +357,7 @@ def em(dic, data, lb=0.0, c=1.0, start=1, size='default', inv=False, one=False,
     sw = dic[fn + "SW"]
     flb = lb / sw
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.em(data, lb=flb, inv=inv)
@@ -439,6 +447,7 @@ def gm(dic, data, g1=0.0, g2=0.0, g3=0.0, c=1.0, start=1, size='default',
     g2p = g2 / sw
     g3p = g3
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.gm(data, g1p, g2p, g3p, inv=inv)
@@ -529,6 +538,7 @@ def gmb(dic, data, lb=0.0, gb=0.0, c=1.0, start=1, size='default', inv=False,
     a = pi * lb / sw
     b = -a / (2.0 * gb * data.shape[-1])
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.gmb(data, a, b, inv=inv)
@@ -633,6 +643,7 @@ def jmod(dic, data, off=0.0, j=0.0, lb=0.0, sin=False, cos=False, c=1.0,
     e = pi * lb / sw
     end = off + j * (data.shape[-1] - 1) / sw
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.jmod(data, e, off, end, inv=inv)
@@ -719,6 +730,7 @@ def sp(dic, data, off=0.0, end=1.0, pow=1.0, c=1.0, start=1, size='default',
     dic[fn + "APODQ2"] = end
     dic[fn + "APODQ3"] = pow
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.sp(data, off, end, pow, inv=inv)
@@ -802,6 +814,7 @@ def tm(dic, data, t1=0.0, t2=0.0, c=1.0, start=1, size='default', inv=False,
     dic[fn + "APODQ2"] = t2
     dic[fn + "APODQ3"] = 0.0
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.tm(data, t1=t1, t2=t2, inv=inv)
@@ -899,6 +912,7 @@ def tri(dic, data, loc="auto", lHi=0.0, rHi=0.0, c=1.0, start=1,
     dic[fn + "APODQ2"] = lHi
     dic[fn + "APODQ3"] = rHi
 
+    data = _zero_first_apodization_point(data, c, inv)
     # apply apodization to data
     if start == 0 and size == 'default':
         data = p.tri(data, loc=loc, lHi=lHi, rHi=rHi, inv=inv)
