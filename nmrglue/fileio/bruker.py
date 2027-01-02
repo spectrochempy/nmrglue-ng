@@ -764,6 +764,11 @@ def write(dir, dic, data, bin_file=None, acqus_files=None, procs_files=None,
         little-endian, None to determine endianness from Bruker dictionary.
     isfloat : bool or None, optional
         Data type of binary file. True for float64, False for int32. None to
+    Notes
+    -----
+    Acquisition and processing parameter files follow :func:`write_jcamp`
+    when overwriting. Binary and pulse-program files are written directly.
+
         determine data type from Bruker dictionary.
     write_pprog : bool, optional
         True to write the pulse program file, False prevents writing.
@@ -2502,8 +2507,15 @@ def write_jcamp(dic, filename, overwrite=False):
     filename : str
         Filename of JCAMP-DX file to write
     overwrite : bool, optional
-        True to overwrite an existing file, False will raise a Warning if the
-        file already exists.
+        True to replace an existing writable file after writing succeeds.
+        Atomic replacement requires write access to its directory.
+        False raises an OSError if the file already exists.
+
+    Notes
+    -----
+    A regular destination without additional links is replaced after writing.
+    Permission bits are retained, while ownership is that of a newly created
+    file. Links and streams are written directly.
 
     See Also
     --------
@@ -2525,7 +2537,7 @@ def write_jcamp(dic, filename, overwrite=False):
         records.write("##END=")
         records.flush()
 
-        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='wb') as f:
+        with fileiobase._write_with_safe_overwrite(filename, overwrite) as f:
             f.write(encoded.getvalue())
 
 

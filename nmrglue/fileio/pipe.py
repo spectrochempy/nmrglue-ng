@@ -794,7 +794,10 @@ def write(filename, dic, data, overwrite=False):
     that this value is 0.0 for standard non-data stream files, and 1.0 for data
     stream files or an file may be written with an incorrect header.
 
-    Set overwrite to True to overwrite files that exist.
+    With overwrite enabled, an existing regular file without additional
+    links is replaced after its write succeeds. This requires write access
+    to its directory and preserves the mode bits, while ownership is that
+    of a newly created file. Links and streams are written directly.
 
     See Also
     --------
@@ -897,6 +900,9 @@ def write_lowmem(filename, dic, data, overwrite=False):
     See Also
     --------
     write : Write a NMRPipe file to disk.
+    Overwrite uses the same replacement and permission rules as
+    :func:`write`. A multi-file series is written one plane at a time.
+
     read_lowmem : Read a NMRPipe file using minimal memory.
 
     """
@@ -925,17 +931,15 @@ def write_lowmem_2D(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenY, lenX = data.shape
-    for y in range(lenY):
-        put_trace(fh, data[y])
-    fh.close()
+        # put data trace by trace
+        lenY, lenX = data.shape
+        for y in range(lenY):
+            put_trace(fh, data[y])
 
 
 def write_lowmem_3D(filename, dic, data, overwrite=False):
@@ -956,11 +960,10 @@ def write_lowmem_3D(filename, dic, data, overwrite=False):
     lenZ, lenY, lenX = data.shape
     for z in range(lenZ):
         # open the file to store the 2D plane
-        fh = fileiobase.open_towrite(filename % (z + 1), overwrite=overwrite)
-        put_fdata(fh, fdata)
-        for y in range(lenY):
-            put_trace(fh, data[z, y])
-        fh.close()
+        with fileiobase._write_with_safe_overwrite(filename % (z + 1), overwrite) as fh:
+            put_fdata(fh, fdata)
+            for y in range(lenY):
+                put_trace(fh, data[z, y])
 
 
 def write_lowmem_3Ds(filename, dic, data, overwrite=False):
@@ -970,18 +973,16 @@ def write_lowmem_3Ds(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenZ, lenY, lenX = data.shape
-    for z in range(lenZ):
-        for y in range(lenY):
-            put_trace(fh, data[z, y])
-    fh.close()
+        # put data trace by trace
+        lenZ, lenY, lenX = data.shape
+        for z in range(lenZ):
+            for y in range(lenY):
+                put_trace(fh, data[z, y])
 
 
 def write_lowmem_4D(filename, dic, data, overwrite=False):
@@ -1008,11 +1009,10 @@ def write_lowmem_4D(filename, dic, data, overwrite=False):
                 fname = filename % (a * lenZ + z + 1)
             else:
                 fname = filename % (a + 1, z + 1)
-            fh = fileiobase.open_towrite(fname, overwrite=overwrite)
-            put_fdata(fh, fdata)
-            for y in range(lenY):
-                put_trace(fh, data[a, z, y])
-            fh.close()
+            with fileiobase._write_with_safe_overwrite(fname, overwrite) as fh:
+                put_fdata(fh, fdata)
+                for y in range(lenY):
+                    put_trace(fh, data[a, z, y])
 
 
 def write_lowmem_4Ds(filename, dic, data, overwrite=False):
@@ -1022,19 +1022,17 @@ def write_lowmem_4Ds(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenA, lenZ, lenY, lenX = data.shape
-    for a in range(lenA):
-        for z in range(lenZ):
-            for y in range(lenY):
-                put_trace(fh, data[a, z, y])
-    fh.close()
+        # put data trace by trace
+        lenA, lenZ, lenY, lenX = data.shape
+        for a in range(lenA):
+            for z in range(lenZ):
+                for y in range(lenY):
+                    put_trace(fh, data[a, z, y])
 
 
 ###############
@@ -1073,10 +1071,9 @@ def put_data(filename, fdata, data, overwrite=False):
         raise TypeError('fdata.dtype is not float32')
 
     # write the file
-    f = fileiobase.open_towrite(filename, overwrite=overwrite)
-    f.write(fdata.tobytes())
-    f.write(data.tobytes())
-    f.close()
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as f:
+        f.write(fdata.tobytes())
+        f.write(data.tobytes())
 
 
 def write_slice_3D(filemask, dic, data, shape, slices):
