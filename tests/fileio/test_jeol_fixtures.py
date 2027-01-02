@@ -164,3 +164,37 @@ def test_fluorine_and_phosphorus_distinct():
     _, fdata = ng.jeol.read(FLUORINE_JDF)
     _, pdata = ng.jeol.read(PHOSPHORUS_JDF)
     assert not np.array_equal(fdata, pdata)
+
+
+def test_jdf_signed_unit_prefixes():
+    # JEOL Delta File Format 1.2, Data_Units: signed high nibble, power 1.
+    raw = bytes([0xf1, 28, 0xe1, 13, 0x11, 28, 0x01, 13, 0x0f, 19])
+    buffer = ng.jeol.IOBuffer(raw, conversion_table=ng.jeol.ConversionTable)
+
+    assert buffer.get_unit(5) == [
+        ("kilo", 1, "second"), ("mega", 1, "hertz"),
+        ("milli", 1, "second"), ("none", 1, "hertz"), ("none", -1, "meter"),
+    ]
+
+
+def test_native_jdf_duration_has_kilo_prefix():
+    metadata, _ = ng.jeol.read(EPICATECHIN_1H_JDF)
+
+    assert metadata["parameters"]["info"]["exp_total"]["units"][0] == (
+        "kilo", 1, "second",
+    )
+
+
+def test_calibrated_axis_converts_prefixed_frequencies_to_hertz():
+    metadata, data = ng.jeol.read(FLUORINE_JDF)
+    parameters = metadata["parameters"]
+    # Equivalent units for 120 kHz sweep and 470 MHz carrier.
+    parameters["x_sweep"] = 120.
+    parameters["x_freq"] = 470.
+    parameters["info"]["x_sweep"]["units"][0] = ("kilo", 1, "hertz")
+    parameters["info"]["x_freq"]["units"][0] = ("mega", 1, "hertz")
+
+    axis = ng.jeol.guess_udic(metadata, data)[0]
+
+    assert axis["sw"] == 120_000.
+    assert axis["obs"] == 470.
