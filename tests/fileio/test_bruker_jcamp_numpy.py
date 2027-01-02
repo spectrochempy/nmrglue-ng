@@ -1,4 +1,5 @@
 from enum import IntEnum
+import os
 
 import numpy as np
 import pytest
@@ -35,7 +36,7 @@ def test_bruker_parameters_accept_numpy_values(tmp_path):
 
 @pytest.mark.parametrize("value", [object(), np.array([[1, 2]]), np.empty((0, 2)),
                                    [np.complex64(1j)], np.float32(np.nan),
-                                   np.array([np.nan], dtype="float32"), ("a b",),
+                                   np.array([np.nan], dtype="float32"), ("a\nb",),
                                    np.datetime64("2027-01-02", "ns"),
                                    np.timedelta64(5, "ns"), np.array([5], dtype="m8[ns]")])
 def test_bruker_rejects_unrepresentable_parameters(tmp_path, value):
@@ -120,3 +121,101 @@ def test_jcamp_new_sequences_serialize_numeric_subclasses(tmp_path):
     bruker.write_jcamp(dic, filename)
 
     assert bruker.read_jcamp(filename)["VALUES"] == [0, 4]
+
+
+def test_failed_jcamp_replacement_keeps_existing_destination(tmp_path, monkeypatch):
+    destination = tmp_path / "acqus"
+    destination.write_bytes(b"existing parameter file")
+
+    def denied_replace(source, target):
+        raise OSError("replacement failed")
+
+    monkeypatch.setattr(bruker.fileiobase.os, "replace", denied_replace)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+    with pytest.raises(OSError, match="replacement failed"):
+        bruker.write_jcamp(parameters, destination, overwrite=True)
+
+    assert destination.read_bytes() == b"existing parameter file"
+    assert list(tmp_path.iterdir()) == [destination]
+
+
+@pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0,
+                    reason="requires POSIX permissions and a non-root process")
+@pytest.mark.parametrize("protected", ["file", "directory"])
+def test_overwrite_respects_destination_permissions(tmp_path, protected):
+    filename = tmp_path / "acqus"
+    filename.write_bytes(b"existing parameters")
+    path = filename if protected == "file" else tmp_path
+    original_mode = path.stat().st_mode & 0o777
+    path.chmod(0o444 if protected == "file" else 0o555)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+    try:
+        with pytest.raises(PermissionError):
+            bruker.write_jcamp(parameters, filename, overwrite=True)
+        assert filename.read_bytes() == b"existing parameters"
+        assert list(tmp_path.iterdir()) == [filename]
+    finally:
+        path.chmod(original_mode)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX mode bits")
+def test_successful_jcamp_overwrite_preserves_mode(tmp_path):
+    destination = tmp_path / "acqus"
+    destination.write_text("##$TD= 64\n##END=\n")
+    destination.chmod(0o600)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+
+    bruker.write_jcamp(parameters, destination, overwrite=True)
+
+    assert destination.stat().st_mode & 0o777 == 0o600
+    assert bruker.read_jcamp(destination)["TD"] == 128
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX links")
+@pytest.mark.parametrize("symbolic", [False, True])
+def test_jcamp_overwrite_keeps_link_and_updates_target(tmp_path, symbolic):
+    target = tmp_path / "original"
+    target.write_text("##$TD= 64\n##END=\n")
+    link = tmp_path / "acqus"
+    if symbolic:
+        link.symlink_to(target)
+    else:
+        os.link(target, link)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+
+    bruker.write_jcamp(parameters, link, overwrite=True)
+
+    assert link.is_symlink() == symbolic
+    assert os.path.samefile(link, target)
+    assert bruker.read_jcamp(target)["TD"] == 128
+
+
+@pytest.mark.parametrize("sequence", [list, tuple, np.array])
+def test_jcamp_roundtrips_array_strings_with_spaces(tmp_path, sequence):
+    filename = tmp_path / "acqus"
+    labels = ["first peak", "13C->1H", "a<b", "a>", "yes"]
+    parameters = {"_coreheader": [], "_comments": [], "LABELS": sequence(labels)}
+    bruker.write_jcamp(parameters, filename)
+    assert bruker.read_jcamp(filename)["LABELS"] == labels
+
+
+def test_parenthesized_parameter_label_is_not_an_array(tmp_path):
+    filename = tmp_path / "acqus"
+    filename.write_text("##$LABEL= (<a..b>, 1)\n##END=\n")
+    assert bruker.read_jcamp(filename)["LABEL"] == "<a..b>, 1"
+
+
+@pytest.mark.parametrize("header", ["(0..3 1 2 3 4", "( 2 )"])
+def test_malformed_array_header_warns_and_is_not_stored(tmp_path, header):
+    filename = tmp_path / "acqus"
+    filename.write_text(f"##$VALUES= {header}\n##$TD= 128\n##END=\n")
+    with pytest.warns(UserWarning, match="Unable to correctly parse line"):
+        parameters = bruker.read_jcamp(filename)
+    assert "VALUES" not in parameters
+    assert parameters["TD"] == 128
+
+
+def test_quoted_array_items_on_header_line_and_following_rows(tmp_path):
+    filename = tmp_path / "acqus"
+    filename.write_text("##$VALUES= (0..2) <first peak>\n<13C->1H> <yes>\n##END=\n")
+    assert bruker.read_jcamp(filename)["VALUES"] == ["first peak", "13C->1H", "yes"]
