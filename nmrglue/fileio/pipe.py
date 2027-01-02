@@ -418,7 +418,7 @@ def add_axis_to_dic(dic, adic, n):
         if adic["complex"]:
             dic["FDF4SIZE"] = psize * 2
         else:
-            dic["FDF3SIZE"] = psize
+            dic["FDF4SIZE"] = psize
     return dic
 
 
