@@ -167,3 +167,11 @@ def test_declared_shape_mismatch_and_lazy_size_guard(tmp_path, cplex):
     np.testing.assert_array_equal(flat, expected.ravel())
     with pytest.raises(ValueError, match='shape does not agree'):
         bruker.read_binary_lowmem(path, (2, 7), cplex)
+
+
+def test_bruker_list_readers_ignore_empty_lines(tmp_path):
+    (tmp_path / "vdlist").write_text("1e-3s\n\n 2 ms \n3u\n5ns\n6\n")
+    (tmp_path / "nuslist").write_text("0 1\n\n  2 3 \n")
+
+    assert bruker.read_vdlist(tmp_path) == pytest.approx([.001, .002, 3e-6, 5e-9, 6])
+    assert bruker.read_nuslist(tmp_path) == [(0, 1), (2, 3)]
