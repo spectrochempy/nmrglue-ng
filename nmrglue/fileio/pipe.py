@@ -2063,6 +2063,16 @@ class pipe_4d(fileiobase.data_nd):
         lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape, plane_count)
         lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape, plane_count)
 
+        # Older nmrglue headers could leave FDF4SIZE at 1 for a real
+        # fourth axis and derive FDFILECOUNT from that same wrong size.
+        if lenA == stored_a == 1 and dic[f4 + "QUADFLAG"] == 1 and dic[f4 + "XN"] == 0:
+            calibrated_a = int(dic[f4 + ("FTSIZE" if dic[f4 + "FTFLAG"] else "TDSIZE")])
+            if calibrated_a > 1:
+                last_plane = (calibrated_a * lenZ if self.singleindex
+                              else (calibrated_a, lenZ))
+                if os.path.isfile(filemask % last_plane):
+                    lenA = calibrated_a
+
         # check that all files exist if fcheck is set
         if fcheck:
             for ai in range(lenA):
