@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- List every failing trace when a 2D polynomial baseline correction fails,
+  and keep the other traces with the new `on_error="nan"` option of
+  `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)
