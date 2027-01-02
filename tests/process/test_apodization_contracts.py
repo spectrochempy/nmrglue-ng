@@ -43,7 +43,7 @@ def _tol(dtype):
 
 
 @pytest.mark.parametrize("name,parameters,weights", WINDOWS)
-@pytest.mark.parametrize("dtype", ["float32", "float64", "complex64", "complex128"])
+@pytest.mark.parametrize("dtype", ["float32", "float64", "complex64", "complex128", "int32"])
 @pytest.mark.parametrize("ndim", [1, 2])
 @pytest.mark.parametrize(
     "reverse,inverse", [(False, False), (True, False), (False, True), (True, True)]
@@ -59,7 +59,8 @@ def test_lowlevel_windows_have_known_weights(
     if inverse:
         window = 1 / window
     actual = getattr(ng.proc_base, name)(data, rev=reverse, inv=inverse, **parameters)
-    assert actual.dtype == data.dtype
+    expected_dtype = np.dtype("float64") if dtype == "int32" else data.dtype
+    assert actual.dtype == expected_dtype
     np.testing.assert_allclose(
         actual, original * window, rtol=_tol(dtype), atol=_tol(dtype)
     )
@@ -71,7 +72,7 @@ def test_lowlevel_windows_have_known_weights(
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("dtype", ["float32", "complex128"])
+@pytest.mark.parametrize("dtype", ["float32", "complex128", "int32"])
 def test_trapezoid_ramps_and_plateau(dtype, reverse):
     data = _signal(dtype, size=7)
     weights = np.array([0, 0.5, 1, 1, 1, 1, 0])
@@ -203,7 +204,7 @@ PARTIAL_WINDOWS = [
 @pytest.mark.parametrize("name,parameters,weights", PARTIAL_WINDOWS)
 @pytest.mark.parametrize("keep_outside", [False, True])
 @pytest.mark.parametrize("inverse", [False, True])
-@pytest.mark.parametrize("dtype", ["float64", "complex128"])
+@pytest.mark.parametrize("dtype", ["float64", "complex128", "int32"])
 @pytest.mark.parametrize("implicit_size", [False, True])
 def test_partial_pipe_windows(
     name, parameters, weights, keep_outside, inverse, dtype, implicit_size
@@ -217,7 +218,9 @@ def test_partial_pipe_windows(
     window = np.array(weights)
     if inverse:
         window = 1 / window
-    expected = original.copy() if keep_outside else np.zeros_like(original)
+    expected_dtype = np.dtype("float64") if dtype == "int32" else data.dtype
+    expected = (original.astype(expected_dtype) if keep_outside
+                else np.zeros_like(original, dtype=expected_dtype))
     expected[..., 1:6] = original[..., 1:6] * window
     expected[..., 0] /= 2 if inverse else 0.5
     _, actual = getattr(ng.pipe_proc, name)(

@@ -50,6 +50,9 @@ unavailable uncertainties.
 
    * - Workflow
      - Main checks
+   * - :ref:`Recent corrections <migration-recent-results>`
+     - Recheck kHz axes, NMRPipe planes and streams, Bruker files, integer
+       apodization and polynomial baselines.
    * - :ref:`Axes and coordinates <migration-axes>`
      - Rebuild calibrated axes and check dimension order, peak positions and
        domains. Recheck NMRPipe EXT calls that start at zero or extend beyond
