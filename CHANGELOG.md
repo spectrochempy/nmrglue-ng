@@ -13,7 +13,10 @@ Versions without a published Git tag describe development or release preparation
 
 - Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
   Recreate existing conversions built from kHz coordinates and remove any
-  compensating rescaling of the input.
+  compensating rescaling of the input. (#464)
+- List every failing trace when a 2D polynomial baseline correction fails,
+  and keep the other traces with the new `on_error="nan"` option of
+  `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)
@@ -911,8 +914,7 @@ Versions without a published Git tag describe development or release preparation
 ## Historical nmrglue changelog
 
 0.12 (2026-08-16)
-=================
-* Bruker to csdm conversion returns the correct dimension units (#227)
+==========* Bruker to csdm conversion returns the correct dimension units (#227)
 * When reading bruker files both utf-8 and cp1252 encodings are tried (#239)
 * Correctly read Bruker data  in floating point format (#249)
 * Support reading partially acquired Bruker data (#252)
@@ -926,8 +928,7 @@ Versions without a published Git tag describe development or release preparation
 
 
 0.11 (2024-10-29)
-=================
-
+==========
 * Add support for Python 3.12, drop support for Python 3.7 (#208)
 * Bruker vd list can be read (#212, #213)
 * Minor typos and fixes (#209, #210, #211)
@@ -936,8 +937,7 @@ Versions without a published Git tag describe development or release preparation
 
 
 0.10 (2023-11-14)
-=================
-
+==========
 * Remove use of deprecated np.float compatibility with NumPy 1.24+ (#193)
 * Remove use of deprecated np.prod function (#207)
 * Switch from nose to pytest for running tests (#201, #206)
@@ -951,8 +951,7 @@ Versions without a published Git tag describe development or release preparation
 
 
 0.9 (2022-04-20)
-================
-
+=========
 FileIO
 ------
 * Fix a bug fix passing specific procs_file in read_fid or read_pdata (#134, #141)
@@ -986,8 +985,7 @@ Misc
 * Drop Python 2.7 support (#131)
 
 0.8 (2020-10-29)
-================
-
+=========
 File IO
 -------
 * Handle data processed with nmrPipe EXT in the z-dimension (#92)
