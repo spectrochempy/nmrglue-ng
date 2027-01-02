@@ -245,3 +245,15 @@ def test_read_pdata_preserves_acqus_next_to_symlinked_processing(tmp_path):
 
     assert metadata["acqus"]["SFO1"] == 400.25
     np.testing.assert_array_equal(data, [11, -7])
+
+
+@pytest.mark.parametrize('reader', [bruker.read, bruker.read_lowmem])
+def test_read_raw_with_empty_pdata(tmp_path, reader):
+    (tmp_path / 'pdata').mkdir()
+    (tmp_path / 'fid').write_bytes(struct.pack('<2i', 11, -7))
+
+    metadata, data = reader(tmp_path, shape=(2,), cplex=False,
+                            read_acqus=False, read_pulseprogram=False)
+
+    assert 'procs' not in metadata
+    np.testing.assert_array_equal(data[:], [11, -7])

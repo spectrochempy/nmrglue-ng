@@ -9,6 +9,8 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Read Bruker acquisitions when the processed-data directory is empty. (#477)
+
 - Locate Bruker acquisition parameters from equivalent processed paths,
   including a trailing separator or the current directory. (#476)
 
