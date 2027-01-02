@@ -2515,7 +2515,7 @@ def write_jcamp(dic, filename, overwrite=False):
     comments = d.pop("_comments")
     corehdr = d.pop("_coreheader")
 
-    with io.StringIO() as records:
+    with io.BytesIO() as encoded, io.TextIOWrapper(encoded) as records:
         for line in corehdr:
             records.write(line + "\n")
         for line in comments:
@@ -2523,9 +2523,10 @@ def write_jcamp(dic, filename, overwrite=False):
         for key in sorted(d):
             write_jcamp_pair(records, key, d[key])
         records.write("##END=")
+        records.flush()
 
-        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='w') as f:
-            f.write(records.getvalue())
+        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='wb') as f:
+            f.write(encoded.getvalue())
 
 
 def write_jcamp_pair(f, key, value):
@@ -2543,6 +2544,8 @@ def write_jcamp_pair(f, key, value):
             value = value[()]
             if isinstance(value, (list, tuple, np.ndarray)):
                 raise TypeError(f"Bruker JCAMP requires a scalar for {key!r}")
+            if isinstance(value, str) and ("\n" in value or "\r" in value):
+                raise TypeError(f"Unsupported multiline Bruker JCAMP array text for {key!r}")
         else:
             value = list(value)
 

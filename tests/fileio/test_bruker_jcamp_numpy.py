@@ -79,3 +79,22 @@ def test_bruker_validates_values_before_overwriting(tmp_path):
         with pytest.raises(TypeError, match="Z"):
             bruker.write_jcamp(dic, destination, overwrite=True)
         assert destination.read_bytes() == original
+
+
+def test_jcamp_encoding_error_does_not_overwrite_existing_file(tmp_path):
+    destination = tmp_path / "acqus"
+    original = b"##TITLE= original\n##END=\n"
+    destination.write_bytes(original)
+    dic = {"_coreheader": [], "_comments": [], "K": np.array([chr(0xdcff)])}
+
+    with pytest.raises(UnicodeEncodeError):
+        bruker.write_jcamp(dic, destination, overwrite=True)
+
+    assert destination.read_bytes() == original
+
+
+def test_jcamp_rejects_ambiguous_multiline_numpy_scalar(tmp_path):
+    dic = {"_coreheader": [], "_comments": [], "K": np.array("a>b\nc")}
+
+    with pytest.raises(TypeError, match="K"):
+        bruker.write_jcamp(dic, tmp_path / "acqus")
