@@ -195,12 +195,21 @@ def _make_directory_symlink(link, target):
         pytest.skip("directory symlinks are unavailable")
 
 
-def test_read_pdata_symlink_parent_selects_matching_acqus(tmp_path, monkeypatch):
+@pytest.mark.parametrize("linked_processing", [False, True])
+def test_read_pdata_symlink_parent_selects_matching_acqus(
+        tmp_path, monkeypatch, linked_processing):
     actual = tmp_path / "actual"
     (actual / "nested").mkdir(parents=True)
     experiment = actual / "exp"
     processed = experiment / "pdata" / "1"
-    processed.mkdir(parents=True)
+    if linked_processing:
+        storage = tmp_path / "other" / "pdata" / "1"
+        storage.mkdir(parents=True)
+        (storage.parent.parent / "acqus").write_text("##$SFO1= 800\n##END=\n")
+        processed.parent.mkdir(parents=True)
+        _make_directory_symlink(processed, storage)
+    else:
+        processed.mkdir(parents=True)
     (processed / "1r").write_bytes(struct.pack("<2i", 11, -7))
     (experiment / "acqus").write_text("##$SFO1= 400.25\n##END=\n")
     decoy = tmp_path / "exp"

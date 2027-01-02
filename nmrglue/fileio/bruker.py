@@ -30,6 +30,7 @@ the file with nmrglue.
 from functools import reduce
 import operator
 import os
+from pathlib import Path
 from warnings import warn
 
 import numpy as np
@@ -1349,16 +1350,15 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         if acqus_files is not None:
             dic = _merge_dict(dic, read_acqus_file(dir, acqus_files))
         else:
-            processing_dir = os.path.abspath(dir)
-            try:
-                same_directory = os.path.samefile(dir, processing_dir)
-            except OSError:
-                same_directory = False
-            if not same_directory:
-                # Lexically removing '..' after a symlink can select a
-                # different experiment from the one containing the data.
-                processing_dir = os.path.realpath(dir)
-            acqus_dir = os.path.dirname(os.path.dirname(processing_dir))
+            processing_dir = Path(dir).absolute()
+            parts = processing_dir.parts
+            if ".." in parts:
+                # Resolve '..' using filesystem semantics, while keeping
+                # links in the remaining named experiment path intact.
+                prefix_length = len(parts) - parts[::-1].index("..")
+                processing_dir = Path(*parts[:prefix_length]).resolve()
+                processing_dir = processing_dir.joinpath(*parts[prefix_length:])
+            acqus_dir = processing_dir.parent.parent
             if os.path.isdir(acqus_dir):
                 dic = _merge_dict(dic, read_acqus_file(acqus_dir))
 
