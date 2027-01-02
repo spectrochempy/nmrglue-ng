@@ -1334,9 +1334,10 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         else:
             raise OSError("No Bruker binary file could be found in %s" % (dir))
 
-    for f in bin_files.copy():
-        if not os.path.isfile(os.path.join(dir, f)):
-            bin_files.remove(f)
+    available_files = [f for f in bin_files if os.path.isfile(os.path.join(dir, f))]
+    if bin_files and not available_files:
+        raise OSError("No Bruker binary file could be found in %s" % (dir))
+    bin_files = available_files
 
     if read_procs:
         # read the procs_files and add to the dictionary
