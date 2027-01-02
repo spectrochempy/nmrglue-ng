@@ -11,9 +11,14 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Read NMRPipe 3D plane series with the recorded direct-axis quadrature.
+  Re-read original planes if a time-domain real or frequency-domain
+  complex series was decoded with the wrong direct-axis size or type. (#465)
 - Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
   Recreate existing conversions built from kHz coordinates and remove any
   compensating rescaling of the input. (#464)
+- Preserve the real fourth-axis size when generating NMRPipe 4D headers.
+  Regenerate streams with affected headers from their original data. (#466)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
