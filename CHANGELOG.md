@@ -13,7 +13,8 @@ Versions without a published Git tag describe development or release preparation
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
 
-See the [migration checklist](https://nmrglue-ng.readthedocs.io/en/latest/migration/results.html#migration-recent-results) for results to recheck.
+For results to recheck, see the migration checklist at
+https://nmrglue-ng.readthedocs.io/stable/migration/results.html#migration-recent-results
 
 ### Axes and processing
 
