@@ -449,7 +449,8 @@ class converter:
 
         # add processing flags for output
         self._oproc = {}
-        self._odtype = "complex128"
+        direct_axis = self._udic[self._udic["ndim"] - 1]
+        self._odtype = "complex128" if direct_axis["complex"] else "float64"
 
         return dic, self.__returndata()
 

@@ -45,6 +45,9 @@ Versions without a published Git tag describe development or release preparation
   `proc_bl.poly_fd`. Set the degree and a boolean mask of signal-free
   points, and optionally return the fitted baseline. The former one-argument
   stub now requires both parameters. (#459)
+- Export real Bruker FIDs as real arrays in `convert.converter.to_bruker`.
+  Regenerate affected FIDs from their original samples to remove
+  the extraneous interleaved zeros. (#470)
 
 ## 1.6.4 - 2027-01-01
 
