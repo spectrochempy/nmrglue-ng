@@ -137,30 +137,28 @@ def ndintegrate(data, unit_conv, limits, unit='ppm', noise_limits=None):
     Parameters
     ----------
     data: array like
-        1d array of intensity
-    unit_convs: [`fileiobase.unit_conversion`, ] list
-        list of unit_conversion object associated with each dim of data.
+        n-dimensional array of intensity.
+    unit_conv: `fileiobase.unit_conversion` or sequence
+        Conversion for each axis in reverse NumPy axis order. For an array
+        indexed as ``data[y, x]``, give the converters in ``[x, y]`` order and
+        use the same order for ``limits`` and ``noise_limits``.
     limits: array like
         With shape (2,) or (d, 2). 1D Array with lower and upper integration
         limits for 1D . Or array with d rows of lower and upper integration
         limits for each dimension.
         Converted index windows are half-open and clipped to available data.
-    noise_limits: Optional[array like]
-        With shape(2, ). Array with lower and upper limits to section of data
-        with only noise. A larger range will likely yield a more accurate
-        estimate. It is unwise to use the very end of the spectrum for the
-        noise range.
+    unit: str, optional
+        Unit of the signal and noise limits. Bin widths used to scale the
+        integral and its uncertainty are always in ppm.
+    noise_limits: array like, optional
+        With shape (2,) or (d, 2), like ``limits``. Bounds for a signal-free
+        region used to estimate baseline noise.
 
     Returns
     -------
-    array
-        [value, ...] integration values
-
-    if noise_limits is given:
-
-    array
-        [[value, error], ...] where error a one sigma estimate of the error
-        only from the spectrum noise
+    scalar or ndarray
+        Integrated volume, or ``[value, error]`` if ``noise_limits`` is given.
+        The error is a one-sigma estimate from the baseline noise.
     """
 
     # determine the dimensionality of the data.
