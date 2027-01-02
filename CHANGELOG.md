@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Keep fractional linear and constant baseline corrections for integer input
+  by returning floating-point data. (#475)
+
 - Protect existing singly linked NMRPipe data files and Bruker parameter files
   during overwrite. Replacement requires parent-directory write access and
   retains mode bits. Owner, group, ACLs and extended attributes can differ.
