@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Ignore blank lines in Bruker delay and NUS lists and parse delay suffixes in
+  seconds. (#484)
+
 - Preserve the caller's Bruker component list and report missing explicitly
   requested components when none can be read. (#483)
 

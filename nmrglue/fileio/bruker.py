@@ -2879,12 +2879,7 @@ def read_nuslist(dirc=".", fname="nuslist"):
     except FileNotFoundError:
         raise FileNotFoundError(f"nuslist file ({fname}) not found in directory {dirc}")
 
-    converted_nuslist = []
-    for line in nuslist:
-        numbers = tuple(int(i) for i in line.split())
-        converted_nuslist.append(numbers)
-
-    return converted_nuslist
+    return [tuple(map(int, line.split())) for line in nuslist if line.strip()]
 
 # Read Bruker VD delays list
 
@@ -2894,7 +2889,7 @@ def read_vdlist(dirc, fname='vdlist'):
     This function reads a Bruker 'vdlist' file from a specified directory and
     returns a list of variable delay (vd) times in seconds.
     The 'vdlist' file contains delay times used in NMR relaxation
-    experiments, typically ns, ms, ms, or s. This function converts all delays
+    experiments, typically ns, µs, ms, or s. This function converts all delays
     to seconds for consistency.
 
     Parameters
@@ -2923,25 +2918,20 @@ def read_vdlist(dirc, fname='vdlist'):
             " that you have provided the 'acqu' directory, not the 'pdata' directory."
         )
 
-    # Read vdlist file
-    with open(vdlist_file, 'r') as f:
-        vdlist = f.readlines()
-        for i in range(len(vdlist)):
-            if 'n' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('n', 'e-9')
-            elif 'u' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('u', 'e-6')
-            elif 'm' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('m', 'e-3')
-            elif 's' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('s', 'e0')
-            else:
-                vdlist[i] = vdlist[i].replace('\n', '')
+    units = {"": 1., "s": 1., "n": 1e-9, "ns": 1e-9, "u": 1e-6,
+             "us": 1e-6, "µs": 1e-6, "m": 1e-3, "ms": 1e-3}
+    delays = []
+    with open(vdlist_file, encoding="utf-8") as f:
+        for line in f:
+            delay = line.strip()
+            if delay:
+                numeric = delay.rstrip("nsumµ").rstrip()
+                unit = delay[len(numeric):].strip()
+                if unit not in units:
+                    raise ValueError(f"Invalid vdlist unit: {unit!r}")
+                delays.append(float(numeric) * units[unit])
+    return delays
 
-    # Convert to floats
-    vdlist = [float(i) for i in vdlist]
-
-    return vdlist
 
 def guess_topspin_version(dic):
     """

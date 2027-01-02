@@ -281,3 +281,11 @@ def test_read_raw_with_unavailable_pulseprogram(tmp_path, monkeypatch, reader, p
 
     assert 'pprog' not in metadata
     np.testing.assert_array_equal(data[:], [11, -7])
+
+
+def test_bruker_list_readers_ignore_empty_lines(tmp_path):
+    (tmp_path / "vdlist").write_text("1e-3s\n\n 2 ms \n3u\n5ns\n6\n")
+    (tmp_path / "nuslist").write_text("0 1\n\n  2 3 \n")
+
+    assert bruker.read_vdlist(tmp_path) == pytest.approx([.001, .002, 3e-6, 5e-9, 6])
+    assert bruker.read_nuslist(tmp_path) == [(0, 1), (2, 3)]
