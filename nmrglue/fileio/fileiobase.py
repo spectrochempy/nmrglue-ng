@@ -434,6 +434,8 @@ def uc_from_freqscale(scale, obs, unit='ppm'):
         Unit conversion object for given axis.
     """
     scale = np.array(scale)
+    if unit == 'khz':
+        scale = scale.astype(np.result_type(scale.dtype, np.float64), copy=False)
     size = len(scale)
 
     if unit in ['ppm', 'hz', 'khz']:
@@ -454,8 +456,8 @@ def uc_from_freqscale(scale, obs, unit='ppm'):
             car = (min-dx/2.0 + (max-min)/2.0)
         else:
             # unit is 'kHz':
-            sw = ((max + dx/2.0) - (min - dx/2.0)) / 1.e3
-            car = (min-dx/2.0 + (max-min)/2.0) / 1.e3
+            sw = ((max + dx/2.0) - (min - dx/2.0)) * 1.e3
+            car = (min-dx/2.0 + (max-min)/2.0) * 1.e3
 
     else:
         mesg = f'{unit} is not a supported unit.'
