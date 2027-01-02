@@ -2532,8 +2532,11 @@ def write_jcamp_pair(f, key, value):
     a line might actually be more than one line of text for arrays.
     """
 
+    new_sequence = isinstance(value, (np.ndarray, tuple))
     if isinstance(value, np.ndarray):
-        value = value.tolist()
+        if value.ndim > 1:
+            raise TypeError(f"Bruker JCAMP arrays must be flat for {key!r}")
+        value = value[()] if value.ndim == 0 else list(value)
 
     line = f"##${key}= "
     if isinstance(value, (list, tuple)):
@@ -2552,6 +2555,9 @@ def write_jcamp_pair(f, key, value):
                 f.write("\n")
                 line = ""
 
+            if (new_sequence and isinstance(v, str)
+                    and (not v or any(char.isspace() for char in v))):
+                raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
             to_add = _format_jcamp_scalar(key, v)
 
             if len(line + " " + to_add) > 80:
@@ -2574,7 +2580,10 @@ def write_jcamp_pair(f, key, value):
 
 def _format_jcamp_scalar(key, value):
     if isinstance(value, np.floating):
-        value = float(value)
+        number = float(value)
+        if number != value:
+            raise TypeError(f"Bruker JCAMP cannot represent the NumPy value for {key!r}")
+        value = number
     elif isinstance(value, np.generic):
         value = value.item()
 

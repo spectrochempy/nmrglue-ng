@@ -12,7 +12,7 @@ def test_bruker_parameters_accept_numpy_values(tmp_path):
         TD=np.int64(256), SW_h=np.float64(5000.5), FLOAT=np.float32(0.25),
         ACTIVE=np.bool_(True), VALUES=np.array([1.5, 2.5], dtype="float32"),
         MIXED=(np.int32(2), np.float16(0.5), "label"),
-        FLAGS=np.array([True, False]),
+        FLAGS=np.array([True, False]), ZERO_DIM=np.array(8),
     )
     data = np.arange(256, dtype="int32")
 
@@ -25,12 +25,34 @@ def test_bruker_parameters_accept_numpy_values(tmp_path):
     assert restored["acqus"]["ACTIVE"] is True
     assert restored["acqus"]["VALUES"] == [1.5, 2.5]
     assert restored["acqus"]["MIXED"] == [2, 0.5, "label"]
-    assert restored["acqus"]["FLAGS"] == [True, False]
+    assert restored["acqus"]["FLAGS"][0] is True
+    assert restored["acqus"]["FLAGS"][1] is False
+    assert restored["acqus"]["ZERO_DIM"] == 8
     np.testing.assert_array_equal(restored_data, data)
 
 
-@pytest.mark.parametrize("value", [object(), np.array([[1, 2]]), [np.complex64(1j)]])
+@pytest.mark.parametrize("value", [object(), np.array([[1, 2]]), np.empty((0, 2)),
+                                   [np.complex64(1j)], np.float32(np.nan),
+                                   np.array([np.nan], dtype="float32"), ("a b",)])
 def test_bruker_rejects_unrepresentable_parameters(tmp_path, value):
     dic = {"_coreheader": [], "_comments": [], "BAD": value}
     with pytest.raises(TypeError, match="BAD"):
+        bruker.write_jcamp(dic, tmp_path / "acqus")
+
+
+def test_jcamp_array_uses_angle_brackets_for_boolean_text(tmp_path):
+    dic = {"_coreheader": [], "_comments": [], "TEXT": ["yes", "no", True, False]}
+    filename = tmp_path / "acqus"
+    bruker.write_jcamp(dic, filename)
+
+    assert "<yes> <no> yes no" in filename.read_text()
+    assert bruker.read_jcamp(filename)["TEXT"] == ["yes", "no", True, False]
+
+
+def test_jcamp_refuses_lossy_extended_precision(tmp_path):
+    value = np.nextafter(np.longdouble(1), np.longdouble(2))
+    if value == float(value):
+        pytest.skip("platform longdouble has no additional precision")
+    dic = {"_coreheader": [], "_comments": [], "PRECISE": value}
+    with pytest.raises(TypeError, match="PRECISE"):
         bruker.write_jcamp(dic, tmp_path / "acqus")
