@@ -9,6 +9,11 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Protect existing singly linked NMRPipe data files and Bruker parameter files
+  during overwrite. Replacement requires parent-directory write access and
+  retains mode bits. Owner, group, ACLs and extended attributes can differ.
+  Links and streams are written directly. Protection applies per file. (#474)
+
 - Read NMRPipe 4D plane series using consistent stored extents after
   uncalibrated extraction. Decode real XY planes with complex outer axes and
   preserve singleton axes in eager reads. (#473)
