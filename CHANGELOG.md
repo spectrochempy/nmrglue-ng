@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Preserve NumPy scalars, flat arrays, and tuples in Bruker JCAMP
+  parameter files. Unsupported parameter values raise `TypeError`.
+  Rewrite affected parameter files from their original metadata.
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)

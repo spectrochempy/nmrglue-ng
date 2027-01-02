@@ -2445,12 +2445,6 @@ def parse_jcamp_line(line, f):
             for t in nline.rstrip().split():
                 value.append(parse_jcamp_value(t))
 
-    elif text == "yes":
-        value = True
-
-    elif text == "no":
-        value = False
-
     else:   # simple value
         value = parse_jcamp_value(text)
 
@@ -2463,6 +2457,10 @@ def parse_jcamp_value(text):
     """
     if text == '':
         return None
+    elif text == "yes":
+        return True
+    elif text == "no":
+        return False
     elif text.startswith('<') and text.endswith('>'):
         return text[1:-1]  # remove < and >
     else:
@@ -2513,35 +2511,18 @@ def write_jcamp(dic, filename, overwrite=False):
 
     """
 
-    # open the file for writing
-    f = fileiobase.open_towrite(filename, overwrite=overwrite, mode='w')
-
-    # create a copy of the dictionary
     d = dict(dic)
-
-    # remove the comments and core header key from dictionary
     comments = d.pop("_comments")
     corehdr = d.pop("_coreheader")
 
-    # write out the core headers
-    for line in corehdr:
-        f.write(line)
-        f.write("\n")
-
-    # write out the comments
-    for line in comments:
-        f.write(line)
-        f.write("\n")
-
-    keys = sorted([i for i in d.keys()])
-
-    # write out each key,value pair
-    for key in keys:
-        write_jcamp_pair(f, key, d[key])
-
-    # write ##END= and close the file
-    f.write("##END=")
-    f.close()
+    with fileiobase.open_towrite(filename, overwrite=overwrite, mode='w') as f:
+        for line in corehdr:
+            f.write(line + "\n")
+        for line in comments:
+            f.write(line + "\n")
+        for key in sorted(d):
+            write_jcamp_pair(f, key, d[key])
+        f.write("##END=")
 
 
 def write_jcamp_pair(f, key, value):
@@ -2551,23 +2532,11 @@ def write_jcamp_pair(f, key, value):
     a line might actually be more than one line of text for arrays.
     """
 
-    # the parameter name and such
+    if isinstance(value, np.ndarray):
+        value = value.tolist()
+
     line = f"##${key}= "
-
-    # need to be checked first since isinstance(bool, int) == True
-    if isinstance(value, bool):  # yes or no
-        if value:
-            line += "yes"
-        else:
-            line += "no"
-
-    elif isinstance(value, (float, int)):  # simple numbers
-        line += repr(value)
-
-    elif isinstance(value, str):  # string
-        line += f"<{value}>"
-
-    elif isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         # write out the current line
         line += f"(0..{len(value) - 1!r})"
         f.write(line)
@@ -2583,10 +2552,7 @@ def write_jcamp_pair(f, key, value):
                 f.write("\n")
                 line = ""
 
-            if isinstance(v, str):
-                to_add = f"<{v}>"
-            else:
-                to_add = repr(v)
+            to_add = _format_jcamp_scalar(key, v)
 
             if len(line + " " + to_add) > 80:
                 f.write(line)
@@ -2598,9 +2564,27 @@ def write_jcamp_pair(f, key, value):
             else:
                 line = to_add + " "
 
+    elif value is not None:
+        line += _format_jcamp_scalar(key, value)
+
     # write out the line and a newline character
     f.write(line)
     f.write("\n")
+
+
+def _format_jcamp_scalar(key, value):
+    if isinstance(value, np.floating):
+        value = float(value)
+    elif isinstance(value, np.generic):
+        value = value.item()
+
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (float, int)):
+        return repr(value)
+    if isinstance(value, str):
+        return f"<{value}>"
+    raise TypeError(f"Unsupported Bruker JCAMP value for {key!r}: {type(value).__name__}")
 
 
 # pulse program read/writing functions
