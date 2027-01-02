@@ -1818,7 +1818,6 @@ class pipe_3d(fileiobase.data_nd):
 
         # find the shape of the first two dimensions
         dic = fdata2dic(fdata)  # create the dictionary
-        fshape = list(find_shape(dic))[-2:]
 
         # find the length of the third dimension
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
@@ -1840,8 +1839,6 @@ class pipe_3d(fileiobase.data_nd):
             else:
                 lenZ = 2*(int(dic[f3 + 'XN']) - int(dic[f3 + 'X1']) + 1)
 
-        fshape.insert(0, lenZ)   # insert as leading size of fshape
-
         # check that all files exist if fcheck is set
         if fcheck:
             for i in range(1, lenZ + 1):
@@ -1850,18 +1847,17 @@ class pipe_3d(fileiobase.data_nd):
 
         # check last axis quadrature
         fn = "FDF" + str(int(dic["FDDIMORDER1"]))
-        if dic[fn + "FTFLAG"] == 1.0:
-            self.cplex = False
-            self.dtype = np.dtype('float32')
-        else:
-            self.cplex = True
-            self.dtype = np.dtype('complex64')
-            fshape[2] = fshape[2] // 2
+        self.cplex = dic[fn + "QUADFLAG"] != 1.0
+        self.dtype = np.dtype('complex64' if self.cplex else 'float32')
+        lenX = int(dic["FDSIZE"])
+        lenY = int(dic["FDSPECNUM"])
+        if dic["FDQUADFLAG"] == 0 and not self.cplex:
+            lenY *= 2
 
         # finalize
         self.filemask = filemask
         self.order = order
-        self.fshape = fshape
+        self.fshape = (lenZ, lenY, lenX)
         self.__setdimandshape__()  # set ndim and shape attributes
 
     def __fcopy__(self, order):
