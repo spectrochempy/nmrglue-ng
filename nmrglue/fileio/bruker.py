@@ -1347,7 +1347,7 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
 
     if read_acqus:
         # If acqus files were not listed check in the usual place.
-        acqus_dir = os.path.dirname(os.path.dirname(dir))
+        acqus_dir = os.path.dirname(os.path.dirname(os.path.abspath(dir)))
         if acqus_files is not None:
             acqus_dic = read_acqus_file(dir, acqus_files)
             # Merge the two dicts.

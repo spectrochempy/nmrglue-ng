@@ -167,3 +167,22 @@ def test_declared_shape_mismatch_and_lazy_size_guard(tmp_path, cplex):
     np.testing.assert_array_equal(flat, expected.ravel())
     with pytest.raises(ValueError, match='shape does not agree'):
         bruker.read_binary_lowmem(path, (2, 7), cplex)
+
+
+@pytest.mark.parametrize('path_form', ['absolute', 'trailing_slash', 'relative', 'cwd'])
+def test_read_pdata_finds_acqus_for_equivalent_paths(tmp_path, monkeypatch, path_form):
+    experiment = tmp_path / 'exp'
+    processing = experiment / 'pdata' / '1'
+    processing.mkdir(parents=True)
+    (experiment / 'acqus').write_text('##$SFO1= 400.25\n##END=\n')
+    (processing / '1r').write_bytes(struct.pack('<2i', 11, -7))
+    monkeypatch.chdir(processing if path_form == 'cwd' else tmp_path)
+    processed_path = {'absolute': processing, 'trailing_slash': str(processing) + '/',
+                      'relative': 'exp/pdata/1', 'cwd': '.'}[path_form]
+
+    metadata, data = bruker.read_pdata(processed_path, read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata['acqus']['SFO1'] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])
