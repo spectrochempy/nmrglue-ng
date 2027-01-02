@@ -365,3 +365,16 @@ def test_data_nd_slicing_after_transform():
 def test_unit_strings_accept_signed_and_scientific_notation(text, hz):
     uc = ng.fileiobase.unit_conversion(8, False, 800., 400., 0.)
     assert uc.f(text) == uc.f(hz, "Hz")
+
+
+@pytest.mark.parametrize("text", ["50%", " % 50 ", "50 percent"])
+def test_unit_strings_keep_legacy_percent_forms(text):
+    uc = ng.fileiobase.unit_conversion(8, False, 800., 400., 0.)
+    assert uc.f(text) == uc.f(50., "%")
+
+
+@pytest.mark.parametrize("text", ["50", "Hz 50 Hz", "１２ Hz", " " * 4096])
+def test_unit_strings_reject_missing_duplicate_or_unsupported_parts(text):
+    uc = ng.fileiobase.unit_conversion(8, False, 800., 400., 0.)
+    with pytest.raises(ValueError):
+        uc.f(text)

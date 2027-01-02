@@ -179,10 +179,11 @@ class unit_conversion():
         """
         Convert string with units to points
         """
+        number = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
         match = re.fullmatch(
-            r"\s*([a-zA-Z]+|%)?\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
-            r"\s*([a-zA-Z]+|%)?\s*",
-            s,
+            rf"(?:([a-zA-Z]+|%)\s*)?({number})(?:\s*([a-zA-Z]+|%))?",
+            s.strip(" \t\n\r\v\f"),
+            flags=re.ASCII,
         )
         if match is None:
             raise ValueError(f"invalid value with units: {s!r}")
