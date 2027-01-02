@@ -9,6 +9,8 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Accept signed and scientific notation in unit-conversion strings. (#485)
+
 - Ignore blank lines in Bruker delay and NUS lists and parse delay suffixes in
   seconds. (#484)
 
