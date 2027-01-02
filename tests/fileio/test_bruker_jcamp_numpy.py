@@ -1,3 +1,5 @@
+from enum import IntEnum
+
 import numpy as np
 import pytest
 
@@ -98,3 +100,23 @@ def test_jcamp_rejects_ambiguous_multiline_numpy_scalar(tmp_path):
 
     with pytest.raises(TypeError, match="K"):
         bruker.write_jcamp(dic, tmp_path / "acqus")
+
+
+@pytest.mark.parametrize("value", [(float("nan"),), np.array([float("nan")], dtype=object),
+                                   np.array(float("nan"), dtype=object)])
+def test_jcamp_new_sequence_types_reject_native_nan(tmp_path, value):
+    dic = {"_coreheader": [], "_comments": [], "K": value}
+
+    with pytest.raises(TypeError, match="K"):
+        bruker.write_jcamp(dic, tmp_path / "acqus")
+
+
+def test_jcamp_new_sequences_serialize_numeric_subclasses(tmp_path):
+    class Mode(IntEnum):
+        REAL = 0
+
+    dic = {"_coreheader": [], "_comments": [], "VALUES": (Mode.REAL, 4)}
+    filename = tmp_path / "acqus"
+    bruker.write_jcamp(dic, filename)
+
+    assert bruker.read_jcamp(filename)["VALUES"] == [0, 4]

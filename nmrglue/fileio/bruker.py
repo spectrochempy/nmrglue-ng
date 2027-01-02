@@ -2569,7 +2569,7 @@ def write_jcamp_pair(f, key, value):
             if (new_sequence and isinstance(v, str)
                     and any(char.isspace() for char in v)):
                 raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
-            to_add = _format_jcamp_scalar(key, v)
+            to_add = _format_jcamp_scalar(key, v, strict=new_sequence)
 
             if len(line + " " + to_add) > 80:
                 f.write(line)
@@ -2582,14 +2582,14 @@ def write_jcamp_pair(f, key, value):
                 line = to_add + " "
 
     elif value is not None:
-        line += _format_jcamp_scalar(key, value)
+        line += _format_jcamp_scalar(key, value, strict=new_sequence)
 
     # write out the line and a newline character
     f.write(line)
     f.write("\n")
 
 
-def _format_jcamp_scalar(key, value):
+def _format_jcamp_scalar(key, value, *, strict):
     if isinstance(value, np.floating):
         number = float(value)
         if number != value:
@@ -2600,8 +2600,14 @@ def _format_jcamp_scalar(key, value):
 
     if isinstance(value, bool):
         return "yes" if value else "no"
-    if isinstance(value, (float, int)):
+    if isinstance(value, float):
+        if strict:
+            value = float(value)
+            if np.isnan(value):
+                raise TypeError(f"Bruker JCAMP cannot represent NaN for {key!r}")
         return repr(value)
+    if isinstance(value, int):
+        return repr(int(value)) if strict else repr(value)
     if isinstance(value, str):
         return f"<{value}>"
     raise TypeError(f"Unsupported Bruker JCAMP value for {key!r}: {type(value).__name__}")
