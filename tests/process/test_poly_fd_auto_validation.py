@@ -138,7 +138,11 @@ def test_nominal_2d_batches_replay_1d_results(size, family):
                     matrix, degree=degree, window=window, exclude_mask=masks, axis=axis,
                 )
             index, reason = rejected[0]
-            assert str(error.value) == f"axis {axis}, trace {index}: {reason}"
+            message = f"axis {axis}, trace {index}: {reason}"
+            if len(rejected) > 1:
+                indices = ", ".join(str(failed) for failed, _ in rejected)
+                message += f" ({len(rejected)} traces failed: {indices})"
+            assert str(error.value) == message
             keep = np.ones(len(traces), dtype=bool)
             keep[[index for index, _ in rejected]] = False
             matrix = np.compress(keep, matrix, axis=1 - axis)

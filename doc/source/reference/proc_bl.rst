@@ -102,7 +102,8 @@ For 2D data, give the NumPy axis explicitly. Axis 1 fits each row and axis 0
 fits each column. Each trace has its own polynomial. A one-dimensional mask
 with the selected axis length is shared across traces. A mask of the full
 matrix shape supplies selections for individual traces in their original
-order. The B1 mask selects fit points. The B2 mask excludes points.
+order. In ``baseline_mask``, True selects fit points. In ``exclude_mask``, True
+excludes points.
 
 .. code-block:: python
 
@@ -122,8 +123,24 @@ order. The B1 mask selects fit points. The B2 mask excludes points.
 :func:`poly_fd_auto` also accepts an explicit axis. It returns the selected
 support as a boolean matrix in the input's axis order. The noise level is
 estimated separately for each trace unless a shared scalar is supplied.
-If a trace fails, the error reports the normalized axis and zero-based trace
-index. Both functions preserve the input and its masks.
+Both functions preserve the input and its masks.
+
+By default, one failing trace stops the whole call. The error reports the
+normalized axis and the zero-based indices of all failing traces. Pass
+``on_error="nan"`` to keep the other traces: failing traces are filled with
+NaN, their support mask is False, and a ``RuntimeWarning`` lists them.
+
+.. code-block:: python
+
+    corrected, backgrounds, support = ng.proc_bl.poly_fd_auto(
+        matrix, axis=1, degree=1, window=31, noise_sigma=0.01,
+        on_error="nan",
+    )
+    refused = np.isnan(corrected).all(axis=1)
+
+Automatic selection can refuse many traces with high degrees, such as 3, on
+large matrices. An all-zero trace is also refused unless ``noise_sigma`` is
+supplied. Check the refused traces before using the result.
 
 
 User Functions

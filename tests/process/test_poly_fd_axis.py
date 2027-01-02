@@ -281,7 +281,7 @@ def test_solver_failure_preserves_numpy_exception_class(monkeypatch, noisy_spect
             noisy_spectra, degree=2, baseline_mask=np.ones(513, dtype=bool), axis=1,
         )
     assert isinstance(error.value.__cause__, np.linalg.LinAlgError)
-    assert calls == 2
+    assert calls == 3
 
 
 def test_automatic_reports_strict_numpy_errors_by_trace():
@@ -297,3 +297,70 @@ def test_automatic_reports_strict_numpy_errors_by_trace():
             proc_bl.poly_fd_auto(data, axis=1, **options)
     assert isinstance(batch.value.__cause__, FloatingPointError)
     assert str(batch.value.__cause__) == str(single.value)
+
+
+def _partly_refused(noisy_spectra, axis):
+    data = noisy_spectra.copy()
+    data[0, 7] = np.nan
+    data[2] = 0
+    return data.T if axis == 0 else data
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+def test_error_lists_every_failing_trace(noisy_spectra, axis):
+    data = _partly_refused(noisy_spectra, axis)
+    match = rf"axis {axis}, trace 0: data must be finite.*2 traces failed: 0, 2\)"
+    with pytest.raises(ValueError, match=match):
+        proc_bl.poly_fd_auto(data, degree=2, window=19, axis=axis)
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+def test_nan_policy_keeps_the_other_traces(noisy_spectra, axis):
+    data = _partly_refused(noisy_spectra, axis)
+    before = data.copy()
+    with pytest.warns(RuntimeWarning, match=r"2 traces failed: 0, 2") as record:
+        outputs = proc_bl.poly_fd_auto(
+            data, degree=2, window=19, axis=axis, on_error="nan",
+        )
+    assert record[0].filename == __file__
+    expected = proc_bl.poly_fd_auto(noisy_spectra[1], degree=2, window=19)
+    corrected, baseline, support = (np.moveaxis(out, axis, -1) for out in outputs)
+    for actual, reference in zip((corrected, baseline, support), expected):
+        np.testing.assert_array_equal(actual[1], reference)
+    assert np.isnan(corrected[[0, 2]]).all() and np.isnan(baseline[[0, 2]]).all()
+    assert support.dtype == bool and not support[[0, 2]].any()
+    np.testing.assert_array_equal(data, before)
+
+
+@pytest.mark.parametrize("return_baseline", [False, True])
+def test_nan_policy_for_manual_fit(noisy_spectra, return_baseline):
+    mask = np.ones_like(noisy_spectra, dtype=bool)
+    mask[1] = False
+    with pytest.warns(RuntimeWarning, match="axis 1, trace 1"):
+        result = proc_bl.poly_fd(
+            noisy_spectra, degree=2, baseline_mask=mask, axis=1,
+            return_baseline=return_baseline, on_error="nan",
+        )
+    for output in result if return_baseline else (result,):
+        assert np.isnan(output[1]).all()
+        assert np.isfinite(output[[0, 2]]).all()
+
+
+def test_nan_policy_for_a_single_spectrum():
+    with pytest.warns(RuntimeWarning, match="axis 0, trace 0"):
+        corrected, baseline, support = proc_bl.poly_fd_auto(
+            np.zeros(64), degree=1, window=9, on_error="nan",
+        )
+    assert corrected.shape == baseline.shape == support.shape == (64,)
+    assert np.isnan(corrected).all() and not support.any()
+
+
+@pytest.mark.parametrize("on_error", ["skip", None, True])
+def test_invalid_error_policy(on_error):
+    data = np.ones((3, 9))
+    with pytest.raises(ValueError, match="on_error"):
+        proc_bl.poly_fd_auto(data, degree=0, window=5, axis=1, on_error=on_error)
+    with pytest.raises(ValueError, match="on_error"):
+        proc_bl.poly_fd(
+            data, degree=0, baseline_mask=[True]*9, axis=1, on_error=on_error,
+        )

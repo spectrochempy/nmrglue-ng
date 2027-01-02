@@ -3,6 +3,7 @@ A collection of NMR processing functions for filtering, smoothing, and
 correcting spectral baselines.
 """
 
+import warnings
 import numpy as np
 import scipy
 import scipy.ndimage
@@ -467,7 +468,10 @@ def poly_td(data):
     raise NotImplementedError
 
 
-def poly_fd(data, *, degree, baseline_mask, return_baseline=False, axis=None):
+def poly_fd(
+    data, *, degree, baseline_mask, return_baseline=False, axis=None,
+    on_error="raise",
+):
     """Subtract a polynomial baseline from a spectrum or from each 2D trace.
 
     Parameters
@@ -489,6 +493,12 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False, axis=None):
         Axis 0 processes columns and axis 1 processes rows. Negative
         indices follow NumPy conventions. Defaults to the only axis
         for 1D input.
+    on_error : {"raise", "nan"}, optional
+        What to do when a trace cannot be corrected. "raise" (default)
+        raises an error that lists every failing trace. "nan" fills the
+        outputs of failing traces with NaN (False in a returned mask),
+        keeps the other traces and emits a RuntimeWarning. A 1D spectrum
+        counts as one trace. Invalid arguments always raise.
 
     Returns
     -------
@@ -512,9 +522,9 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False, axis=None):
 
     Notes
     -----
-    For 2D data, each trace is fitted independently. If a trace fails,
-    the error identifies the axis and zero-based trace index, and the
-    call returns no partial result.
+    For 2D data, each trace is fitted independently. With the default
+    ``on_error="raise"``, the error identifies the axis and the zero-based
+    indices of all failing traces, and the call returns no partial result.
 
     The fit uses equally weighted selected samples from the original index
     grid, scaled to [-1, 1] over the full spectrum (0 for a single point).
@@ -537,11 +547,12 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False, axis=None):
     if degree < 0:
         raise ValueError("degree must be nonnegative")
 
+    _check_on_error(on_error)
     data, axis = _baseline_data_axis(data, axis)
     baseline_mask = _baseline_input_mask(baseline_mask, "baseline_mask", data, axis)
     fit = partial(_poly_fd_trace, degree=degree)
     dtypes = (np.float64, np.float64) if return_baseline else (np.float64,)
-    result = _apply_baseline_traces(data, axis, baseline_mask, fit, dtypes)
+    result = _apply_baseline_traces(data, axis, baseline_mask, fit, dtypes, on_error)
     return result if return_baseline else result[0]
 
 
@@ -582,7 +593,7 @@ def _poly_fd_trace(data, baseline_mask, *, degree):
 
 def poly_fd_auto(
     data, *, degree, window, exclude_mask=None, noise_sigma=None,
-    threshold=3.5, background_fraction=0.30, axis=None,
+    threshold=3.5, background_fraction=0.30, axis=None, on_error="raise",
 ):
     """Select and subtract a polynomial baseline independently per trace.
 
@@ -619,6 +630,12 @@ def poly_fd_auto(
         Axis 0 processes columns and axis 1 processes rows. Negative
         indices follow NumPy conventions. Defaults to the only axis
         for 1D input.
+    on_error : {"raise", "nan"}, optional
+        What to do when a trace cannot be corrected. "raise" (default)
+        raises an error that lists every failing trace. "nan" fills the
+        outputs of failing traces with NaN (False in a returned mask),
+        keeps the other traces and emits a RuntimeWarning. A 1D spectrum
+        counts as one trace. Invalid arguments always raise.
 
     Returns
     -------
@@ -645,8 +662,11 @@ def poly_fd_auto(
     Notes
     -----
     For 2D data the returned mask has the shape of the matrix, even if
-    exclusions were shared. An error in any trace identifies the axis
-    and zero-based trace index and prevents a partial result.
+    exclusions were shared. With the default ``on_error="raise"``, an error
+    identifies the axis and the zero-based indices of all failing traces and
+    prevents a partial result. Refusals can be frequent for high degrees
+    on large matrices, and an all-zero trace is refused unless
+    ``noise_sigma`` is supplied.
 
     A window never crosses an excluded point. A segment shorter than the
     window supplies no fit points. At segment edges, the nearest complete
@@ -682,6 +702,7 @@ def poly_fd_auto(
     if noise_sigma is not None:
         noise_sigma = _auto_baseline_positive(noise_sigma, "noise_sigma")
 
+    _check_on_error(on_error)
     data, axis = _baseline_data_axis(data, axis)
     if not 5 <= window <= data.shape[axis] or window % 2 == 0:
         raise ValueError("window must be an odd width from 5 through the axis length")
@@ -691,7 +712,8 @@ def poly_fd_auto(
         _poly_fd_auto_trace, degree=degree, window=window, noise_sigma=noise_sigma,
         threshold=threshold, background_fraction=background_fraction,
     )
-    return _apply_baseline_traces(data, axis, exclude_mask, fit, (np.float64, np.float64, bool))
+    dtypes = (np.float64, np.float64, bool)
+    return _apply_baseline_traces(data, axis, exclude_mask, fit, dtypes, on_error)
 
 
 def _poly_fd_auto_trace(
@@ -823,24 +845,47 @@ def _baseline_float64(data):
     return data
 
 
-def _apply_baseline_traces(data, axis, mask, fit, dtypes):
+def _check_on_error(on_error):
+    """Validate the trace failure policy."""
+    if not isinstance(on_error, str) or on_error not in ("raise", "nan"):
+        raise ValueError('on_error must be "raise" or "nan"')
+
+
+def _apply_baseline_traces(data, axis, mask, fit, dtypes, on_error):
     """Run a 1D fit on each trace and restore the original dimension order."""
-    if data.ndim == 1:
+    errors = (ValueError, FloatingPointError, np.linalg.LinAlgError)
+    if data.ndim == 1 and on_error == "raise":
         return fit(data, mask)[:len(dtypes)]
 
-    traces = np.moveaxis(data, axis, -1)
+    traces = np.atleast_2d(np.moveaxis(data, axis, -1))
     if mask is not None and mask.ndim == 2:
         trace_masks = np.moveaxis(mask, axis, -1)
     else:
         trace_masks = repeat(mask)
     outputs = tuple(np.empty(traces.shape, dtype=dtype) for dtype in dtypes)
+    failed, first = [], None
     for index, (trace, trace_mask) in enumerate(zip(traces, trace_masks)):
         try:
             result = fit(trace, trace_mask)
-        except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
-            raise type(exc)(f"axis {axis}, trace {index}: {exc}") from exc
+        except errors as exc:
+            failed.append(index)
+            first = first or exc
+            for output in outputs:
+                output[index] = False if output.dtype == bool else np.nan
+            continue
         for output, values in zip(outputs, result):
             output[index] = values
+
+    if failed:
+        message = f"axis {axis}, trace {failed[0]}: {first}"
+        if len(failed) > 1:
+            indices = ", ".join(map(str, failed))
+            message += f" ({len(failed)} traces failed: {indices})"
+        if on_error == "raise":
+            raise type(first)(message) from first
+        warnings.warn(message, RuntimeWarning, stacklevel=3)
+    if data.ndim == 1:
+        return tuple(output[0] for output in outputs)
     return tuple(np.moveaxis(output, -1, axis) for output in outputs)
 
 
