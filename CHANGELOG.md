@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Preserve the caller's Bruker component list and report missing explicitly
+  requested components when none can be read. (#483)
+
 ## 1.7.0 - 2027-01-02
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
