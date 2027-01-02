@@ -2445,12 +2445,6 @@ def parse_jcamp_line(line, f):
             for t in nline.rstrip().split():
                 value.append(parse_jcamp_value(t))
 
-    elif text == "yes":
-        value = True
-
-    elif text == "no":
-        value = False
-
     else:   # simple value
         value = parse_jcamp_value(text)
 
@@ -2463,6 +2457,10 @@ def parse_jcamp_value(text):
     """
     if text == '':
         return None
+    elif text == "yes":
+        return True
+    elif text == "no":
+        return False
     elif text.startswith('<') and text.endswith('>'):
         return text[1:-1]  # remove < and >
     else:
@@ -2513,35 +2511,22 @@ def write_jcamp(dic, filename, overwrite=False):
 
     """
 
-    # open the file for writing
-    f = fileiobase.open_towrite(filename, overwrite=overwrite, mode='w')
-
-    # create a copy of the dictionary
     d = dict(dic)
-
-    # remove the comments and core header key from dictionary
     comments = d.pop("_comments")
     corehdr = d.pop("_coreheader")
 
-    # write out the core headers
-    for line in corehdr:
-        f.write(line)
-        f.write("\n")
+    with io.BytesIO() as encoded, io.TextIOWrapper(encoded) as records:
+        for line in corehdr:
+            records.write(line + "\n")
+        for line in comments:
+            records.write(line + "\n")
+        for key in sorted(d):
+            write_jcamp_pair(records, key, d[key])
+        records.write("##END=")
+        records.flush()
 
-    # write out the comments
-    for line in comments:
-        f.write(line)
-        f.write("\n")
-
-    keys = sorted([i for i in d.keys()])
-
-    # write out each key,value pair
-    for key in keys:
-        write_jcamp_pair(f, key, d[key])
-
-    # write ##END= and close the file
-    f.write("##END=")
-    f.close()
+        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='wb') as f:
+            f.write(encoded.getvalue())
 
 
 def write_jcamp_pair(f, key, value):
@@ -2551,23 +2536,21 @@ def write_jcamp_pair(f, key, value):
     a line might actually be more than one line of text for arrays.
     """
 
-    # the parameter name and such
-    line = f"##${key}= "
-
-    # need to be checked first since isinstance(bool, int) == True
-    if isinstance(value, bool):  # yes or no
-        if value:
-            line += "yes"
+    new_sequence = isinstance(value, (np.ndarray, tuple))
+    if isinstance(value, np.ndarray):
+        if value.ndim > 1:
+            raise TypeError(f"Bruker JCAMP arrays must be flat for {key!r}")
+        if value.ndim == 0:
+            value = value[()]
+            if isinstance(value, (list, tuple, np.ndarray)):
+                raise TypeError(f"Bruker JCAMP requires a scalar for {key!r}")
+            if isinstance(value, str) and ("\n" in value or "\r" in value):
+                raise TypeError(f"Unsupported multiline Bruker JCAMP array text for {key!r}")
         else:
-            line += "no"
+            value = list(value)
 
-    elif isinstance(value, (float, int)):  # simple numbers
-        line += repr(value)
-
-    elif isinstance(value, str):  # string
-        line += f"<{value}>"
-
-    elif isinstance(value, list):
+    line = f"##${key}= "
+    if isinstance(value, (list, tuple)):
         # write out the current line
         line += f"(0..{len(value) - 1!r})"
         f.write(line)
@@ -2583,10 +2566,10 @@ def write_jcamp_pair(f, key, value):
                 f.write("\n")
                 line = ""
 
-            if isinstance(v, str):
-                to_add = f"<{v}>"
-            else:
-                to_add = repr(v)
+            if (new_sequence and isinstance(v, str)
+                    and any(char.isspace() for char in v)):
+                raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
+            to_add = _format_jcamp_scalar(key, v, strict=new_sequence)
 
             if len(line + " " + to_add) > 80:
                 f.write(line)
@@ -2598,9 +2581,36 @@ def write_jcamp_pair(f, key, value):
             else:
                 line = to_add + " "
 
+    elif value is not None:
+        line += _format_jcamp_scalar(key, value, strict=new_sequence)
+
     # write out the line and a newline character
     f.write(line)
     f.write("\n")
+
+
+def _format_jcamp_scalar(key, value, *, strict):
+    if isinstance(value, np.floating):
+        number = float(value)
+        if number != value:
+            raise TypeError(f"Bruker JCAMP cannot represent the NumPy value for {key!r}")
+        value = number
+    elif isinstance(value, np.generic) and value.dtype.kind in "biuU":
+        value = value.item()
+
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, float):
+        if strict:
+            value = float(value)
+            if np.isnan(value):
+                raise TypeError(f"Bruker JCAMP cannot represent NaN for {key!r}")
+        return repr(value)
+    if isinstance(value, int):
+        return repr(int(value)) if strict else repr(value)
+    if isinstance(value, str):
+        return f"<{value}>"
+    raise TypeError(f"Unsupported Bruker JCAMP value for {key!r}: {type(value).__name__}")
 
 
 # pulse program read/writing functions
