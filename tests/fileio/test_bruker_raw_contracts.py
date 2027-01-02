@@ -7,6 +7,7 @@ These fixtures do not qualify quadrature or pulse-program interpretation.
 """
 
 import itertools
+import os
 import struct
 
 import numpy as np
@@ -167,6 +168,83 @@ def test_declared_shape_mismatch_and_lazy_size_guard(tmp_path, cplex):
     np.testing.assert_array_equal(flat, expected.ravel())
     with pytest.raises(ValueError, match='shape does not agree'):
         bruker.read_binary_lowmem(path, (2, 7), cplex)
+
+
+@pytest.mark.parametrize('path_form', ['absolute', 'trailing_slash', 'relative', 'cwd'])
+def test_read_pdata_finds_acqus_for_equivalent_paths(tmp_path, monkeypatch, path_form):
+    experiment = tmp_path / 'exp'
+    processing = experiment / 'pdata' / '1'
+    processing.mkdir(parents=True)
+    (experiment / 'acqus').write_text('##$SFO1= 400.25\n##END=\n')
+    (processing / '1r').write_bytes(struct.pack('<2i', 11, -7))
+    monkeypatch.chdir(processing if path_form == 'cwd' else tmp_path)
+    processed_path = {'absolute': processing, 'trailing_slash': str(processing) + '/',
+                      'relative': 'exp/pdata/1', 'cwd': '.'}[path_form]
+
+    metadata, data = bruker.read_pdata(processed_path, read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata['acqus']['SFO1'] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])
+
+
+def _make_directory_symlink(link, target):
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX symlink/.. path semantics")
+@pytest.mark.parametrize("linked_processing", [False, True])
+def test_read_pdata_symlink_parent_selects_matching_acqus(
+        tmp_path, monkeypatch, linked_processing):
+    actual = tmp_path / "actual"
+    (actual / "nested").mkdir(parents=True)
+    experiment = actual / "exp"
+    processed = experiment / "pdata" / "1"
+    if linked_processing:
+        storage = tmp_path / "other" / "pdata" / "1"
+        storage.mkdir(parents=True)
+        (storage.parent.parent / "acqus").write_text("##$SFO1= 800\n##END=\n")
+        processed.parent.mkdir(parents=True)
+        _make_directory_symlink(processed, storage)
+    else:
+        processed.mkdir(parents=True)
+    (processed / "1r").write_bytes(struct.pack("<2i", 11, -7))
+    (experiment / "acqus").write_text("##$SFO1= 400.25\n##END=\n")
+    decoy = tmp_path / "exp"
+    (decoy / "pdata" / "1").mkdir(parents=True)
+    (decoy / "acqus").write_text("##$SFO1= 900\n##END=\n")
+    _make_directory_symlink(tmp_path / "link", actual / "nested")
+    monkeypatch.chdir(tmp_path)
+
+    metadata, data = bruker.read_pdata("link/../exp/pdata/1", read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata["acqus"]["SFO1"] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])
+
+
+def test_read_pdata_preserves_acqus_next_to_symlinked_processing(tmp_path):
+    experiment = tmp_path / "exp"
+    pdata = experiment / "pdata"
+    pdata.mkdir(parents=True)
+    storage = tmp_path / "storage"
+    storage.mkdir()
+    (experiment / "acqus").write_text("##$SFO1= 400.25\n##END=\n")
+    (storage / "1r").write_bytes(struct.pack("<2i", 11, -7))
+    processed = pdata / "1"
+    _make_directory_symlink(processed, storage)
+
+    metadata, data = bruker.read_pdata(processed, read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata["acqus"]["SFO1"] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])
 
 
 @pytest.mark.parametrize('reader', [bruker.read, bruker.read_lowmem])
