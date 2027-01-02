@@ -25,8 +25,11 @@ Recheck axes, acquisitions and baselines
   complex frequency-domain direct axis. Re-read 4D plane series that
   appeared empty or truncated. Check axis order, shape and quadrature
   before reprocessing. Some uncalibrated 4D crops still require separate
-  validation. Regenerate 4D streams whose headers recorded the wrong
-  real fourth-axis size from their original samples and metadata.
+  validation. For a plane series whose recorded storage sizes agree
+  with its file count, recheck shapes against the stored planes if
+  the calibration sizes differ. Regenerate 4D streams whose headers
+  recorded the wrong real fourth-axis size from their original samples
+  and metadata.
 * Rewrite Bruker parameter files from the original metadata if NumPy
   values were dropped or written incorrectly. Unsupported values raise
   ``TypeError``. Bare ``yes`` and ``no`` in arrays are read as booleans.
