@@ -7,6 +7,7 @@ These fixtures do not qualify quadrature or pulse-program interpretation.
 """
 
 import itertools
+import os
 import struct
 
 import numpy as np
@@ -195,6 +196,7 @@ def _make_directory_symlink(link, target):
         pytest.skip("directory symlinks are unavailable")
 
 
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX symlink/.. path semantics")
 @pytest.mark.parametrize("linked_processing", [False, True])
 def test_read_pdata_symlink_parent_selects_matching_acqus(
         tmp_path, monkeypatch, linked_processing):
