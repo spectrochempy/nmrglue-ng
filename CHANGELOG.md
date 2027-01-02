@@ -11,6 +11,10 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Subtract polynomial baselines from real 1D and 2D Pipe data with
+  `pipe_proc.poly`, using one-based fit regions or nodes, or automatic
+  selection. Write the float32 result with the original axis calibration and
+  refreshed extrema. (#463)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)

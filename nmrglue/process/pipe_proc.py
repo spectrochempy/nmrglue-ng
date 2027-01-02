@@ -3436,11 +3436,143 @@ def ml(dic, data):
     raise NotImplementedError
 
 
-def poly(dic, data):
+def poly(
+    dic, data, *, degree, regions=None, nodes=None, auto=False,
+    window=None, exclude_regions=None, noise_sigma=None, threshold=None,
+    background_fraction=None,
+):
+    """Subtract a polynomial baseline along the last stored Pipe axis.
+
+    Parameters
+    ----------
+    dic : dict
+        NMRPipe header. The last stored axis must be real and in the frequency
+        domain. On success, the extrema and scale flag are updated in place.
+    data : array_like
+        Nonempty real 1D spectrum or 2D array, with one spectrum per row.
+        The input is not modified.
+    degree : int
+        Nonnegative polynomial degree.
+    regions : iterable of (int, int), optional
+        Inclusive, one-based fit regions. Supply either regions or nodes in
+        explicit mode. Overlapping regions do not increase a sample's weight.
+    nodes : iterable of int, optional
+        Exact one-based fit points, without averaging or duplicate weighting.
+    auto : bool, optional
+        Select the fit support with :func:`proc_bl.poly_fd_auto`.
+    window : int, optional
+        Odd window length in points. Required in automatic mode.
+    exclude_regions : iterable of (int, int), optional
+        Inclusive, one-based regions excluded from automatic selection and fit.
+    noise_sigma, threshold, background_fraction : float, optional
+        Automatic selection parameters with the defaults and meaning of
+        :func:`proc_bl.poly_fd_auto`. The initial background fraction is not a
+        minimum final fraction as in NMRPipe POLY.
+
+    Returns
+    -------
+    ndic : dict
+        The supplied header with extrema set from the returned array.
+    ndata : ndarray
+        Corrected data of the same shape, in Pipe float32. The baseline is
+        subtracted from the entire trace in either mode.
     """
-    Polynomial Baseline Correction
-    """
-    raise NotImplementedError
+    data = np.asarray(data)
+    if data.ndim not in (1, 2) or not data.size or data.dtype.kind not in "iuf":
+        raise ValueError("poly requires nonempty real 1D or 2D data")
+    _validate_poly_header(dic, data.shape)
+
+    if not isinstance(auto, (bool, np.bool_)):
+        raise TypeError("auto must be a boolean")
+    size = data.shape[-1]
+    auto_options = {
+        "noise_sigma": noise_sigma,
+        "threshold": threshold,
+        "background_fraction": background_fraction,
+    }
+    options = {name: value for name, value in auto_options.items() if value is not None}
+    if auto:
+        if regions is not None or nodes is not None:
+            raise ValueError("automatic mode does not accept regions or nodes")
+        if window is None:
+            raise ValueError("automatic mode requires window")
+        exclude_mask = None
+        if exclude_regions is not None:
+            exclude_mask = _poly_region_mask(exclude_regions, size)
+        corrected, _, _ = proc_bl.poly_fd_auto(
+            data, degree=degree, window=window, exclude_mask=exclude_mask,
+            axis=-1, **options,
+        )
+    else:
+        if window is not None or exclude_regions is not None or options:
+            raise ValueError("automatic options require auto=True")
+        if (regions is None) == (nodes is None):
+            raise ValueError("explicit mode requires exactly one of regions or nodes")
+        if nodes is not None:
+            regions = ((point, point) for point in nodes)
+        baseline_mask = _poly_region_mask(regions, size)
+        if not baseline_mask.any():
+            raise ValueError("explicit support must contain at least one point")
+        corrected = proc_bl.poly_fd(data, degree=degree, baseline_mask=baseline_mask, axis=-1)
+
+    with np.errstate(over="ignore", under="ignore"):
+        result = corrected.astype(np.float32)
+    if not np.isfinite(result).all():
+        raise ValueError("corrected data must be finite in Pipe float32")
+    return update_minmax(dic, result), result
+
+
+def _validate_poly_header(dic, shape):
+    if dic.get("FDDIMCOUNT") != len(shape) or dic.get("FDSIZE") != shape[-1]:
+        raise ValueError("FDDIMCOUNT and FDSIZE must match the data shape")
+
+    order = dic.get("FDDIMORDER")
+    if (
+        not isinstance(order, (list, tuple, np.ndarray))
+        or np.ndim(order) != 1
+        or len(order) < len(shape)
+    ):
+        raise ValueError("FDDIMORDER must identify the stored dimensions")
+
+    if len(shape) == 1:
+        expected_order = (2,)
+    else:
+        transposed = dic.get("FDTRANSPOSED")
+        if transposed not in (0, 1):
+            raise ValueError("FDTRANSPOSED must be 0 or 1 for 2D data")
+        expected_order = (1, 2) if transposed else (2, 1)
+
+    for index, dimension in enumerate(expected_order, start=1):
+        if order[index - 1] != dimension or dic.get(f"FDDIMORDER{index}") != dimension:
+            raise ValueError("FDDIMORDER is inconsistent with the Pipe storage order")
+
+    active = f"FDF{expected_order[0]}"
+    if dic.get(active + "FTFLAG") != 1 or dic.get(active + "QUADFLAG") != 1:
+        raise ValueError(f"{active} must be real and in the frequency domain")
+
+    if len(shape) == 2:
+        quad = dic.get("FDQUADFLAG")
+        if quad not in (0, 1):
+            raise ValueError("FDQUADFLAG must be 0 or 1 for 2D data")
+        rows_per_spectrum = 2 if quad == 0 else 1
+        spectra, extra_rows = divmod(shape[0], rows_per_spectrum)
+        if dic.get("FDSPECNUM") != spectra or extra_rows:
+            raise ValueError("FDSPECNUM and FDQUADFLAG must match the stored row count")
+
+
+def _poly_region_mask(regions, size):
+    mask = np.zeros(size, dtype=bool)
+    for start, stop in regions:
+        for point in (start, stop):
+            if not isinstance(point, numbers.Integral) or isinstance(
+                point, (bool, np.bool_, np.timedelta64),
+            ):
+                raise TypeError("Pipe point coordinates must be integers")
+        start, stop = int(start), int(stop)
+        if not 1 <= start <= stop <= size:
+            raise ValueError(f"Pipe point coordinates must satisfy 1 <= start <= stop <= {size}")
+        mask[start - 1:stop] = True
+    return mask
 
 
 def xyz2zyx(dic, data):
