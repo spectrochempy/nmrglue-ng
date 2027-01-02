@@ -6,7 +6,7 @@ used by multiple nmrglue.fileio modules.
 
 import numbers
 import os
-import string
+import re
 import itertools
 from functools import reduce
 import operator
@@ -176,9 +176,17 @@ class unit_conversion():
         """
         Convert string with units to points
         """
-        units = s.strip(string.digits + string.whitespace + "." + "-").upper()
-        val = float(s.strip(string.ascii_letters + string.whitespace + "%"))
-        return self.__unit2pnt(val, units)
+        match = re.fullmatch(
+            r"\s*([a-zA-Z]+|%)?\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+            r"\s*([a-zA-Z]+|%)?\s*",
+            s,
+        )
+        if match is None:
+            raise ValueError(f"invalid value with units: {s!r}")
+        prefix, value, suffix = match.groups()
+        if bool(prefix) == bool(suffix):
+            raise ValueError(f"invalid value with units: {s!r}")
+        return self.__unit2pnt(float(value), prefix or suffix)
 
     def __convert(self, val, unit=None):
         """

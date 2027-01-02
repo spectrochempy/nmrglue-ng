@@ -358,3 +358,10 @@ def test_data_nd_slicing_after_transform():
     assert_array_equal(transposed[0], transposed_expected[0])
     assert_array_equal(transposed[0, 1], transposed_expected[0, 1])
     assert_array_equal(transposed[0, 1, 1], transposed_expected[0, 1, 1])
+
+
+@pytest.mark.parametrize("text, hz", [("+125 Hz", 125.), ("-1.25e2Hz", -125.),
+                                      ("Hz 1.25E+2", 125.), (".125e3 Hz", 125.)])
+def test_unit_strings_accept_signed_and_scientific_notation(text, hz):
+    uc = ng.fileiobase.unit_conversion(8, False, 800., 400., 0.)
+    assert uc.f(text) == uc.f(hz, "Hz")
