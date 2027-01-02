@@ -7,6 +7,9 @@ used by multiple nmrglue.fileio modules.
 import numbers
 import os
 import re
+import stat
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
 import itertools
 from functools import reduce
 import operator
@@ -491,6 +494,39 @@ def open_towrite(filename, overwrite=False, mode='wb'):
         os.makedirs(p)
 
     return open(filename, mode)
+
+@contextmanager
+def _write_with_safe_overwrite(filename, overwrite=False):
+    """Replace an existing, singly linked regular file after writing it."""
+    if not overwrite:
+        with open_towrite(filename) as stream:
+            yield stream
+        return
+
+    filename = os.fsdecode(filename)
+    try:
+        existing = os.lstat(filename)
+    except FileNotFoundError:
+        existing = None
+
+    directory = os.path.realpath(os.path.dirname(filename) or ".")
+    # Keep direct writes for links and streams. On macOS, a redirected
+    # /dev/fd path can appear to be a regular file even to lstat.
+    if (existing is None or not stat.S_ISREG(existing.st_mode)
+            or existing.st_nlink != 1 or directory == "/dev/fd"):
+        with open_towrite(filename, overwrite=True) as stream:
+            yield stream
+        return
+
+    # Check destination permissions without truncating it.
+    os.close(os.open(filename, os.O_WRONLY))
+    with TemporaryDirectory(prefix=".nmrglue-", dir=directory) as staging:
+        staged = os.path.join(staging, "data")
+        with open(staged, "wb") as stream:
+            yield stream
+        os.chmod(staged, stat.S_IMODE(existing.st_mode))
+        os.replace(staged, filename)
+
 
 ################################################
 # numpy ndarray emulation and helper functions #

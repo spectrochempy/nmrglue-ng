@@ -113,3 +113,75 @@ def test_multifile_4d_reads_planes_after_outer_axis_transpose(tmp_path, axis_ord
         assert restored.dtype == data.dtype
         assert restored.shape == shape
         np.testing.assert_array_equal(restored[:], data)
+
+
+@pytest.mark.parametrize("mask_name", ["plane%03d.ft4", "plane%02d_%03d.ft4"])
+@pytest.mark.parametrize("shape", [(4, 8, 3, 5), (1, 8, 3, 5)])
+def test_multifile_4d_preserves_stored_extent_and_real_xy(tmp_path, mask_name, shape):
+    # EXT without -sw can leave both Z calibration sizes stale (FTSIZE 6,
+    # TDSIZE 3) while changing stored Z to 8. X and Y are real; Z is complex.
+    header = np.zeros(512, dtype="<f4")
+    header[2], header[9] = 2.345, 4
+    header[24:28] = [2, 1, 3, 4]
+    header[[54, 55, 56]] = 1
+    header[[13, 31]] = 1
+    header[200], header[388], header[201] = 6, 3, shape[0]
+    header[[15, 32, 219, 99, 442]] = [
+        shape[1], shape[0], shape[2], shape[3], shape[0] * shape[1],
+    ]
+    data = np.arange(np.prod(shape), dtype="<f4").reshape(shape)
+
+    mask = str(tmp_path / mask_name)
+    for a in range(shape[0]):
+        for z in range(shape[1]):
+            number = (a + 1, z + 1) if mask_name.count("%") == 2 else a * shape[1] + z + 1
+            (tmp_path / (mask_name % number)).write_bytes(
+                header.tobytes() + data[a, z].tobytes())
+
+    _, eager = pipe.read(mask)
+    _, lazy = pipe.read_lowmem(mask)
+    assert eager.shape == lazy.shape == shape
+    np.testing.assert_array_equal(eager, data)
+    np.testing.assert_array_equal(lazy[:, -1], np.squeeze(data[:, -1]))
+
+
+@pytest.mark.parametrize("mask_name", ["plane%03d.ft4", "plane%02d_%03d.ft4"])
+@pytest.mark.parametrize("frequency", [False, True])
+@pytest.mark.parametrize("missing_last_plane", [False, True])
+def test_multifile_4d_reads_legacy_real_fourth_axis(
+        tmp_path, mask_name, frequency, missing_last_plane):
+    shape = (4, 6, 3, 5)
+    header = np.zeros(512, dtype="<f4")
+    header[2], header[9] = 2.345, 4
+    header[24:28] = [2, 1, 3, 4]
+    header[[51, 54, 55, 56, 106]] = 1
+    header[[13, 31]] = int(frequency)
+    header[[200, 201, 388, 389]] = [shape[1], shape[0], shape[1], shape[0]]
+    # Older nmrglue emitted FDF4SIZE=1 and a count based on that value.
+    header[[15, 32, 219, 99, 442]] = [shape[1], 1, shape[2], shape[3], shape[1]]
+    data = np.arange(np.prod(shape), dtype="<f4").reshape(shape)
+
+    mask = str(tmp_path / mask_name)
+    for a in range(shape[0]):
+        for z in range(shape[1]):
+            number = (a + 1, z + 1) if mask_name.count("%") == 2 else a * shape[1] + z + 1
+            (tmp_path / (mask_name % number)).write_bytes(
+                header.tobytes() + data[a, z].tobytes())
+
+    if missing_last_plane:
+        last_index = (shape[0], shape[1]) if mask_name.count("%") == 2 else shape[0] * shape[1]
+        (tmp_path / (mask_name % last_index)).unlink()
+
+    _, lazy = pipe.read_lowmem(mask)
+    assert lazy.shape == shape
+    if missing_last_plane:
+        with pytest.raises(OSError, match="File not found"):
+            pipe.pipe_4d(mask, fcheck=True)
+        with pytest.raises(FileNotFoundError):
+            pipe.read(mask)
+        np.testing.assert_array_equal(lazy[-1, -2], data[-1, -2])
+    else:
+        _, eager = pipe.read(mask)
+        assert eager.shape == shape
+        np.testing.assert_array_equal(eager, data)
+        np.testing.assert_array_equal(lazy[:], data)
