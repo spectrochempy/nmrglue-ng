@@ -31,7 +31,7 @@ def test_multifile_4d_uses_outer_axis_domains(tmp_path, mask_name, time,
 
 @pytest.mark.parametrize("mask_name", ["plane%03d.ft4", "plane%02d_%03d.ft4"])
 @pytest.mark.parametrize("swap_outer", [False, True])
-@pytest.mark.parametrize("crop", [None, "plain", "calibrated"])
+@pytest.mark.parametrize("crop", [None, "plain", "no_count", "calibrated", "bad_size"])
 def test_multifile_4d_reads_mixed_domain_plane_bytes(tmp_path, mask_name,
                                                      swap_outer, crop):
     shape = (4, 6, 3, 5)
@@ -61,8 +61,14 @@ def test_multifile_4d_reads_mixed_domain_plane_bytes(tmp_path, mask_name,
     if crop is not None:
         header[[ft_size, td_size]] = [6, 3]
         header[real_ft] = shape[0]
-    if crop == "calibrated":
+    if crop == "no_count":
+        header[442] = 0
+    if crop in ("calibrated", "bad_size"):
         header[[x1, xn]] = [2, 4]
+    if crop == "calibrated":
+        header[td_size] = 2
+    if crop == "bad_size":
+        header[15] = 1
 
     mask = str(tmp_path / mask_name)
     for a in range(shape[0]):

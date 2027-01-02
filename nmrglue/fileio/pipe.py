@@ -1991,15 +1991,16 @@ class pipestream_3d(fileiobase.data_nd):
 def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
     quadrature_factor = (2, 1)[int(dic[axis + 'QUADFLAG'])]
     real = quadrature_factor == 1
-    if stored > 0 and dic[axis + 'XN'] > 0:
-        return stored
-
-    # An uncalibrated extraction may only update the stored sizes. Retain
-    # a previously readable extent when the plane count corroborates it.
-    if has_stored_shape:
-        legacy_size = dic[axis + ('FTSIZE' if real else 'TDSIZE')]
-        if stored == int(legacy_size * quadrature_factor):
+    legacy_size = int(dic[axis + ('FTSIZE' if real else 'TDSIZE')] * quadrature_factor)
+    if dic[axis + 'XN'] > 0:
+        if has_stored_shape:
             return stored
+        if legacy_size > 0:
+            return legacy_size
+
+    # An uncalibrated extraction may only update the stored sizes.
+    if has_stored_shape and stored == legacy_size:
+        return stored
 
     size = dic[axis + ('FTSIZE' if dic[axis + 'FTFLAG'] else 'TDSIZE')]
     return int(size * quadrature_factor)
@@ -2051,8 +2052,9 @@ class pipe_4d(fileiobase.data_nd):
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
         stored_z, stored_a = int(dic['FDF3SIZE']), int(dic['FDF4SIZE'])
+        plane_count = int(dic["FDFILECOUNT"])
         has_stored_shape = (stored_z > 0 and stored_a > 0
-                            and stored_z * stored_a == dic["FDFILECOUNT"])
+                            and (plane_count == 0 or stored_z * stored_a == plane_count))
         lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape)
         lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape)
         fshape = [lenA, lenZ, *fshape]
