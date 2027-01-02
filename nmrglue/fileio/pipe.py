@@ -285,7 +285,7 @@ def guess_udic(dic, data):
     return udic
 
 
-def create_dic(udic, datetimeobj=datetime.datetime.now()):
+def create_dic(udic, datetimeobj=None):
     """
     Create a NMRPipe parameter dictionary from universal dictionary
 
@@ -309,6 +309,8 @@ def create_dic(udic, datetimeobj=datetime.datetime.now()):
     fileiobase._reject_ascending_axes(udic, "NMRPipe")
     # create the blank dictionary
     dic = create_empty_dic()    # create the empty dictionary
+    if datetimeobj is None:
+        datetimeobj = datetime.datetime.now()
     dic = datetime2dic(datetimeobj, dic)  # add the datetime to the dictionary
 
     # fill global dictionary parameters

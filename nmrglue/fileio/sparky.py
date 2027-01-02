@@ -102,7 +102,7 @@ def guess_udic(dic, data):
     return udic
 
 
-def create_dic(udic, datetimeobj=datetime.datetime.now(), user='user'):
+def create_dic(udic, datetimeobj=None, user='user'):
     """
     Create a Sparky parameter dictionary from universal dictionary.
 
@@ -134,6 +134,8 @@ def create_dic(udic, datetimeobj=datetime.datetime.now(), user='user'):
     dic["encoding"] = 0
     dic["version"] = 2
     dic["owner"] = user
+    if datetimeobj is None:
+        datetimeobj = datetime.datetime.now()
     dic["date"] = datetimeobj.ctime()
     dic["comment"] = ''
     dic["scratch"] = ''
