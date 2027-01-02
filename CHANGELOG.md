@@ -11,19 +11,36 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Read NMRPipe 3D plane series with the recorded direct-axis quadrature.
+  Re-read original planes if a time-domain real or frequency-domain
+  complex series was decoded with the wrong direct-axis size or type. (#465)
 - Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
   Recreate existing conversions built from kHz coordinates and remove any
   compensating rescaling of the input. (#464)
+- Preserve the real fourth-axis size when generating NMRPipe 4D headers.
+  Regenerate streams with affected headers from their original data. (#466)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
+- Read the third and fourth dimensions of NMRPipe 4D plane series
+  using their recorded time or frequency domain. Preserve applicable
+  extracted plane extents. Re-read the original planes if a series
+  previously appeared empty or truncated. (#467)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)
+- Preserve NumPy scalars, flat arrays, and tuples in Bruker JCAMP
+  parameter files. Unsupported parameter values raise `TypeError`.
+  Bare `yes` and `no` in arrays are decoded as booleans. Use `<yes>` and
+  `<no>` for literal text. Rewrite affected files from the original metadata. (#468)
 - Select signal-free regions automatically for a polynomial 1D baseline
   with `proc_bl.poly_fd_auto`. Supply a window width and optional exclusions.
   The correction returns the fitted baseline and selected mask for
   inspection. (#460)
+- Preserve fractional apodization weights on integer input, including
+  partial NMRPipe windows. Use the returned floating-point array for
+  integer input. Wide integer samples beyond available floating-point
+  precision raise an error. Reprocess affected traces from the original FIDs. (#469)
 - Fit and subtract a polynomial baseline from a real 1D spectrum with
   `proc_bl.poly_fd`. Set the degree and a boolean mask of signal-free
   points, and optionally return the fitted baseline. The former one-argument

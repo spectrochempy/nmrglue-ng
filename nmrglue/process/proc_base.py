@@ -22,6 +22,39 @@ pi = np.pi
 #########################
 
 
+def _apodization_dtype(dtype):
+    if dtype.kind not in "biu":
+        return dtype
+    return np.dtype("float64" if dtype.itemsize <= 4 else np.longdouble)
+
+
+def _check_apodization_precision(data, dtype, weights=None):
+    if data.dtype.kind not in "iu" or data.dtype.itemsize <= 4 or not data.size:
+        return
+    exact_limit = 2 ** (np.finfo(dtype).nmant + 1)
+    if exact_limit >= 2 ** 64:
+        return
+    if weights is not None and np.any(weights == 0):
+        data = data[..., weights != 0]
+
+    signed = data.dtype.kind == "i"
+    values = data.compressed() if np.ma.isMaskedArray(data) else data
+    wide = values > exact_limit
+    if signed:
+        wide |= values < -exact_limit
+    samples = values[wide]
+    converted = samples.astype(dtype)
+    upper_bound = float(2 ** (np.iinfo(data.dtype).bits - signed))
+    if (np.any(converted >= upper_bound)
+            or not np.array_equal(converted.astype(data.dtype), samples)):
+        raise ValueError("integer samples exceed the exact precision available for apodization")
+
+
+def _apply_apodization(data, weights):
+    _check_apodization_precision(data, weights.dtype, weights)
+    return weights * data
+
+
 def em(data, lb=0.0, inv=False, rev=False):
     """
     Exponential apodization
@@ -52,12 +85,13 @@ def em(data, lb=0.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
-    apod = np.exp(-pi * np.arange(data.shape[-1]) * lb).astype(data.dtype)
+    dtype = _apodization_dtype(data.dtype)
+    apod = np.exp(-pi * np.arange(data.shape[-1]) * lb).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod   # invert apodization
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 def gm(data, g1=0.0, g2=0.0, g3=0.0, inv=False, rev=False):
@@ -108,15 +142,16 @@ def gm(data, g1=0.0, g2=0.0, g3=0.0, inv=False, rev=False):
     value is retained for numerical compatibility with NMRPipe.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
     e = pi * np.arange(size) * g1
     g = 0.6 * pi * g2 * (g3 * (size - 1) - np.arange(size))
-    apod = np.exp(e - g * g).astype(data.dtype)
+    apod = np.exp(e - g * g).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 def gmb(data, a=0.0, b=0.0, inv=False, rev=False):
@@ -147,14 +182,15 @@ def gmb(data, a=0.0, b=0.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
     apod = np.exp(-a * np.arange(size) - b *
-                  np.arange(size) ** 2).astype(data.dtype)
+                  np.arange(size) ** 2).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 def jmod(data, e=0.0, off=0.0, end=0.0, inv=False, rev=False):
@@ -188,15 +224,16 @@ def jmod(data, e=0.0, off=0.0, end=0.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
-    apod = (np.exp(-e * np.arange(size)).astype(data.dtype) *
+    apod = (np.exp(-e * np.arange(size)).astype(dtype) *
             np.sin(pi * off + pi * (end - off) * np.arange(size) /
-                   (size - 1)).astype(data.dtype))
+                   (size - 1)).astype(dtype))
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 def sp(data, off=0, end=1.0, pow=1.0, inv=False, rev=False):
@@ -230,14 +267,15 @@ def sp(data, off=0, end=1.0, pow=1.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
     apod = np.power(np.sin(pi * off + pi * (end - off) * np.arange(size) /
-                    (size - 1)).astype(data.dtype), pow).astype(data.dtype)
+                    (size - 1)).astype(dtype), pow).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 sine = sp
@@ -283,15 +321,16 @@ def tm(data, t1=0.0, t2=0.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
     t1, t2 = _point_count(t1), _point_count(t2)
     apod = np.concatenate((np.linspace(0, 1, t1), np.ones(size - t1 - t2),
-                           np.linspace(1, 0, t2))).astype(data.dtype)
+                           np.linspace(1, 0, t2))).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 def tri(data, loc="auto", lHi=0.0, rHi=0.0, inv=False, rev=False):
@@ -329,17 +368,18 @@ def tri(data, loc="auto", lHi=0.0, rHi=0.0, inv=False, rev=False):
         Array of NMR data with apodization applied.
 
     """
+    dtype = _apodization_dtype(data.dtype)
     size = data.shape[-1]
     if loc == "auto":
         loc = int(size / 2.)
     loc = _point_count(loc)
     apod = np.concatenate((np.linspace(lHi, 1., loc), np.linspace(1., rHi,
-                          size - loc + 1)[1:])).astype(data.dtype)
+                          size - loc + 1)[1:])).astype(dtype)
     if rev:
         apod = apod[::-1]
     if inv:
         apod = 1 / apod
-    return apod * data
+    return _apply_apodization(data, apod)
 
 
 ###################
