@@ -186,3 +186,51 @@ def test_read_pdata_finds_acqus_for_equivalent_paths(tmp_path, monkeypatch, path
 
     assert metadata['acqus']['SFO1'] == 400.25
     np.testing.assert_array_equal(data, [11, -7])
+
+
+def _make_directory_symlink(link, target):
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable")
+
+
+def test_read_pdata_symlink_parent_selects_matching_acqus(tmp_path, monkeypatch):
+    actual = tmp_path / "actual"
+    (actual / "nested").mkdir(parents=True)
+    experiment = actual / "exp"
+    processed = experiment / "pdata" / "1"
+    processed.mkdir(parents=True)
+    (processed / "1r").write_bytes(struct.pack("<2i", 11, -7))
+    (experiment / "acqus").write_text("##$SFO1= 400.25\n##END=\n")
+    decoy = tmp_path / "exp"
+    (decoy / "pdata" / "1").mkdir(parents=True)
+    (decoy / "acqus").write_text("##$SFO1= 900\n##END=\n")
+    _make_directory_symlink(tmp_path / "link", actual / "nested")
+    monkeypatch.chdir(tmp_path)
+
+    metadata, data = bruker.read_pdata("link/../exp/pdata/1", read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata["acqus"]["SFO1"] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])
+
+
+def test_read_pdata_preserves_acqus_next_to_symlinked_processing(tmp_path):
+    experiment = tmp_path / "exp"
+    pdata = experiment / "pdata"
+    pdata.mkdir(parents=True)
+    storage = tmp_path / "storage"
+    storage.mkdir()
+    (experiment / "acqus").write_text("##$SFO1= 400.25\n##END=\n")
+    (storage / "1r").write_bytes(struct.pack("<2i", 11, -7))
+    processed = pdata / "1"
+    _make_directory_symlink(processed, storage)
+
+    metadata, data = bruker.read_pdata(processed, read_procs=False,
+                                      shape=(2,), submatrix_shape=(2,),
+                                      scale_data=False)
+
+    assert metadata["acqus"]["SFO1"] == 400.25
+    np.testing.assert_array_equal(data, [11, -7])

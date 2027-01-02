@@ -1346,17 +1346,21 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         dic = dict()
 
     if read_acqus:
-        # If acqus files were not listed check in the usual place.
-        acqus_dir = os.path.dirname(os.path.dirname(os.path.abspath(dir)))
         if acqus_files is not None:
-            acqus_dic = read_acqus_file(dir, acqus_files)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
-
-        elif os.path.isdir(acqus_dir):
-            acqus_dic = read_acqus_file(acqus_dir)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
+            dic = _merge_dict(dic, read_acqus_file(dir, acqus_files))
+        else:
+            processing_dir = os.path.abspath(dir)
+            try:
+                same_directory = os.path.samefile(dir, processing_dir)
+            except OSError:
+                same_directory = False
+            if not same_directory:
+                # Lexically removing '..' after a symlink can select a
+                # different experiment from the one containing the data.
+                processing_dir = os.path.realpath(dir)
+            acqus_dir = os.path.dirname(os.path.dirname(processing_dir))
+            if os.path.isdir(acqus_dir):
+                dic = _merge_dict(dic, read_acqus_file(acqus_dir))
 
     # determine shape and complexity for direct dim if needed
     if submatrix_shape is None or shape is None:
