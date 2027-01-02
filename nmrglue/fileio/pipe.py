@@ -2034,7 +2034,7 @@ class pipe_4d(fileiobase.data_nd):
         # find the length of the third dimension
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
         quadrature_factor = [2, 1][int(dic[f3 + 'QUADFLAG'])]
-        if dic[f3 + 'QUADFLAG']:
+        if dic[f3 + 'FTFLAG']:
             lenZ = int(dic[f3 + 'FTSIZE'] * quadrature_factor)
         else:
             lenZ = int(dic[f3 + 'TDSIZE'] * quadrature_factor)
@@ -2043,7 +2043,7 @@ class pipe_4d(fileiobase.data_nd):
         # find the length of the fourth dimension
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
         quadrature_factor = [2, 1][int(dic[f4 + 'QUADFLAG'])]
-        if dic[f4 + 'QUADFLAG']:
+        if dic[f4 + 'FTFLAG']:
             lenA = int(dic[f4 + 'FTSIZE'] * quadrature_factor)
         else:
             lenA = int(dic[f4 + 'TDSIZE'] * quadrature_factor)
