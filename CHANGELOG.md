@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Preserve the caller's Bruker component list and report missing explicitly
+  requested components when none can be read. (#483)
+
 - Preserve text with spaces and angle brackets in Bruker parameter arrays.
   (#482)
 
