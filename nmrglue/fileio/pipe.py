@@ -589,7 +589,10 @@ def read_lowmem(filename):
     write_lowmem : Write NMRPipe files using minimal amounts of memory.
 
     """
-    filename = os.fspath(filename)
+    if isinstance(filename, os.PathLike):
+        filename = os.fsdecode(filename)
+    else:
+        filename = os.fspath(filename)
     if filename.count("%") == 1:
         filemask = filename
         filename = filename % 1

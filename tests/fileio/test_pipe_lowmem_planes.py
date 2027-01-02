@@ -96,3 +96,15 @@ def test_read_lowmem_accepts_path_objects():
     _, expected = pipe.read(path)
     _, actual = pipe.read_lowmem(path)
     np.testing.assert_array_equal(actual[:], expected)
+
+
+def test_read_lowmem_accepts_pathlike_with_bytes():
+    path = ROOT / "nmrpipe_2d_freq.ft2"
+
+    class BytePath:
+        def __fspath__(self):
+            return bytes(path)
+
+    _, expected = pipe.read(path)
+    _, actual = pipe.read_lowmem(BytePath())
+    np.testing.assert_array_equal(actual[:], expected)
