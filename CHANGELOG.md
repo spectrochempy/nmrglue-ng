@@ -11,16 +11,19 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
-- Preserve NumPy scalars, flat arrays, and tuples in Bruker JCAMP
-  parameter files. Unsupported parameter values raise `TypeError`.
-  Bare `yes` and `no` in arrays are decoded as booleans. Use `<yes>` and
-  `<no>` for literal text. Rewrite affected files from the original metadata. (#468)
+- Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
+  Recreate existing conversions built from kHz coordinates and remove any
+  compensating rescaling of the input. (#464)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)
+- Preserve NumPy scalars, flat arrays, and tuples in Bruker JCAMP
+  parameter files. Unsupported parameter values raise `TypeError`.
+  Bare `yes` and `no` in arrays are decoded as booleans. Use `<yes>` and
+  `<no>` for literal text. Rewrite affected files from the original metadata. (#468)
 - Select signal-free regions automatically for a polynomial 1D baseline
   with `proc_bl.poly_fd_auto`. Supply a window width and optional exclusions.
   The correction returns the fitted baseline and selected mask for
