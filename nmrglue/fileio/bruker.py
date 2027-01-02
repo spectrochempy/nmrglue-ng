@@ -427,15 +427,8 @@ def read(dir=".", bin_file=None, acqus_files=None, pprog_file=None, shape=None,
         acqus_dic = read_acqus_file(dir, acqus_files)
         dic = _merge_dict(dic, acqus_dic)
 
-    if pprog_file is None:
-        pprog_file = "pulseprogram"
-
-    # read the pulse program and add to the dictionary
     if read_pulseprogram:
-        try:
-            dic["pprog"] = read_pprog(os.path.join(dir, pprog_file))
-        except:
-            warn('Error reading the pulse program')
+        _read_optional_pulseprogram(dic, dir, pprog_file)
 
     # determine file size and add to the dictionary
     dic["FILE_SIZE"] = os.stat(os.path.join(dir, bin_file)).st_size
@@ -564,12 +557,8 @@ def read_lowmem(dir=".", bin_file=None, acqus_files=None, pprog_file=None,
         acqus_dic = read_acqus_file(dir, acqus_files)
         dic = _merge_dict(dic, acqus_dic)
 
-    if pprog_file is None:
-        pprog_file = "pulseprogram"
-
-    # read the pulse program and add to the dictionary
     if read_pulseprogram:
-        dic["pprog"] = read_pprog(os.path.join(dir, pprog_file))
+        _read_optional_pulseprogram(dic, dir, pprog_file)
 
     # determine file size and add to the dictionary
     dic["FILE_SIZE"] = os.stat(os.path.join(dir, bin_file)).st_size
@@ -2626,6 +2615,15 @@ def read_pprog(filename):
     ========    ===========================================================
     var         dictionary of variables assigned in pulseprogram
     incr        list of lists containing increment times
+def _read_optional_pulseprogram(dic, directory, filename):
+    if filename is None:
+        filename = "pulseprogram"
+    try:
+        dic["pprog"] = read_pprog(os.path.join(directory, filename))
+    except (OSError, ValueError, IndexError):
+        warn("Error reading the pulse program", stacklevel=3)
+
+
     loop        list of loop multipliers
     phase       list of lists containing phase elements
     ph_extra    list of lists containing comments at the end of phase lines
