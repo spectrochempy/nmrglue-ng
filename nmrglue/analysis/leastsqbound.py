@@ -8,7 +8,6 @@ from numpy import abs as absolute, atleast_1d, atleast_2d, nextafter, spacing, z
 from numpy.linalg import inv, LinAlgError
 
 from scipy.optimize import leastsq
-from scipy.optimize._numdiff import approx_derivative
 from scipy.linalg import norm, qr
 
 
@@ -597,6 +596,9 @@ def leastsqbound(func, x0, args=(), bounds=None, Dfun=None, full_output=0,
     numerical_covariance = Dfun is None and any(lo is not None or hi is not None for lo, hi in bounds)
     if info in (1, 2, 3, 4) and can_transform and (numerical_covariance or restarted):
         if Dfun is None:
+            # Only numerical covariance needs SciPy's private bounded stencil.
+            from scipy.optimize._numdiff import approx_derivative
+
             lower = array([-inf if lo is None else lo for lo, hi in bounds])
             upper = array([inf if hi is None else hi for lo, hi in bounds])
             scale = minimum(maximum(1., absolute(x)), upper - lower)
