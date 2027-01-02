@@ -76,6 +76,16 @@ def guess_udic(dic, data):
     return udic
 
 
+def _parameter_in_hertz(parameters, key):
+    value = parameters[key]
+    units = parameters.get("info", {}).get(key, {}).get("units")
+    if units and units[0][1:] == (1, "hertz"):
+        prefix = units[0][0]
+        if prefix != "none":
+            value *= 10 ** ConversionTable.unit_prefix_table[prefix.capitalize()]
+    return value
+
+
 def add_axis_to_udic(udic, dic, udim):
     """
     Adds information to a universal dictionary based on
@@ -98,8 +108,9 @@ def add_axis_to_udic(udic, dic, udim):
     # The JDF header lists X (direct) first, while NumPy puts it last.
     axis_prefix = dimension_names(dic)[::-1][udim]
     header_axis = "xyzabcde".index(axis_prefix)
-    udic[udim]["sw"] = dic["parameters"][f"{axis_prefix}_sweep"]
-    udic[udim]["obs"] =  dic['parameters'][f'{axis_prefix}_freq'] / 1e6
+    parameters = dic["parameters"]
+    udic[udim]["sw"] = _parameter_in_hertz(parameters, f"{axis_prefix}_sweep")
+    udic[udim]["obs"] = _parameter_in_hertz(parameters, f"{axis_prefix}_freq") / 1e6
     udic[udim]["car"] = dic["parameters"][f"{axis_prefix}_offset"] * udic[udim]["obs"]
     udic[udim]["label"] = dic["parameters"][f"{axis_prefix}_domain"]
     udic[udim]["encoding"] = dic["header"]["data_axis_type"][header_axis]
@@ -600,8 +611,14 @@ class IOBuffer:
         unit = []
         for i in range(size):
             byte = self.read_byte()
-            prefix = self.conversion_table.prefix[byte >> 4]
+            # Delta File Format 1.2 defines the high nibble as a signed enum.
+            prefix_code = byte >> 4
+            if prefix_code >= 8:
+                prefix_code -= 16
+            prefix = self.conversion_table.prefix[prefix_code]
             power = byte & 0b00001111
+            if power >= 8:
+                power -= 16
             base = self.conversion_table.base[self.read_int8()]
             unit.append((prefix, power, base))
         return unit
@@ -699,13 +716,12 @@ class ConversionTable:
         5: "femto",
         6: "atto",
         7: "zepto",
-        15: "None",
     }
 
     unit_prefix_table = {
         "Yotta": 24,
-        "Exa": 21,
-        "Zetta": 18,
+        "Exa": 18,
+        "Zetta": 21,
         "Pecta": 15,
         "Tera": 12,
         "Giga": 9,

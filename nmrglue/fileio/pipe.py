@@ -732,8 +732,8 @@ def read_4D(filemask):
 
     """
     dic, data = read_lowmem_4D(filemask)
-    data = data[:, :, :, :]  # read all the data
-    return dic, data
+    # Lazy indexing historically squeezes singleton axes.
+    return dic, data[:].reshape(data.shape)
 
 
 def read_lowmem_4D(filemask):
@@ -1983,7 +1983,7 @@ class pipestream_3d(fileiobase.data_nd):
 # do it for you.
 
 
-def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
+def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape, plane_count):
     quadrature_factor = (2, 1)[int(dic[axis + 'QUADFLAG'])]
     real = quadrature_factor == 1
     legacy_size = int(dic[axis + ('FTSIZE' if real else 'TDSIZE')] * quadrature_factor)
@@ -1993,8 +1993,9 @@ def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
         if legacy_size > 0:
             return legacy_size
 
-    # An uncalibrated extraction may only update the stored sizes.
-    if has_stored_shape and stored == legacy_size:
+    # An uncalibrated extraction can leave both calibration sizes stale.
+    # Prefer the stored dimensions when the series reports a matching count.
+    if has_stored_shape and (plane_count > 0 or stored == legacy_size):
         return stored
 
     size = dic[axis + ('FTSIZE' if dic[axis + 'FTFLAG'] else 'TDSIZE')]
@@ -2041,8 +2042,16 @@ class pipe_4d(fileiobase.data_nd):
         fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         # find the shape of the first two dimensions
-        dic = fdata2dic(fdata)  # create the dictionary
-        fshape = list(find_shape(dic))[-2:]
+        dic = fdata2dic(fdata)
+        direct = "FDF" + str(int(dic["FDDIMORDER1"]))
+        self.cplex = dic[direct + "QUADFLAG"] != 1.0
+        self.dtype = np.dtype('complex64' if self.cplex else 'float32')
+        lenX, lenY = int(dic["FDSIZE"]), int(dic["FDSPECNUM"])
+        if not self.cplex and dic["FDQUADFLAG"] == 0:
+            # Outer quadrature can set the global flag even for real XY
+            # planes. Retain the legacy doubled Y only when needed.
+            if os.path.getsize(filename) != 4 * (512 + lenY * lenX):
+                lenY *= 2
 
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
@@ -2050,9 +2059,20 @@ class pipe_4d(fileiobase.data_nd):
         plane_count = int(dic["FDFILECOUNT"])
         has_stored_shape = (stored_z > 0 and stored_a > 0
                             and (plane_count == 0 or stored_z * stored_a == plane_count))
-        lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape)
-        lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape)
-        fshape = [lenA, lenZ, *fshape]
+        lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape, plane_count)
+        lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape, plane_count)
+
+        # Older nmrglue headers could leave FDF4SIZE at 1 for a real
+        # fourth axis and derive FDFILECOUNT from that same wrong size.
+        if lenA == stored_a == 1 and dic[f4 + "QUADFLAG"] == 1 and dic[f4 + "XN"] == 0:
+            calibrated_a = int(dic[f4 + ("FTSIZE" if dic[f4 + "FTFLAG"] else "TDSIZE")])
+            if self.singleindex:
+                extra_indices = range(lenZ + 1, calibrated_a * lenZ + 1)
+            else:
+                extra_indices = ((a, z) for a in range(2, calibrated_a + 1)
+                                 for z in range(1, lenZ + 1))
+            if any(os.path.isfile(filemask % index) for index in extra_indices):
+                lenA = calibrated_a
 
         # check that all files exist if fcheck is set
         if fcheck:
@@ -2065,20 +2085,10 @@ class pipe_4d(fileiobase.data_nd):
                     if os.path.exists(fname) is False:
                         raise OSError("File not found: " + str(fname))
 
-        # check last axis quadrature
-        fn = "FDF" + str(int(dic["FDDIMORDER1"]))
-        if dic[fn + "QUADFLAG"] == 1.0:
-            self.cplex = False
-            self.dtype = np.dtype('float32')
-        else:
-            self.cplex = True
-            self.dtype = np.dtype('complex64')
-            fshape[3] = fshape[3] // 2
-
         # finalize
         self.filemask = filemask
         self.order = order
-        self.fshape = fshape
+        self.fshape = (lenA, lenZ, lenY, lenX)
         self.__setdimandshape__()   # set ndim and shape attributes
 
     def __fcopy__(self, order):
