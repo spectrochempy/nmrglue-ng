@@ -30,6 +30,8 @@ the file with nmrglue.
 from functools import reduce
 import operator
 import os
+from pathlib import Path
+import re
 from warnings import warn
 
 import numpy as np
@@ -427,15 +429,8 @@ def read(dir=".", bin_file=None, acqus_files=None, pprog_file=None, shape=None,
         acqus_dic = read_acqus_file(dir, acqus_files)
         dic = _merge_dict(dic, acqus_dic)
 
-    if pprog_file is None:
-        pprog_file = "pulseprogram"
-
-    # read the pulse program and add to the dictionary
     if read_pulseprogram:
-        try:
-            dic["pprog"] = read_pprog(os.path.join(dir, pprog_file))
-        except:
-            warn('Error reading the pulse program')
+        _read_optional_pulseprogram(dic, dir, pprog_file)
 
     # determine file size and add to the dictionary
     dic["FILE_SIZE"] = os.stat(os.path.join(dir, bin_file)).st_size
@@ -564,12 +559,8 @@ def read_lowmem(dir=".", bin_file=None, acqus_files=None, pprog_file=None,
         acqus_dic = read_acqus_file(dir, acqus_files)
         dic = _merge_dict(dic, acqus_dic)
 
-    if pprog_file is None:
-        pprog_file = "pulseprogram"
-
-    # read the pulse program and add to the dictionary
     if read_pulseprogram:
-        dic["pprog"] = read_pprog(os.path.join(dir, pprog_file))
+        _read_optional_pulseprogram(dic, dir, pprog_file)
 
     # determine file size and add to the dictionary
     dic["FILE_SIZE"] = os.stat(os.path.join(dir, bin_file)).st_size
@@ -692,18 +683,15 @@ def read_procs_file(dir='.', procs_files=None):
         if not procs_files:
             # procs not found in the given dir, try look adding pdata to the dir path
 
-            if os.path.isdir(os.path.join(dir, 'pdata')):
-                pdata_folders = [folder for folder in
-                                 os.walk(os.path.join(dir, 'pdata'))][0][1]
-                if '1' in pdata_folders:
-                    pdata_path = os.path.join(dir, 'pdata', '1')
-                else:
-                    pdata_path = os.path.join(dir, 'pdata', pdata_folders[0])
-
-            for f in ["procs", "proc2s", "proc3s", "proc4s"]:
-                pf = os.path.join(pdata_path, f)
-                if os.path.isfile(pf):
-                    procs_files.append(pf)
+            pdata_root = os.path.join(dir, 'pdata')
+            _, pdata_folders, _ = next(os.walk(pdata_root), (None, (), None))
+            if pdata_folders:
+                pdata_path = os.path.join(
+                    pdata_root, '1' if '1' in pdata_folders else pdata_folders[0])
+                for f in ["procs", "proc2s", "proc3s", "proc4s"]:
+                    pf = os.path.join(pdata_path, f)
+                    if os.path.isfile(pf):
+                        procs_files.append(pf)
 
     else:
         # proc paths were explicitly given
@@ -776,6 +764,11 @@ def write(dir, dic, data, bin_file=None, acqus_files=None, procs_files=None,
         directory where pdata_folder is an integer. procN and procNs files are
         stored inside pdata_folder. pdata_folder=False (or =0) does not make the
         pdata folder and pdata_folder=True makes folder '1'.
+
+    Notes
+    -----
+    Acquisition and processing parameter files follow :func:`write_jcamp`
+    when overwriting. Binary and pulse-program files are written directly.
 
     See Also
     --------
@@ -1334,9 +1327,10 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         else:
             raise OSError("No Bruker binary file could be found in %s" % (dir))
 
-    for f in bin_files.copy():
-        if not os.path.isfile(os.path.join(dir, f)):
-            bin_files.remove(f)
+    available_files = [f for f in bin_files if os.path.isfile(os.path.join(dir, f))]
+    if bin_files and not available_files:
+        raise OSError("No Bruker binary file could be found in %s" % (dir))
+    bin_files = available_files
 
     if read_procs:
         # read the procs_files and add to the dictionary
@@ -1346,17 +1340,20 @@ def read_pdata(dir=".", bin_files=None, procs_files=None, read_procs=True,
         dic = dict()
 
     if read_acqus:
-        # If acqus files were not listed check in the usual place.
-        acqus_dir = os.path.dirname(os.path.dirname(dir))
         if acqus_files is not None:
-            acqus_dic = read_acqus_file(dir, acqus_files)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
-
-        elif os.path.isdir(acqus_dir):
-            acqus_dic = read_acqus_file(acqus_dir)
-            # Merge the two dicts.
-            dic = _merge_dict(dic, acqus_dic)
+            dic = _merge_dict(dic, read_acqus_file(dir, acqus_files))
+        else:
+            processing_dir = Path(dir).absolute()
+            parts = processing_dir.parts
+            if ".." in parts:
+                # Resolve '..' using filesystem semantics, while keeping
+                # links in the remaining named experiment path intact.
+                prefix_length = len(parts) - parts[::-1].index("..")
+                processing_dir = Path(*parts[:prefix_length]).resolve()
+                processing_dir = processing_dir.joinpath(*parts[prefix_length:])
+            acqus_dir = processing_dir.parent.parent
+            if os.path.isdir(acqus_dir):
+                dic = _merge_dict(dic, read_acqus_file(acqus_dir))
 
     # determine shape and complexity for direct dim if needed
     if submatrix_shape is None or shape is None:
@@ -2420,7 +2417,29 @@ def parse_jcamp_line(line, f):
     key = line[3:line.index("=")]
     text = line[line.index("=") + 1:].lstrip()
 
-    if "<" in text:   # string
+    array_header = r"\(\s*[+-]?\d+\s*\.\.\s*([+-]?\d+)\s*\)"
+    if "<" in text:
+        array = re.match(array_header, text)
+    else:
+        array = re.search(array_header, text)
+    if array is not None:
+        num = int(array[1]) + 1
+        value = []
+        row = text[array.end():]
+        while True:
+            # A closing delimiter is followed by whitespace or the end of
+            # the row. Earlier angle brackets can be literal label text.
+            for token in re.findall(r"<.*?>(?=\s|$)|\S+", row):
+                if token.startswith("<") and not token.endswith(">"):
+                    raise ValueError("Malformed Bruker array string")
+                value.append(parse_jcamp_value(token))
+            if len(value) >= num:
+                break
+            row = f.readline()
+            if row == "":
+                raise ValueError("Unexpected end of file in Bruker array parameter")
+
+    elif "<" in text:   # string
         while ">" not in text:      # grab additional text until ">" in string
             nline = f.readline()
             if nline == "":
@@ -2428,22 +2447,8 @@ def parse_jcamp_line(line, f):
             text += "\n" + nline.rstrip()
         value = text[1:-1]  # remove < and >
 
-    elif "(" in text:   # array
-        num = int(line[line.index("..") + 2:line.index(")")]) + 1
-        value = []
-        rline = line[line.index(")") + 1:]
-
-        # extract value from remainder of line
-        for t in rline.split():
-            value.append(parse_jcamp_value(t))
-
-        # parse additional lines as necessary
-        while len(value) < num:
-            nline = f.readline()
-            if nline == "":
-                raise ValueError("Unexpected end of file in Bruker array parameter")
-            for t in nline.rstrip().split():
-                value.append(parse_jcamp_value(t))
+    elif "(" in text:
+        raise ValueError("Malformed Bruker array header")
 
     else:   # simple value
         value = parse_jcamp_value(text)
@@ -2502,8 +2507,15 @@ def write_jcamp(dic, filename, overwrite=False):
     filename : str
         Filename of JCAMP-DX file to write
     overwrite : bool, optional
-        True to overwrite an existing file, False will raise a Warning if the
-        file already exists.
+        True to replace an existing writable file after writing succeeds.
+        Atomic replacement requires write access to its directory.
+        False raises an OSError if the file already exists.
+
+    Notes
+    -----
+    A regular destination without additional links is replaced after writing.
+    Permission bits are retained, while ownership is that of a newly created
+    file. Links and streams are written directly.
 
     See Also
     --------
@@ -2525,7 +2537,7 @@ def write_jcamp(dic, filename, overwrite=False):
         records.write("##END=")
         records.flush()
 
-        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='wb') as f:
+        with fileiobase._write_with_safe_overwrite(filename, overwrite) as f:
             f.write(encoded.getvalue())
 
 
@@ -2566,8 +2578,7 @@ def write_jcamp_pair(f, key, value):
                 f.write("\n")
                 line = ""
 
-            if (new_sequence and isinstance(v, str)
-                    and any(char.isspace() for char in v)):
+            if isinstance(v, str) and re.search(r">\s|[\r\n]", v):
                 raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
             to_add = _format_jcamp_scalar(key, v, strict=new_sequence)
 
@@ -2614,6 +2625,15 @@ def _format_jcamp_scalar(key, value, *, strict):
 
 
 # pulse program read/writing functions
+
+def _read_optional_pulseprogram(dic, directory, filename):
+    if filename is None:
+        filename = "pulseprogram"
+    try:
+        dic["pprog"] = read_pprog(os.path.join(directory, filename))
+    except (OSError, ValueError, IndexError):
+        warn("Error reading the pulse program", stacklevel=3)
+
 
 def read_pprog(filename):
     """
@@ -2859,12 +2879,7 @@ def read_nuslist(dirc=".", fname="nuslist"):
     except FileNotFoundError:
         raise FileNotFoundError(f"nuslist file ({fname}) not found in directory {dirc}")
 
-    converted_nuslist = []
-    for line in nuslist:
-        numbers = tuple(int(i) for i in line.split())
-        converted_nuslist.append(numbers)
-
-    return converted_nuslist
+    return [tuple(map(int, line.split())) for line in nuslist if line.strip()]
 
 # Read Bruker VD delays list
 
@@ -2874,7 +2889,7 @@ def read_vdlist(dirc, fname='vdlist'):
     This function reads a Bruker 'vdlist' file from a specified directory and
     returns a list of variable delay (vd) times in seconds.
     The 'vdlist' file contains delay times used in NMR relaxation
-    experiments, typically ns, ms, ms, or s. This function converts all delays
+    experiments, typically ns, µs, ms, or s. This function converts all delays
     to seconds for consistency.
 
     Parameters
@@ -2903,25 +2918,20 @@ def read_vdlist(dirc, fname='vdlist'):
             " that you have provided the 'acqu' directory, not the 'pdata' directory."
         )
 
-    # Read vdlist file
-    with open(vdlist_file, 'r') as f:
-        vdlist = f.readlines()
-        for i in range(len(vdlist)):
-            if 'n' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('n', 'e-9')
-            elif 'u' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('u', 'e-6')
-            elif 'm' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('m', 'e-3')
-            elif 's' in vdlist[i]:
-                vdlist[i] = vdlist[i].replace('s', 'e0')
-            else:
-                vdlist[i] = vdlist[i].replace('\n', '')
+    units = {"": 1., "s": 1., "n": 1e-9, "ns": 1e-9, "u": 1e-6,
+             "us": 1e-6, "µs": 1e-6, "m": 1e-3, "ms": 1e-3}
+    delays = []
+    with open(vdlist_file, encoding="utf-8") as f:
+        for line in f:
+            delay = line.strip()
+            if delay:
+                numeric = delay.rstrip("nsumµ").rstrip()
+                unit = delay[len(numeric):].strip()
+                if unit not in units:
+                    raise ValueError(f"Invalid vdlist unit: {unit!r}")
+                delays.append(float(numeric) * units[unit])
+    return delays
 
-    # Convert to floats
-    vdlist = [float(i) for i in vdlist]
-
-    return vdlist
 
 def guess_topspin_version(dic):
     """

@@ -2,7 +2,6 @@
 Functions to convert between NMR file formats
 """
 
-import datetime
 from warnings import warn
 
 import numpy as np
@@ -311,7 +310,7 @@ class converter:
 
         return dic, self.__returndata()
 
-    def to_pipe(self, datetimeobj=datetime.datetime.now()):
+    def to_pipe(self, datetimeobj=None):
         """
         Return NMRPipe format data.
 
@@ -402,7 +401,7 @@ class converter:
 
         return dic, self.__returndata()
 
-    def to_sparky(self, datetimeobj=datetime.datetime.now(), user='user'):
+    def to_sparky(self, datetimeobj=None, user='user'):
         """
         Return Sparky format data.
 

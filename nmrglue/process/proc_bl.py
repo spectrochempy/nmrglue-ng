@@ -33,9 +33,12 @@ def base(data, nl, nw=0):
     ndata : ndarray
         NMR data with first order baseline correction applied.  For 2D data
         baseline correction is applied for each trace along the last
-        dimension.
+        dimension. Integer and boolean inputs return a new floating-point
+        array. Floating-point and complex 2D inputs are corrected in place.
 
     """
+    if data.dtype.kind in 'biu':
+        data = data.astype('float64')
     if data.ndim == 1:
         data = data - calc_bl_linear(data, nl, nw)
     else:   # for 2D array loop over traces
@@ -64,7 +67,7 @@ def calc_bl_linear(x, nl, nw=0):
         Base calculated using linear approximation between nodes.
 
     """
-    bl = np.zeros_like(x)
+    bl = np.zeros_like(x, dtype=np.float64 if x.dtype.kind in 'biu' else x.dtype)
     for i in range(len(nl) - 1):
         # minimum and maximum index
         start = nl[i]
@@ -96,7 +99,9 @@ def cbf(data, last=10, apply=slice(None)):
     Returns
     -------
     ndata : 1D or 2D ndarray
-        NMR data with a constant baseline subtracted.
+        NMR data with a constant baseline subtracted. Integer and boolean
+        inputs return a new floating-point array. Floating-point and complex
+        2D inputs are corrected in place.
 
     """
     # calculate the correction
@@ -106,6 +111,8 @@ def cbf(data, last=10, apply=slice(None)):
     if size == 0:
         raise ValueError("cannot estimate baseline from an empty trace")
     n = min(size, int(size * last // 100) + 1)
+    if data.dtype.kind in 'biu':
+        data = data.astype('float64')
     corr = data[..., -n:].mean(axis=-1)
 
     # apply correction
@@ -133,11 +140,15 @@ def cbf_explicit(data, calc=slice(None), apply=slice(None)):
     Returns
     -------
     ndata : 1D or 2D ndarray
-        NMR data with a constant baseline subtracted.
+        NMR data with a constant baseline subtracted. Integer and boolean
+        inputs return a new floating-point array. Floating-point and complex
+        2D inputs are corrected in place.
 
     """
     # calculate correction
     n = len(range(data.shape[-1])[calc])
+    if data.dtype.kind in 'biu':
+        data = data.astype('float64')
     corr = data[..., calc].sum(axis=-1) / n
 
     # apply correction

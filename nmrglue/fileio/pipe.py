@@ -285,7 +285,7 @@ def guess_udic(dic, data):
     return udic
 
 
-def create_dic(udic, datetimeobj=datetime.datetime.now()):
+def create_dic(udic, datetimeobj=None):
     """
     Create a NMRPipe parameter dictionary from universal dictionary
 
@@ -309,6 +309,8 @@ def create_dic(udic, datetimeobj=datetime.datetime.now()):
     fileiobase._reject_ascending_axes(udic, "NMRPipe")
     # create the blank dictionary
     dic = create_empty_dic()    # create the empty dictionary
+    if datetimeobj is None:
+        datetimeobj = datetime.datetime.now()
     dic = datetime2dic(datetimeobj, dic)  # add the datetime to the dictionary
 
     # fill global dictionary parameters
@@ -733,8 +735,8 @@ def read_4D(filemask):
 
     """
     dic, data = read_lowmem_4D(filemask)
-    data = data[:, :, :, :]  # read all the data
-    return dic, data
+    # Lazy indexing historically squeezes singleton axes.
+    return dic, data[:].reshape(data.shape)
 
 
 def read_lowmem_4D(filemask):
@@ -795,7 +797,10 @@ def write(filename, dic, data, overwrite=False):
     that this value is 0.0 for standard non-data stream files, and 1.0 for data
     stream files or an file may be written with an incorrect header.
 
-    Set overwrite to True to overwrite files that exist.
+    With overwrite enabled, an existing regular file without additional
+    links is replaced after its write succeeds. This requires write access
+    to its directory and preserves the mode bits, while ownership is that
+    of a newly created file. Links and streams are written directly.
 
     See Also
     --------
@@ -895,6 +900,11 @@ def write_lowmem(filename, dic, data, overwrite=False):
         Set True to overwrite files, False will raise a Warning if file
         exists.
 
+    Notes
+    -----
+    Overwrite uses the same replacement and permission rules as
+    :func:`write`. A multi-file series is written one plane at a time.
+
     See Also
     --------
     write : Write a NMRPipe file to disk.
@@ -926,17 +936,15 @@ def write_lowmem_2D(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenY, lenX = data.shape
-    for y in range(lenY):
-        put_trace(fh, data[y])
-    fh.close()
+        # put data trace by trace
+        lenY, lenX = data.shape
+        for y in range(lenY):
+            put_trace(fh, data[y])
 
 
 def write_lowmem_3D(filename, dic, data, overwrite=False):
@@ -957,11 +965,10 @@ def write_lowmem_3D(filename, dic, data, overwrite=False):
     lenZ, lenY, lenX = data.shape
     for z in range(lenZ):
         # open the file to store the 2D plane
-        fh = fileiobase.open_towrite(filename % (z + 1), overwrite=overwrite)
-        put_fdata(fh, fdata)
-        for y in range(lenY):
-            put_trace(fh, data[z, y])
-        fh.close()
+        with fileiobase._write_with_safe_overwrite(filename % (z + 1), overwrite) as fh:
+            put_fdata(fh, fdata)
+            for y in range(lenY):
+                put_trace(fh, data[z, y])
 
 
 def write_lowmem_3Ds(filename, dic, data, overwrite=False):
@@ -971,18 +978,16 @@ def write_lowmem_3Ds(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenZ, lenY, lenX = data.shape
-    for z in range(lenZ):
-        for y in range(lenY):
-            put_trace(fh, data[z, y])
-    fh.close()
+        # put data trace by trace
+        lenZ, lenY, lenX = data.shape
+        for z in range(lenZ):
+            for y in range(lenY):
+                put_trace(fh, data[z, y])
 
 
 def write_lowmem_4D(filename, dic, data, overwrite=False):
@@ -1009,11 +1014,10 @@ def write_lowmem_4D(filename, dic, data, overwrite=False):
                 fname = filename % (a * lenZ + z + 1)
             else:
                 fname = filename % (a + 1, z + 1)
-            fh = fileiobase.open_towrite(fname, overwrite=overwrite)
-            put_fdata(fh, fdata)
-            for y in range(lenY):
-                put_trace(fh, data[a, z, y])
-            fh.close()
+            with fileiobase._write_with_safe_overwrite(fname, overwrite) as fh:
+                put_fdata(fh, fdata)
+                for y in range(lenY):
+                    put_trace(fh, data[a, z, y])
 
 
 def write_lowmem_4Ds(filename, dic, data, overwrite=False):
@@ -1023,19 +1027,17 @@ def write_lowmem_4Ds(filename, dic, data, overwrite=False):
     See :py:func:`write_lowmem` for documentation.
 
     """
-    fh = fileiobase.open_towrite(filename, overwrite=overwrite)
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as fh:
+        # create the fdata array and put to disk
+        fdata = dic2fdata(dic)
+        put_fdata(fh, fdata)
 
-    # create the fdata array and put to disk
-    fdata = dic2fdata(dic)
-    put_fdata(fh, fdata)
-
-    # put data trace by trace
-    lenA, lenZ, lenY, lenX = data.shape
-    for a in range(lenA):
-        for z in range(lenZ):
-            for y in range(lenY):
-                put_trace(fh, data[a, z, y])
-    fh.close()
+        # put data trace by trace
+        lenA, lenZ, lenY, lenX = data.shape
+        for a in range(lenA):
+            for z in range(lenZ):
+                for y in range(lenY):
+                    put_trace(fh, data[a, z, y])
 
 
 ###############
@@ -1074,10 +1076,9 @@ def put_data(filename, fdata, data, overwrite=False):
         raise TypeError('fdata.dtype is not float32')
 
     # write the file
-    f = fileiobase.open_towrite(filename, overwrite=overwrite)
-    f.write(fdata.tobytes())
-    f.write(data.tobytes())
-    f.close()
+    with fileiobase._write_with_safe_overwrite(filename, overwrite) as f:
+        f.write(fdata.tobytes())
+        f.write(data.tobytes())
 
 
 def write_slice_3D(filemask, dic, data, shape, slices):
@@ -1985,7 +1986,7 @@ class pipestream_3d(fileiobase.data_nd):
 # do it for you.
 
 
-def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
+def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape, plane_count):
     quadrature_factor = (2, 1)[int(dic[axis + 'QUADFLAG'])]
     real = quadrature_factor == 1
     legacy_size = int(dic[axis + ('FTSIZE' if real else 'TDSIZE')] * quadrature_factor)
@@ -1995,8 +1996,9 @@ def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
         if legacy_size > 0:
             return legacy_size
 
-    # An uncalibrated extraction may only update the stored sizes.
-    if has_stored_shape and stored == legacy_size:
+    # An uncalibrated extraction can leave both calibration sizes stale.
+    # Prefer the stored dimensions when the series reports a matching count.
+    if has_stored_shape and (plane_count > 0 or stored == legacy_size):
         return stored
 
     size = dic[axis + ('FTSIZE' if dic[axis + 'FTFLAG'] else 'TDSIZE')]
@@ -2043,8 +2045,16 @@ class pipe_4d(fileiobase.data_nd):
         fdata, self.bswap = _get_fdata_and_bswap(filename)
 
         # find the shape of the first two dimensions
-        dic = fdata2dic(fdata)  # create the dictionary
-        fshape = list(find_shape(dic))[-2:]
+        dic = fdata2dic(fdata)
+        direct = "FDF" + str(int(dic["FDDIMORDER1"]))
+        self.cplex = dic[direct + "QUADFLAG"] != 1.0
+        self.dtype = np.dtype('complex64' if self.cplex else 'float32')
+        lenX, lenY = int(dic["FDSIZE"]), int(dic["FDSPECNUM"])
+        if not self.cplex and dic["FDQUADFLAG"] == 0:
+            # Outer quadrature can set the global flag even for real XY
+            # planes. Retain the legacy doubled Y only when needed.
+            if os.path.getsize(filename) != 4 * (512 + lenY * lenX):
+                lenY *= 2
 
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
@@ -2052,9 +2062,20 @@ class pipe_4d(fileiobase.data_nd):
         plane_count = int(dic["FDFILECOUNT"])
         has_stored_shape = (stored_z > 0 and stored_a > 0
                             and (plane_count == 0 or stored_z * stored_a == plane_count))
-        lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape)
-        lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape)
-        fshape = [lenA, lenZ, *fshape]
+        lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape, plane_count)
+        lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape, plane_count)
+
+        # Older nmrglue headers could leave FDF4SIZE at 1 for a real
+        # fourth axis and derive FDFILECOUNT from that same wrong size.
+        if lenA == stored_a == 1 and dic[f4 + "QUADFLAG"] == 1 and dic[f4 + "XN"] == 0:
+            calibrated_a = int(dic[f4 + ("FTSIZE" if dic[f4 + "FTFLAG"] else "TDSIZE")])
+            if self.singleindex:
+                extra_indices = range(lenZ + 1, calibrated_a * lenZ + 1)
+            else:
+                extra_indices = ((a, z) for a in range(2, calibrated_a + 1)
+                                 for z in range(1, lenZ + 1))
+            if any(os.path.isfile(filemask % index) for index in extra_indices):
+                lenA = calibrated_a
 
         # check that all files exist if fcheck is set
         if fcheck:
@@ -2067,20 +2088,10 @@ class pipe_4d(fileiobase.data_nd):
                     if os.path.exists(fname) is False:
                         raise OSError("File not found: " + str(fname))
 
-        # check last axis quadrature
-        fn = "FDF" + str(int(dic["FDDIMORDER1"]))
-        if dic[fn + "QUADFLAG"] == 1.0:
-            self.cplex = False
-            self.dtype = np.dtype('float32')
-        else:
-            self.cplex = True
-            self.dtype = np.dtype('complex64')
-            fshape[3] = fshape[3] // 2
-
         # finalize
         self.filemask = filemask
         self.order = order
-        self.fshape = fshape
+        self.fshape = (lenA, lenZ, lenY, lenX)
         self.__setdimandshape__()   # set ndim and shape attributes
 
     def __fcopy__(self, order):
