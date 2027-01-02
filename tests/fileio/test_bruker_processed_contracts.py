@@ -186,13 +186,20 @@ def test_explicit_processed_overrides_and_acquisition_file_selection(
         kwargs['shape'] = shape
     if geometry in ['submatrix', 'both']:
         kwargs['submatrix_shape'] = tile
-    selected = ['2rr']
+    selected = ['2rr', 'missing']
     header, actual = bruker.read_pdata(
         str(tmp_path), bin_files=selected, acqus_files=['acqus'],
         big=big, isfloat=isfloat, **kwargs)
-    assert selected == ['2rr']
+    assert selected == ['2rr', 'missing']
     assert header['acqus'] == {'_coreheader': ['##TITLE= synthetic acqus'],
                                '_comments': [], 'AQ_mod': 0, 'TD': 8}
     np.testing.assert_array_equal(actual, _values(shape, 0))
     assert (tmp_path / '2rr').read_bytes() == raw
     assert (tmp_path / 'acqus').read_text() == acquisition
+
+
+def test_read_pdata_reports_when_none_of_the_requested_components_exist(tmp_path):
+    requested = ["2rr", "2ii"]
+    with pytest.raises(OSError, match="No Bruker binary file"):
+        bruker.read_pdata(tmp_path, bin_files=requested)
+    assert requested == ["2rr", "2ii"]
