@@ -31,6 +31,7 @@ from functools import reduce
 import operator
 import os
 from pathlib import Path
+import re
 from warnings import warn
 
 import numpy as np
@@ -2415,7 +2416,29 @@ def parse_jcamp_line(line, f):
     key = line[3:line.index("=")]
     text = line[line.index("=") + 1:].lstrip()
 
-    if "<" in text:   # string
+    array_header = r"\(\s*[+-]?\d+\s*\.\.\s*([+-]?\d+)\s*\)"
+    if "<" in text:
+        array = re.match(array_header, text)
+    else:
+        array = re.search(array_header, text)
+    if array is not None:
+        num = int(array[1]) + 1
+        value = []
+        row = text[array.end():]
+        while True:
+            # A closing delimiter is followed by whitespace or the end of
+            # the row. Earlier angle brackets can be literal label text.
+            for token in re.findall(r"<.*?>(?=\s|$)|\S+", row):
+                if token.startswith("<") and not token.endswith(">"):
+                    raise ValueError("Malformed Bruker array string")
+                value.append(parse_jcamp_value(token))
+            if len(value) >= num:
+                break
+            row = f.readline()
+            if row == "":
+                raise ValueError("Unexpected end of file in Bruker array parameter")
+
+    elif "<" in text:   # string
         while ">" not in text:      # grab additional text until ">" in string
             nline = f.readline()
             if nline == "":
@@ -2423,22 +2446,8 @@ def parse_jcamp_line(line, f):
             text += "\n" + nline.rstrip()
         value = text[1:-1]  # remove < and >
 
-    elif "(" in text:   # array
-        num = int(line[line.index("..") + 2:line.index(")")]) + 1
-        value = []
-        rline = line[line.index(")") + 1:]
-
-        # extract value from remainder of line
-        for t in rline.split():
-            value.append(parse_jcamp_value(t))
-
-        # parse additional lines as necessary
-        while len(value) < num:
-            nline = f.readline()
-            if nline == "":
-                raise ValueError("Unexpected end of file in Bruker array parameter")
-            for t in nline.rstrip().split():
-                value.append(parse_jcamp_value(t))
+    elif "(" in text:
+        raise ValueError("Malformed Bruker array header")
 
     else:   # simple value
         value = parse_jcamp_value(text)
@@ -2568,8 +2577,7 @@ def write_jcamp_pair(f, key, value):
                 f.write("\n")
                 line = ""
 
-            if (new_sequence and isinstance(v, str)
-                    and any(char.isspace() for char in v)):
+            if isinstance(v, str) and re.search(r">\s|[\r\n]", v):
                 raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
             to_add = _format_jcamp_scalar(key, v, strict=new_sequence)
 

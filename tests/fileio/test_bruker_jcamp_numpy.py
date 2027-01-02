@@ -36,7 +36,7 @@ def test_bruker_parameters_accept_numpy_values(tmp_path):
 
 @pytest.mark.parametrize("value", [object(), np.array([[1, 2]]), np.empty((0, 2)),
                                    [np.complex64(1j)], np.float32(np.nan),
-                                   np.array([np.nan], dtype="float32"), ("a b",),
+                                   np.array([np.nan], dtype="float32"), ("a\nb",),
                                    np.datetime64("2027-01-02", "ns"),
                                    np.timedelta64(5, "ns"), np.array([5], dtype="m8[ns]")])
 def test_bruker_rejects_unrepresentable_parameters(tmp_path, value):
@@ -188,3 +188,34 @@ def test_jcamp_overwrite_keeps_link_and_updates_target(tmp_path, symbolic):
     assert link.is_symlink() == symbolic
     assert os.path.samefile(link, target)
     assert bruker.read_jcamp(target)["TD"] == 128
+
+
+@pytest.mark.parametrize("sequence", [list, tuple, np.array])
+def test_jcamp_roundtrips_array_strings_with_spaces(tmp_path, sequence):
+    filename = tmp_path / "acqus"
+    labels = ["first peak", "13C->1H", "a<b", "a>", "yes"]
+    parameters = {"_coreheader": [], "_comments": [], "LABELS": sequence(labels)}
+    bruker.write_jcamp(parameters, filename)
+    assert bruker.read_jcamp(filename)["LABELS"] == labels
+
+
+def test_parenthesized_parameter_label_is_not_an_array(tmp_path):
+    filename = tmp_path / "acqus"
+    filename.write_text("##$LABEL= (<a..b>, 1)\n##END=\n")
+    assert bruker.read_jcamp(filename)["LABEL"] == "<a..b>, 1"
+
+
+@pytest.mark.parametrize("header", ["(0..3 1 2 3 4", "( 2 )"])
+def test_malformed_array_header_warns_and_is_not_stored(tmp_path, header):
+    filename = tmp_path / "acqus"
+    filename.write_text(f"##$VALUES= {header}\n##$TD= 128\n##END=\n")
+    with pytest.warns(UserWarning, match="Unable to correctly parse line"):
+        parameters = bruker.read_jcamp(filename)
+    assert "VALUES" not in parameters
+    assert parameters["TD"] == 128
+
+
+def test_quoted_array_items_on_header_line_and_following_rows(tmp_path):
+    filename = tmp_path / "acqus"
+    filename.write_text("##$VALUES= (0..2) <first peak>\n<13C->1H> <yes>\n##END=\n")
+    assert bruker.read_jcamp(filename)["VALUES"] == ["first peak", "13C->1H", "yes"]

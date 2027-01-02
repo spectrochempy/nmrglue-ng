@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Preserve text with spaces and angle brackets in Bruker parameter arrays.
+  (#482)
+
 - Run the Python 3.10 autonomous CI profile with the declared NumPy and SciPy
   minimums. (#480)
 
