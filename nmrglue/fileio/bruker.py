@@ -2604,6 +2604,15 @@ def _format_jcamp_scalar(key, value, *, strict):
 
 # pulse program read/writing functions
 
+def _read_optional_pulseprogram(dic, directory, filename):
+    if filename is None:
+        filename = "pulseprogram"
+    try:
+        dic["pprog"] = read_pprog(os.path.join(directory, filename))
+    except (OSError, ValueError, IndexError):
+        warn("Error reading the pulse program", stacklevel=3)
+
+
 def read_pprog(filename):
     """
     Read a Bruker pulse program (pulseprogram) file.
@@ -2615,15 +2624,6 @@ def read_pprog(filename):
     ========    ===========================================================
     var         dictionary of variables assigned in pulseprogram
     incr        list of lists containing increment times
-def _read_optional_pulseprogram(dic, directory, filename):
-    if filename is None:
-        filename = "pulseprogram"
-    try:
-        dic["pprog"] = read_pprog(os.path.join(directory, filename))
-    except (OSError, ValueError, IndexError):
-        warn("Error reading the pulse program", stacklevel=3)
-
-
     loop        list of loop multipliers
     phase       list of lists containing phase elements
     ph_extra    list of lists containing comments at the end of phase lines
