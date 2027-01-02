@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
+  Recreate existing conversions built from kHz coordinates and remove any
+  compensating rescaling of the input. (#464)
 - Preserve the real fourth-axis size when generating NMRPipe 4D headers.
   Regenerate streams with affected headers from their original data. (#466)
 - List every failing trace when a 2D polynomial baseline correction fails,
