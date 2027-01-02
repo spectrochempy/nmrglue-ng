@@ -27,3 +27,52 @@ def test_multifile_4d_uses_outer_axis_domains(tmp_path, mask_name, time,
         assert restored.dtype == data.dtype
         assert restored.shape == shape
         np.testing.assert_array_equal(restored[:], data)
+
+
+@pytest.mark.parametrize("mask_name", ["plane%03d.ft4", "plane%02d_%03d.ft4"])
+@pytest.mark.parametrize("swap_outer", [False, True])
+@pytest.mark.parametrize("crop", [None, "plain", "calibrated"])
+def test_multifile_4d_reads_mixed_domain_plane_bytes(tmp_path, mask_name,
+                                                     swap_outer, crop):
+    shape = (4, 6, 3, 5)
+    ramp = np.arange(np.prod(shape), dtype="float32").reshape(shape)
+    data = ramp + 1j * (-ramp - 2)
+    stored = np.concatenate((data.real, data.imag), axis=-1)
+
+    # Header word offsets and plane layout are defined in NMRPipe's fdatap.h.
+    header = np.zeros(512, dtype="<f4")
+    header[2] = 2.345
+    header[9] = 4
+    header[24:28] = [2, 1, 4, 3] if swap_outer else [2, 1, 3, 4]
+    header[55] = 1
+    header[99] = shape[3]
+    header[219] = shape[2]
+    header[442] = shape[0] * shape[1]
+
+    # The outermost axis is real time-domain; the other is complex frequency-domain.
+    real_size, real_quad, real_ft, real_td = (15, 51, 200, 388) if swap_outer else (32, 54, 201, 389)
+    header[[real_size, real_quad, real_ft, real_td]] = [shape[0], 1, 7, shape[0]]
+    if swap_outer:
+        size, ft_flag, ft_size, td_size, x1, xn = (32, 31, 201, 389, 263, 264)
+    else:
+        size, ft_flag, ft_size, td_size, x1, xn = (15, 13, 200, 388, 261, 262)
+    header[[size, ft_flag, ft_size, td_size]] = [shape[1], 1, 3, 2]
+    if crop is not None:
+        header[[ft_size, td_size]] = [6, 3]
+        header[real_ft] = shape[0]
+    if crop == "calibrated":
+        header[[x1, xn]] = [2, 4]
+
+    mask = str(tmp_path / mask_name)
+    for a in range(shape[0]):
+        for z in range(shape[1]):
+            number = (a + 1, z + 1) if mask_name.count("%") == 2 else a * shape[1] + z + 1
+            (tmp_path / (mask_name % number)).write_bytes(
+                header.tobytes() + stored[a, z].astype("<f4").tobytes()
+            )
+
+    for read in (pipe.read, pipe.read_lowmem):
+        _, restored = read(mask)
+        assert restored.shape == shape
+        assert restored.dtype == data.dtype
+        np.testing.assert_array_equal(restored[:], data)

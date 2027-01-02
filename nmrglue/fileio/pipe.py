@@ -1988,6 +1988,24 @@ class pipestream_3d(fileiobase.data_nd):
 # do it for you.
 
 
+def _pipe_4d_plane_count(dic, axis, has_stored_shape):
+    real = dic[axis + 'QUADFLAG'] == 1
+    quadrature_factor = 1 if real else 2
+    stored = int(dic[axis + 'SIZE'])
+    if stored > 0 and dic[axis + 'XN'] > 0:
+        return stored
+
+    # An uncalibrated extraction may only update the stored sizes. Retain
+    # a previously readable extent when the plane count corroborates it.
+    if has_stored_shape:
+        legacy_size = dic[axis + ('FTSIZE' if real else 'TDSIZE')]
+        if stored == int(legacy_size * quadrature_factor):
+            return stored
+
+    size = dic[axis + ('FTSIZE' if dic[axis + 'FTFLAG'] else 'TDSIZE')]
+    return int(size * quadrature_factor)
+
+
 class pipe_4d(fileiobase.data_nd):
     """
     Emulate a ndarray objects without loading data into memory for low memory
@@ -2031,23 +2049,14 @@ class pipe_4d(fileiobase.data_nd):
         dic = fdata2dic(fdata)  # create the dictionary
         fshape = list(find_shape(dic))[-2:]
 
-        # find the length of the third dimension
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
-        quadrature_factor = [2, 1][int(dic[f3 + 'QUADFLAG'])]
-        if dic[f3 + 'FTFLAG']:
-            lenZ = int(dic[f3 + 'FTSIZE'] * quadrature_factor)
-        else:
-            lenZ = int(dic[f3 + 'TDSIZE'] * quadrature_factor)
-        fshape.insert(0, lenZ)   # insert as leading size of fshape
-
-        # find the length of the fourth dimension
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
-        quadrature_factor = [2, 1][int(dic[f4 + 'QUADFLAG'])]
-        if dic[f4 + 'FTFLAG']:
-            lenA = int(dic[f4 + 'FTSIZE'] * quadrature_factor)
-        else:
-            lenA = int(dic[f4 + 'TDSIZE'] * quadrature_factor)
-        fshape.insert(0, lenA)   # insert as leading size of fshape
+        stored_z, stored_a = dic[f3 + 'SIZE'], dic[f4 + 'SIZE']
+        has_stored_shape = (stored_z > 0 and stored_a > 0
+                            and stored_z * stored_a == dic["FDFILECOUNT"])
+        lenZ = _pipe_4d_plane_count(dic, f3, has_stored_shape)
+        lenA = _pipe_4d_plane_count(dic, f4, has_stored_shape)
+        fshape = [lenA, lenZ, *fshape]
 
         # check that all files exist if fcheck is set
         if fcheck:

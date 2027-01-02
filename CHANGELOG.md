@@ -12,8 +12,9 @@ Versions without a published Git tag describe development or release preparation
 ### Axes and processing
 
 - Read the third and fourth dimensions of NMRPipe 4D plane series
-  using their recorded time or frequency domain. Re-read original
-  planes if a series previously appeared empty or truncated. (#467)
+  using their recorded time or frequency domain. Preserve applicable
+  extracted plane extents. Re-read the original planes if a series
+  previously appeared empty or truncated. (#467)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
