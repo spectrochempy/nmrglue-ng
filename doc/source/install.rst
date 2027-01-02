@@ -30,8 +30,8 @@ are installed automatically:
 Dependency         Supported version
 =================  ===============================
 Python             3.10 or newer
-NumPy              1.21.2 or newer
-SciPy              1.7.2 or newer
+NumPy              1.25.2 or newer
+SciPy              1.9.3 or newer
 =================  ===============================
 
 Matplotlib and JupyterLab are optional. Install them when you want to run the
