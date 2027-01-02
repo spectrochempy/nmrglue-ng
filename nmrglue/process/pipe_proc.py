@@ -3534,21 +3534,30 @@ def _validate_poly_header(dic, shape):
     ):
         raise ValueError("FDDIMORDER must identify the stored dimensions")
 
-    if len(shape) == 1:
-        expected_order = (2,)
-    else:
+    dimensions = order[:len(shape)]
+    for index, dimension in enumerate(dimensions, start=1):
+        if (
+            not isinstance(dimension, numbers.Real)
+            or isinstance(dimension, (bool, np.bool_))
+            or dimension not in (1, 2, 3, 4)
+            or dic.get(f"FDDIMORDER{index}") != dimension
+        ):
+            raise ValueError("FDDIMORDER must agree with the stored dimension labels")
+    if len(dimensions) == 2 and dimensions[0] == dimensions[1]:
+        raise ValueError("FDDIMORDER must identify distinct stored dimensions")
+
+    active = f"FDF{int(dimensions[0])}"
+    if dic.get(active + "FTFLAG") != 1 or dic.get(active + "QUADFLAG") != 1:
+        raise ValueError(f"{active} must be real and in the frequency domain")
+
+    transposed = 0
+    if len(shape) == 2:
         transposed = dic.get("FDTRANSPOSED")
         if transposed not in (0, 1):
             raise ValueError("FDTRANSPOSED must be 0 or 1 for 2D data")
-        expected_order = (1, 2) if transposed else (2, 1)
-
-    for index, dimension in enumerate(expected_order, start=1):
-        if order[index - 1] != dimension or dic.get(f"FDDIMORDER{index}") != dimension:
-            raise ValueError("FDDIMORDER is inconsistent with the Pipe storage order")
-
-    active = f"FDF{expected_order[0]}"
-    if dic.get(active + "FTFLAG") != 1 or dic.get(active + "QUADFLAG") != 1:
-        raise ValueError(f"{active} must be real and in the frequency domain")
+    storage_quad = "FDF1QUADFLAG" if transposed else "FDF2QUADFLAG"
+    if dic.get(storage_quad) != 1:
+        raise ValueError(f"{storage_quad} must indicate real Pipe storage")
 
     if len(shape) == 2:
         quad = dic.get("FDQUADFLAG")

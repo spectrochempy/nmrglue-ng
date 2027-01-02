@@ -103,6 +103,35 @@ def test_stored_axis_after_pipe_transpose():
     np.testing.assert_array_equal(columns.T, data - data[[0, -1]].mean(axis=0))
 
 
+@pytest.mark.parametrize(("order", "data", "expected"), [
+    ((1, 2, 3, 4), [3, 3, 7, 3], [0, 0, 4, 0]),
+    ((3, 2, 1, 4), [[3, 3, 7, 3], [4, 4, 0, 4]], [[0, 0, 4, 0], [0, 0, -4, 0]]),
+])
+def test_stored_pipe_axis_can_have_a_different_physical_label(tmp_path, order, data, expected):
+    data = np.asarray(data, dtype=np.float32)
+    header = _header(data.shape)
+    header["FDDIMORDER"] = list(map(float, order))
+    for index, dimension in enumerate(order, start=1):
+        header[f"FDDIMORDER{index}"] = float(dimension)
+    header["FDTRANSPOSED"] = float(order[0] == 1)
+    for field in ("FTFLAG", "QUADFLAG", "SW", "OBS", "CAR", "ORIG"):
+        header[f"FDF{order[0]}{field}"] = header[f"FDF2{field}"]
+    header["FDF2FTFLAG"] = 0.0
+
+    source = str(tmp_path / "source.ft")
+    target = str(tmp_path / "corrected.ft")
+    pipe.write(source, header, data)
+    header, data = pipe.read(source)
+    original_axis = pipe.make_uc(header, data)
+    header, corrected = pipe_proc.poly(header, data, degree=0, nodes=[1, 4])
+    pipe.write(target, header, corrected)
+    reread_header, reread = pipe.read(target)
+
+    assert reread_header["FDDIMORDER"] == list(order)
+    np.testing.assert_array_equal(reread, expected)
+    np.testing.assert_array_equal(pipe.make_uc(reread_header, reread).hz_scale(), original_axis.hz_scale())
+
+
 def test_inactive_axis_may_have_interleaved_complex_rows(tmp_path):
     data = np.arange(32, dtype=np.float32).reshape(4, 8)
     header = _header(data.shape)
@@ -175,7 +204,9 @@ def test_invalid_support_and_modes(kwargs, error):
 @pytest.mark.parametrize("changes", [
     {"FDDIMCOUNT": 1}, {"FDSIZE": 7}, {"FDSPECNUM": 1},
     {"FDDIMORDER": [1, 2, 3, 4]}, {"FDDIMORDER": []}, {"FDDIMORDER1": 1},
-    {"FDTRANSPOSED": 1}, {"FDF2FTFLAG": 0.0}, {"FDF2FTFLAG": 1.1},
+    {"FDTRANSPOSED": 2}, {"FDTRANSPOSED": 1, "FDF1QUADFLAG": 0.0},
+    {"FDDIMORDER": [2, 2, 3, 4], "FDDIMORDER2": 2},
+    {"FDDIMORDER": [2.5, 1, 3, 4], "FDDIMORDER1": 2.5}, {"FDF2FTFLAG": 0.0}, {"FDF2FTFLAG": 1.1},
     {"FDF2QUADFLAG": 0.0},
 ])
 def test_inconsistent_header(changes):
