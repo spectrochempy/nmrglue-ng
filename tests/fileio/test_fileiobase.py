@@ -68,6 +68,16 @@ def test_uc_from_khz_uses_hertz_for_calibration():
     assert_array_equal(uc.ppm_scale(), [24.0, 4.0, -16.0])
 
 
+@pytest.mark.parametrize("dtype", [np.float16, np.int8])
+def test_uc_from_khz_uses_precision_sufficient_for_hertz(dtype):
+    scale = np.array([52, 2, -48], dtype=dtype)
+    with np.errstate(over='raise', invalid='raise'):
+        uc = ng.fileiobase.uc_from_freqscale(scale, 500.0, 'khz')
+
+    assert_array_equal(uc.hz_scale(), [52000.0, 2000.0, -48000.0])
+    assert_array_equal(uc.ppm_scale(), [104.0, 4.0, -96.0])
+
+
 # regression test for https://github.com/jjhelmus/nmrglue/issues/113
 def test_uc_with_float_size():
     uc = ng.fileiobase.unit_conversion(
