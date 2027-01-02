@@ -43,11 +43,16 @@ def parse_spinsolve_par_line(line):
     Parse lines in acqu.par and return a tuple (parameter name, parameter value)
     """
     line = line.strip()  # Drop newline
+    if not line:
+        return None, None
     name, value = line.split("=", maxsplit=1)  # Split at equal sign (and ignore further equals in attribute values)
 
     # remove spaces
     name = name.strip()
     value = value.strip()
+
+    if not value:
+        return name, value
 
     # Detect value type
     if value[0] == value[-1] == '"':  # When flanked with " always go for string
@@ -127,7 +132,8 @@ def read(dir='.', specfile=None, acqupar="acqu.par", procpar="proc.par"):
         with open(procpar) as f:
             info = f.readlines()
         for line in info:
-            line = line.replace("\n", "")
+            if not line.strip():
+                continue
             k, v = line.split("=", maxsplit=1)
             dic["proc"][k.strip()] = v.strip()
 
