@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Decode signed JEOL unit prefixes and powers and account for frequency
+  prefixes in calibrated axes. (#472)
+
 - Subtract polynomial baselines from real 1D and 2D Pipe data with
   `pipe_proc.poly`, using one-based fit regions or nodes, or automatic
   selection. Write the float32 result with the original axis calibration and
