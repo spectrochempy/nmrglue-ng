@@ -12,7 +12,7 @@ Versions without a published Git tag describe development or release preparation
 ### Axes and processing
 
 - Preserve the real fourth-axis size when generating NMRPipe 4D headers.
-  Regenerate streams with affected headers from their original data.
+  Regenerate streams with affected headers from their original data. (#466)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
