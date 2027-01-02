@@ -671,8 +671,9 @@ def poly_fd_auto(
     exclusions were shared. With the default ``on_error="raise"``, an error
     identifies the axis and the zero-based indices of all failing traces and
     prevents a partial result. Refusals can be frequent when the window is
-    narrow for the point density, or for high degrees. An all-zero trace is
-    refused unless ``noise_sigma`` is supplied.
+    too narrow for the point density or too wide for the signal-free regions,
+    or for high degrees. An all-zero trace is refused unless ``noise_sigma``
+    is supplied.
 
     A window never crosses an excluded point. A segment shorter than the
     window supplies no fit points. At segment edges, the nearest complete

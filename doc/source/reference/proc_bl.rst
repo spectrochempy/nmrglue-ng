@@ -139,9 +139,10 @@ NaN, their support mask is False, and a ``RuntimeWarning`` lists them.
     )
     refused = np.isnan(corrected).all(axis=1)
 
-Automatic selection can refuse many traces when ``window`` is narrow for the
-point density, or with high degrees such as 3. Try a wider ``window`` first if
-many traces are refused. An all-zero trace is also refused unless
+Automatic selection can refuse many traces when ``window`` is too narrow for
+the point density or too wide for the signal-free regions, or with high degrees
+such as 3. If many traces are refused, adjust ``window`` in either direction or
+lower the degree. An all-zero trace is also refused unless
 ``noise_sigma`` is supplied. Check the refused traces before using the result.
 
 
