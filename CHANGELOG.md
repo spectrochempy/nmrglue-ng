@@ -9,6 +9,10 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Read NMRPipe 4D plane series using consistent stored extents after
+  uncalibrated extraction. Decode real XY planes with complex outer axes and
+  preserve singleton axes in eager reads. (#473)
+
 - Decode signed JEOL unit prefixes and powers and account for frequency
   prefixes in calibrated axes. (#472)
 
