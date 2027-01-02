@@ -692,18 +692,15 @@ def read_procs_file(dir='.', procs_files=None):
         if not procs_files:
             # procs not found in the given dir, try look adding pdata to the dir path
 
-            if os.path.isdir(os.path.join(dir, 'pdata')):
-                pdata_folders = [folder for folder in
-                                 os.walk(os.path.join(dir, 'pdata'))][0][1]
-                if '1' in pdata_folders:
-                    pdata_path = os.path.join(dir, 'pdata', '1')
-                else:
-                    pdata_path = os.path.join(dir, 'pdata', pdata_folders[0])
-
-            for f in ["procs", "proc2s", "proc3s", "proc4s"]:
-                pf = os.path.join(pdata_path, f)
-                if os.path.isfile(pf):
-                    procs_files.append(pf)
+            pdata_root = os.path.join(dir, 'pdata')
+            _, pdata_folders, _ = next(os.walk(pdata_root), (None, (), None))
+            if pdata_folders:
+                pdata_path = os.path.join(
+                    pdata_root, '1' if '1' in pdata_folders else pdata_folders[0])
+                for f in ["procs", "proc2s", "proc3s", "proc4s"]:
+                    pf = os.path.join(pdata_path, f)
+                    if os.path.isfile(pf):
+                        procs_files.append(pf)
 
     else:
         # proc paths were explicitly given

@@ -167,3 +167,15 @@ def test_declared_shape_mismatch_and_lazy_size_guard(tmp_path, cplex):
     np.testing.assert_array_equal(flat, expected.ravel())
     with pytest.raises(ValueError, match='shape does not agree'):
         bruker.read_binary_lowmem(path, (2, 7), cplex)
+
+
+@pytest.mark.parametrize('reader', [bruker.read, bruker.read_lowmem])
+def test_read_raw_with_empty_pdata(tmp_path, reader):
+    (tmp_path / 'pdata').mkdir()
+    (tmp_path / 'fid').write_bytes(struct.pack('<2i', 11, -7))
+
+    metadata, data = reader(tmp_path, shape=(2,), cplex=False,
+                            read_acqus=False, read_pulseprogram=False)
+
+    assert 'procs' not in metadata
+    np.testing.assert_array_equal(data[:], [11, -7])
