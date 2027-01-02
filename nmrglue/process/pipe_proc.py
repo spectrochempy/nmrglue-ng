@@ -281,6 +281,17 @@ def apod(dic, data, qName=None, q1=1.0, q2=1.0, q3=1.0, c=1.0, start=1,
         raise ValueError("qName must be SP, EM, GM, GMB, TM, TRI or JMOD")
 
 
+def _partial_apodization_target(data, start, stop, one):
+    if data.dtype.kind not in "biu":
+        return data
+    if one is not False:
+        return data.astype(p._apodization_dtype(data), copy=False)
+    window = data[..., start:stop]
+    result = np.zeros(data.shape, dtype=p._apodization_dtype(window))
+    result[..., start:stop] = window
+    return result
+
+
 def em(dic, data, lb=0.0, c=1.0, start=1, size='default', inv=False, one=False,
        hdr=False):
     """
@@ -344,7 +355,7 @@ def em(dic, data, lb=0.0, c=1.0, start=1, size='default', inv=False, one=False,
             stop = data.shape[-1]
         else:
             stop = start + size
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.em(data[..., start:stop], lb=flb, inv=inv)
         if one is False:
             data[..., :start] = 0.0
@@ -437,7 +448,7 @@ def gm(dic, data, g1=0.0, g2=0.0, g3=0.0, c=1.0, start=1, size='default',
         # the maximum of the windowed region, so adj. g3p as necessary
         g3p = g3p * data.shape[-1] / (stop - start)
         # print(start,stop,g1p,g2p,g3p)
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.gm(data[..., start:stop], g1p, g2p, g3p,
                                      inv=inv)
         if one is False:
@@ -522,7 +533,7 @@ def gmb(dic, data, lb=0.0, gb=0.0, c=1.0, start=1, size='default', inv=False,
             stop = data.shape[-1]
         else:
             stop = start + size
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.gmb(data[..., start:stop], a, b, inv=inv)
         if one is False:
             data[..., :start] = 0.0
@@ -627,7 +638,7 @@ def jmod(dic, data, off=0.0, j=0.0, lb=0.0, sin=False, cos=False, c=1.0,
             stop = start + size
         # print(start,stop,e,off,end)
         end = off + j * (stop - start - 1) / sw
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.jmod(data[..., start:stop], e, off, end,
                                        inv=inv)
         if one is False:
@@ -711,7 +722,7 @@ def sp(dic, data, off=0.0, end=1.0, pow=1.0, c=1.0, start=1, size='default',
             stop = data.shape[-1]
         else:
             stop = start + size
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.sp(data[..., start:stop], off, end, pow,
                                      inv=inv)
         if one is False:
@@ -794,7 +805,7 @@ def tm(dic, data, t1=0.0, t2=0.0, c=1.0, start=1, size='default', inv=False,
             stop = data.shape[-1]
         else:
             stop = start + size
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.tm(data[..., start:stop], t1=t1, t2=t2,
                                      inv=inv)
         if one is False:
@@ -891,7 +902,7 @@ def tri(dic, data, loc="auto", lHi=0.0, rHi=0.0, c=1.0, start=1,
             stop = data.shape[-1]
         else:
             stop = start + size
-        data = data.astype(p._apodization_dtype(data), copy=False)
+        data = _partial_apodization_target(data, start, stop, one)
         data[..., start:stop] = p.tri(data[..., start:stop], loc, lHi, rHi,
                                       inv=inv)
         if one is False:

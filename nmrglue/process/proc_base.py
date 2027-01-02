@@ -32,7 +32,15 @@ def _apodization_dtype(data):
     result = np.dtype(np.longdouble)
     exact_limit = 2 ** (np.finfo(result).nmant + 1)
     if exact_limit < 2 ** 64 and data.size:
-        if int(data.max()) > exact_limit or int(data.min()) < -exact_limit:
+        signed = dtype.kind == "i"
+        wide = data > exact_limit
+        if signed:
+            wide |= data < -exact_limit
+        samples = data[wide]
+        converted = samples.astype(result)
+        upper_bound = float(2 ** (np.iinfo(dtype).bits - signed))
+        if (np.any(converted >= upper_bound)
+                or not np.array_equal(converted.astype(dtype), samples)):
             raise ValueError("integer samples exceed the exact precision available for apodization")
     return result
 

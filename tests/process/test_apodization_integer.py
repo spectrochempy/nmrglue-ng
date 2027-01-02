@@ -39,3 +39,26 @@ def test_partial_window_preserves_wide_integer_samples_outside_slice(dtype, valu
         assert int(actual[-1]) == value
         np.testing.assert_array_equal(actual[:-1], [5, 9, 3.5])
     assert int(data[-1]) == value
+
+
+def test_float64_apodization_accepts_exact_wide_integers(monkeypatch):
+    monkeypatch.setattr(np, "longdouble", np.float64)
+    data = np.array([-(2**63), 2**53 + 2], dtype="int64")
+
+    result = proc_base.em(data)
+
+    assert [int(value) for value in result] == data.tolist()
+
+
+def test_partial_window_can_zero_unrepresentable_samples(monkeypatch):
+    monkeypatch.setattr(np, "longdouble", np.float64)
+    udic = fileiobase.create_blank_udic(1)
+    udic[0].update(size=4, sw=1000, time=True, freq=False, complex=False)
+    data = np.array([-(2**63) + 1, 9, 7, 2**53 + 1], dtype="int64")
+    dic = pipe.create_dic(udic)
+
+    _, actual = pipe_proc.em(dic, data, lb=1000 * math.log(2) / math.pi,
+                             start=2, size=2, one=False)
+
+    np.testing.assert_array_equal(actual, [0, 9, 3.5, 0])
+    assert int(data[-1]) == 2**53 + 1
