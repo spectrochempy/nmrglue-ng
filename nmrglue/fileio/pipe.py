@@ -1988,10 +1988,9 @@ class pipestream_3d(fileiobase.data_nd):
 # do it for you.
 
 
-def _pipe_4d_plane_count(dic, axis, has_stored_shape):
-    real = dic[axis + 'QUADFLAG'] == 1
-    quadrature_factor = 1 if real else 2
-    stored = int(dic[axis + 'SIZE'])
+def _pipe_4d_plane_count(dic, axis, stored, has_stored_shape):
+    quadrature_factor = (2, 1)[int(dic[axis + 'QUADFLAG'])]
+    real = quadrature_factor == 1
     if stored > 0 and dic[axis + 'XN'] > 0:
         return stored
 
@@ -2051,11 +2050,11 @@ class pipe_4d(fileiobase.data_nd):
 
         f3 = "FDF" + str(int(dic["FDDIMORDER3"]))
         f4 = "FDF" + str(int(dic["FDDIMORDER4"]))
-        stored_z, stored_a = dic[f3 + 'SIZE'], dic[f4 + 'SIZE']
+        stored_z, stored_a = int(dic['FDF3SIZE']), int(dic['FDF4SIZE'])
         has_stored_shape = (stored_z > 0 and stored_a > 0
                             and stored_z * stored_a == dic["FDFILECOUNT"])
-        lenZ = _pipe_4d_plane_count(dic, f3, has_stored_shape)
-        lenA = _pipe_4d_plane_count(dic, f4, has_stored_shape)
+        lenZ = _pipe_4d_plane_count(dic, f3, stored_z, has_stored_shape)
+        lenA = _pipe_4d_plane_count(dic, f4, stored_a, has_stored_shape)
         fshape = [lenA, lenZ, *fshape]
 
         # check that all files exist if fcheck is set
