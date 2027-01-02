@@ -1,4 +1,5 @@
 from enum import IntEnum
+import os
 
 import numpy as np
 import pytest
@@ -120,3 +121,70 @@ def test_jcamp_new_sequences_serialize_numeric_subclasses(tmp_path):
     bruker.write_jcamp(dic, filename)
 
     assert bruker.read_jcamp(filename)["VALUES"] == [0, 4]
+
+
+def test_failed_jcamp_replacement_keeps_existing_destination(tmp_path, monkeypatch):
+    destination = tmp_path / "acqus"
+    destination.write_bytes(b"existing parameter file")
+
+    def denied_replace(source, target):
+        raise OSError("replacement failed")
+
+    monkeypatch.setattr(bruker.fileiobase.os, "replace", denied_replace)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+    with pytest.raises(OSError, match="replacement failed"):
+        bruker.write_jcamp(parameters, destination, overwrite=True)
+
+    assert destination.read_bytes() == b"existing parameter file"
+    assert list(tmp_path.iterdir()) == [destination]
+
+
+@pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0,
+                    reason="requires POSIX permissions and a non-root process")
+@pytest.mark.parametrize("protected", ["file", "directory"])
+def test_overwrite_respects_destination_permissions(tmp_path, protected):
+    filename = tmp_path / "acqus"
+    filename.write_bytes(b"existing parameters")
+    path = filename if protected == "file" else tmp_path
+    original_mode = path.stat().st_mode & 0o777
+    path.chmod(0o444 if protected == "file" else 0o555)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+    try:
+        with pytest.raises(PermissionError):
+            bruker.write_jcamp(parameters, filename, overwrite=True)
+        assert filename.read_bytes() == b"existing parameters"
+        assert list(tmp_path.iterdir()) == [filename]
+    finally:
+        path.chmod(original_mode)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX mode bits")
+def test_successful_jcamp_overwrite_preserves_mode(tmp_path):
+    destination = tmp_path / "acqus"
+    destination.write_text("##$TD= 64\n##END=\n")
+    destination.chmod(0o600)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+
+    bruker.write_jcamp(parameters, destination, overwrite=True)
+
+    assert destination.stat().st_mode & 0o777 == 0o600
+    assert bruker.read_jcamp(destination)["TD"] == 128
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX links")
+@pytest.mark.parametrize("symbolic", [False, True])
+def test_jcamp_overwrite_keeps_link_and_updates_target(tmp_path, symbolic):
+    target = tmp_path / "original"
+    target.write_text("##$TD= 64\n##END=\n")
+    link = tmp_path / "acqus"
+    if symbolic:
+        link.symlink_to(target)
+    else:
+        os.link(target, link)
+    parameters = {"_coreheader": [], "_comments": [], "TD": 128}
+
+    bruker.write_jcamp(parameters, link, overwrite=True)
+
+    assert link.is_symlink() == symbolic
+    assert os.path.samefile(link, target)
+    assert bruker.read_jcamp(target)["TD"] == 128
