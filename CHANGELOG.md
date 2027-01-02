@@ -11,13 +11,16 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
+  Recreate existing conversions built from kHz coordinates and remove any
+  compensating rescaling of the input. (#464)
+- List every failing trace when a 2D polynomial baseline correction fails,
+  and keep the other traces with the new `on_error="nan"` option of
+  `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
 - Read the third and fourth dimensions of NMRPipe 4D plane series
   using their recorded time or frequency domain. Preserve applicable
   extracted plane extents. Re-read the original planes if a series
   previously appeared empty or truncated. (#467)
-- List every failing trace when a 2D polynomial baseline correction fails,
-  and keep the other traces with the new `on_error="nan"` option of
-  `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)
