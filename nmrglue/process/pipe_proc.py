@@ -287,7 +287,7 @@ def _partial_apodization_target(data, start, stop, one):
     if one is not False:
         return data.astype(p._apodization_dtype(data), copy=False)
     window = data[..., start:stop]
-    result = np.zeros(data.shape, dtype=p._apodization_dtype(window))
+    result = np.zeros_like(data, dtype=p._apodization_dtype(window))
     result[..., start:stop] = window
     return result
 

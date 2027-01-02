@@ -62,3 +62,28 @@ def test_partial_window_can_zero_unrepresentable_samples(monkeypatch):
 
     np.testing.assert_array_equal(actual, [0, 9, 3.5, 0])
     assert int(data[-1]) == 2**53 + 1
+
+
+@pytest.mark.parametrize("one", [False, True])
+def test_partial_window_keeps_integer_masks(one):
+    udic = fileiobase.create_blank_udic(1)
+    udic[0].update(size=4, sw=1000, time=True, freq=False, complex=False)
+    data = np.ma.array([5, 9, 700, 5], mask=[False, False, True, False], dtype="int32")
+    dic = pipe.create_dic(udic)
+
+    updated, actual = pipe_proc.em(dic, data, start=2, size=2, one=one)
+
+    assert np.ma.isMaskedArray(actual)
+    np.testing.assert_array_equal(actual.mask, data.mask)
+    np.testing.assert_array_equal(actual.filled(0), [5 if one else 0, 9, 0, 5 if one else 0])
+    assert updated["FDMAX"] == 9.0
+
+
+def test_apodization_precision_check_ignores_masked_values(monkeypatch):
+    monkeypatch.setattr(np, "longdouble", np.float64)
+    data = np.ma.array([9, 2**64 - 1, 7], mask=[False, True, False], dtype="uint64")
+
+    result = proc_base.em(data)
+
+    np.testing.assert_array_equal(result.mask, data.mask)
+    np.testing.assert_array_equal(result.compressed(), [9, 7])

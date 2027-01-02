@@ -33,10 +33,11 @@ def _apodization_dtype(data):
     exact_limit = 2 ** (np.finfo(result).nmant + 1)
     if exact_limit < 2 ** 64 and data.size:
         signed = dtype.kind == "i"
-        wide = data > exact_limit
+        values = data.compressed() if np.ma.isMaskedArray(data) else data
+        wide = values > exact_limit
         if signed:
-            wide |= data < -exact_limit
-        samples = data[wide]
+            wide |= values < -exact_limit
+        samples = values[wide]
         converted = samples.astype(result)
         upper_bound = float(2 ** (np.iinfo(dtype).bits - signed))
         if (np.any(converted >= upper_bound)
