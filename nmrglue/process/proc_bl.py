@@ -837,7 +837,7 @@ def _apply_baseline_traces(data, axis, mask, fit, dtypes):
     for index, (trace, trace_mask) in enumerate(zip(traces, trace_masks)):
         try:
             result = fit(trace, trace_mask)
-        except (ValueError, np.linalg.LinAlgError) as exc:
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
             raise type(exc)(f"axis {axis}, trace {index}: {exc}") from exc
         for output, values in zip(outputs, result):
             output[index] = values

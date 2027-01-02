@@ -282,3 +282,18 @@ def test_solver_failure_preserves_numpy_exception_class(monkeypatch, noisy_spect
         )
     assert isinstance(error.value.__cause__, np.linalg.LinAlgError)
     assert calls == 2
+
+
+def test_automatic_reports_strict_numpy_errors_by_trace():
+    data = np.ones((3, 5))
+    data[1] *= 1e308
+    options = dict(degree=0, window=5, noise_sigma=0.001)
+    with np.errstate(under="raise"):
+        proc_bl.poly_fd_auto(data[0], **options)
+        with pytest.raises(FloatingPointError, match="underflow") as single:
+            proc_bl.poly_fd_auto(data[1], **options)
+        assert single.value.__cause__ is None
+        with pytest.raises(FloatingPointError, match="axis 1, trace 1: .*underflow") as batch:
+            proc_bl.poly_fd_auto(data, axis=1, **options)
+    assert isinstance(batch.value.__cause__, FloatingPointError)
+    assert str(batch.value.__cause__) == str(single.value)
