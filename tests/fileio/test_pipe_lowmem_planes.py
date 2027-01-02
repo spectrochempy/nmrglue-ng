@@ -89,3 +89,22 @@ def test_overwrite_to_stdout_descriptor(tmp_path, redirect):
         written = subprocess.run(command, capture_output=True, check=True).stdout
     assert len(written) == 2056
     assert written[2048:] == expected
+
+
+def test_read_lowmem_accepts_path_objects():
+    path = ROOT / "nmrpipe_2d_freq.ft2"
+    _, expected = pipe.read(path)
+    _, actual = pipe.read_lowmem(path)
+    np.testing.assert_array_equal(actual[:], expected)
+
+
+def test_read_lowmem_accepts_pathlike_with_bytes():
+    path = ROOT / "nmrpipe_2d_freq.ft2"
+
+    class BytePath:
+        def __fspath__(self):
+            return bytes(path)
+
+    _, expected = pipe.read(path)
+    _, actual = pipe.read_lowmem(BytePath())
+    np.testing.assert_array_equal(actual[:], expected)

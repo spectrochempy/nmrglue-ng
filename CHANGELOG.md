@@ -9,6 +9,8 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Accept path objects in the NMRPipe low-memory reader. (#487)
+
 - Record the time of conversion in generated NMRPipe and Sparky headers,
   unless an explicit timestamp is supplied. (#486)
 
