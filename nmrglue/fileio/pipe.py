@@ -589,6 +589,7 @@ def read_lowmem(filename):
     """
     if filename.count("%") == 1:
         filemask = filename
+    filename = os.fspath(filename)
         filename = filename % 1
     elif filename.count("%") == 2:
         filemask = filename

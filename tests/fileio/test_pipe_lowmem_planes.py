@@ -46,3 +46,10 @@ def test_lowmem_distinguishes_individual_planes_from_streams(filename, shape, co
     np.testing.assert_array_equal(actual.transpose()[:], expected.transpose())
     np.testing.assert_array_equal(actual.swapaxes(0, -1)[:], expected.swapaxes(0, -1))
     assert path.read_bytes() == before
+
+
+def test_read_lowmem_accepts_path_objects():
+    path = ROOT / "nmrpipe_2d_freq.ft2"
+    _, expected = pipe.read(path)
+    _, actual = pipe.read_lowmem(path)
+    np.testing.assert_array_equal(actual[:], expected)
