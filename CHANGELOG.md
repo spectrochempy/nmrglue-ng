@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Run the Python 3.10 autonomous CI profile with the declared NumPy and SciPy
+  minimums. (#480)
+
 - Document the reverse NumPy axis order used by multidimensional integration.
   (#479)
 
