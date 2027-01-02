@@ -6,6 +6,7 @@ alignment documented in bruker.guess_shape's acquisition-manual reference.
 These fixtures do not qualify quadrature or pulse-program interpretation.
 """
 
+import builtins
 import itertools
 import os
 import struct
@@ -256,4 +257,27 @@ def test_read_raw_with_empty_pdata(tmp_path, reader):
                             read_acqus=False, read_pulseprogram=False)
 
     assert 'procs' not in metadata
+    np.testing.assert_array_equal(data[:], [11, -7])
+
+
+@pytest.mark.parametrize('reader', [bruker.read, bruker.read_lowmem])
+@pytest.mark.parametrize('pulseprogram', [None, b'lo malformed\n', b'\xff'])
+def test_read_raw_with_unavailable_pulseprogram(tmp_path, monkeypatch, reader, pulseprogram):
+    (tmp_path / 'fid').write_bytes(struct.pack('<2i', 11, -7))
+    if pulseprogram is not None:
+        (tmp_path / 'pulseprogram').write_bytes(pulseprogram)
+
+    if pulseprogram == b'\xff':
+        def open_with_ascii(path, mode='r', *args, **kwargs):
+            if 'b' not in mode:
+                kwargs.setdefault('encoding', 'ascii')
+            return builtins.open(path, mode, *args, **kwargs)
+
+        monkeypatch.setattr(bruker, 'open', open_with_ascii, raising=False)
+
+    with pytest.warns(UserWarning, match='Error reading the pulse program'):
+        metadata, data = reader(tmp_path, shape=(2,), cplex=False,
+                                read_acqus=False, read_procs=False)
+
+    assert 'pprog' not in metadata
     np.testing.assert_array_equal(data[:], [11, -7])

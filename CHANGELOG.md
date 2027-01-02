@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Warn and continue reading Bruker raw data when the pulse program is missing
+  or unreadable. (#478)
+
 - Read Bruker acquisitions when the processed-data directory is empty. (#477)
 
 - Locate Bruker acquisition parameters from equivalent processed paths,
