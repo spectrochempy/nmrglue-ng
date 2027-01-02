@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Read NMRPipe 3D plane series with the recorded direct-axis quadrature.
+  Re-read original planes if a time-domain real or frequency-domain
+  complex series was decoded with the wrong direct-axis size or type.
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)

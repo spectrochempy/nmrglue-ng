@@ -1850,7 +1850,7 @@ class pipe_3d(fileiobase.data_nd):
 
         # check last axis quadrature
         fn = "FDF" + str(int(dic["FDDIMORDER1"]))
-        if dic[fn + "FTFLAG"] == 1.0:
+        if dic[fn + "QUADFLAG"] == 1.0:
             self.cplex = False
             self.dtype = np.dtype('float32')
         else:
