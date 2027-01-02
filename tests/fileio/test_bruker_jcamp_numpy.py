@@ -33,7 +33,9 @@ def test_bruker_parameters_accept_numpy_values(tmp_path):
 
 @pytest.mark.parametrize("value", [object(), np.array([[1, 2]]), np.empty((0, 2)),
                                    [np.complex64(1j)], np.float32(np.nan),
-                                   np.array([np.nan], dtype="float32"), ("a b",)])
+                                   np.array([np.nan], dtype="float32"), ("a b",),
+                                   np.datetime64("2027-01-02", "ns"),
+                                   np.timedelta64(5, "ns"), np.array([5], dtype="m8[ns]")])
 def test_bruker_rejects_unrepresentable_parameters(tmp_path, value):
     dic = {"_coreheader": [], "_comments": [], "BAD": value}
     with pytest.raises(TypeError, match="BAD"):
@@ -56,3 +58,24 @@ def test_jcamp_refuses_lossy_extended_precision(tmp_path):
     dic = {"_coreheader": [], "_comments": [], "PRECISE": value}
     with pytest.raises(TypeError, match="PRECISE"):
         bruker.write_jcamp(dic, tmp_path / "acqus")
+
+
+@pytest.mark.parametrize("value", [("",), np.array([""])])
+def test_bruker_empty_array_text_is_representable(tmp_path, value):
+    dic = {"_coreheader": [], "_comments": [], "TEXT": value}
+    filename = tmp_path / "acqus"
+    bruker.write_jcamp(dic, filename)
+    assert bruker.read_jcamp(filename)["TEXT"] == [""]
+
+
+def test_bruker_validates_values_before_overwriting(tmp_path):
+    destination = tmp_path / "acqus"
+    original = b"##TITLE= original\n##$A= 12\n##END=\n"
+    destination.write_bytes(original)
+    nested = np.empty((), dtype=object)
+    nested[()] = [1, 2]
+    for unsupported in ([object()], nested):
+        dic = {"_coreheader": [], "_comments": [], "A": 42, "Z": unsupported}
+        with pytest.raises(TypeError, match="Z"):
+            bruker.write_jcamp(dic, destination, overwrite=True)
+        assert destination.read_bytes() == original

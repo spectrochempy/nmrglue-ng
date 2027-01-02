@@ -2515,14 +2515,17 @@ def write_jcamp(dic, filename, overwrite=False):
     comments = d.pop("_comments")
     corehdr = d.pop("_coreheader")
 
-    with fileiobase.open_towrite(filename, overwrite=overwrite, mode='w') as f:
+    with io.StringIO() as records:
         for line in corehdr:
-            f.write(line + "\n")
+            records.write(line + "\n")
         for line in comments:
-            f.write(line + "\n")
+            records.write(line + "\n")
         for key in sorted(d):
-            write_jcamp_pair(f, key, d[key])
-        f.write("##END=")
+            write_jcamp_pair(records, key, d[key])
+        records.write("##END=")
+
+        with fileiobase.open_towrite(filename, overwrite=overwrite, mode='w') as f:
+            f.write(records.getvalue())
 
 
 def write_jcamp_pair(f, key, value):
@@ -2536,7 +2539,12 @@ def write_jcamp_pair(f, key, value):
     if isinstance(value, np.ndarray):
         if value.ndim > 1:
             raise TypeError(f"Bruker JCAMP arrays must be flat for {key!r}")
-        value = value[()] if value.ndim == 0 else list(value)
+        if value.ndim == 0:
+            value = value[()]
+            if isinstance(value, (list, tuple, np.ndarray)):
+                raise TypeError(f"Bruker JCAMP requires a scalar for {key!r}")
+        else:
+            value = list(value)
 
     line = f"##${key}= "
     if isinstance(value, (list, tuple)):
@@ -2556,7 +2564,7 @@ def write_jcamp_pair(f, key, value):
                 line = ""
 
             if (new_sequence and isinstance(v, str)
-                    and (not v or any(char.isspace() for char in v))):
+                    and any(char.isspace() for char in v)):
                 raise TypeError(f"Unsupported Bruker JCAMP array text for {key!r}")
             to_add = _format_jcamp_scalar(key, v)
 
@@ -2584,7 +2592,7 @@ def _format_jcamp_scalar(key, value):
         if number != value:
             raise TypeError(f"Bruker JCAMP cannot represent the NumPy value for {key!r}")
         value = number
-    elif isinstance(value, np.generic):
+    elif isinstance(value, np.generic) and value.dtype.kind in "biuU":
         value = value.item()
 
     if isinstance(value, bool):
