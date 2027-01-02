@@ -20,9 +20,9 @@ requirements:
     - setuptools >=77
     - setuptools-scm >=8
   run:
-    - numpy >=1.21.2
+    - numpy >=1.25.2
     - python >=3.10
-    - scipy >=1.7.2
+    - scipy >=1.9.3
   run_constraints:
     # Both distributions install the nmrglue Python package.
     - nmrglue <0a0

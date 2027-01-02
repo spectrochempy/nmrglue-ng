@@ -11,6 +11,40 @@ results.
    :local:
    :depth: 1
 
+.. _migration-recent-results:
+
+Recheck axes, acquisitions and baselines
+----------------------------------------
+
+* Recreate conversions built with
+  :func:`~nmrglue.fileio.fileiobase.uc_from_freqscale` and ``unit="khz"``.
+  A coordinate of 10 kHz is now 10,000 Hz. Remove compensating input
+  rescaling and recompute peak coordinates and integration limits that
+  used the old axes.
+* Re-read original NMRPipe 3D plane series with a real time-domain or
+  complex frequency-domain direct axis. Re-read 4D plane series that
+  appeared empty or truncated. Check axis order, shape and quadrature
+  before reprocessing. Some uncalibrated 4D crops still require separate
+  validation. Regenerate 4D streams whose headers recorded the wrong
+  real fourth-axis size from their original samples and metadata.
+* Rewrite Bruker parameter files from the original metadata if NumPy
+  values were dropped or written incorrectly. Unsupported values raise
+  ``TypeError``. Bare ``yes`` and ``no`` in arrays are read as booleans.
+  Use ``<yes>`` and ``<no>`` for literal text in existing files.
+* Regenerate real Bruker FIDs exported via
+  :meth:`~nmrglue.fileio.convert.converter.to_bruker` from the original
+  samples. Verify the direct-axis length and that the writer stores one
+  real sample per point.
+* Rerun apodization on the original integer FIDs. Keep the returned
+  floating-point array, including for partial NMRPipe windows. Fractional
+  weights now survive. Wide integer samples that require more precision
+  than the platform provides can raise ``ValueError``.
+* Update calls to ``proc_bl.poly_fd`` to supply a polynomial degree and
+  an explicit boolean mask of signal-free points. For 2D data, choose
+  the processing axis explicitly and check the fitted traces and masks.
+  If using ``on_error="nan"``, inspect which traces failed before
+  computing aggregate quantities.
+
 .. _migration-axes:
 
 Axes, domains and coordinates

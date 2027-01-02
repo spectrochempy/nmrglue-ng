@@ -9,6 +9,12 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+## 1.7.0 - 2027-01-02
+
+- Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
+
+See the [migration checklist](https://nmrglue-ng.readthedocs.io/en/latest/migration/results.html#migration-recent-results) for results to recheck.
+
 ### Axes and processing
 
 - Read NMRPipe 3D plane series with the recorded direct-axis quadrature.
