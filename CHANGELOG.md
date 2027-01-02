@@ -12,7 +12,9 @@ Versions without a published Git tag describe development or release preparation
 ### Axes and processing
 
 - Preserve fractional apodization weights on integer input, including
-  partial NMRPipe windows. Reprocess affected traces from the original FIDs. (#469)
+  partial NMRPipe windows. Use the returned floating-point array for
+  integer input. Wide integer samples beyond available floating-point
+  precision raise an error. Reprocess affected traces from the original FIDs. (#469)
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
