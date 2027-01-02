@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Export real Bruker FIDs as real arrays in `convert.converter.to_bruker`.
+  Regenerate affected FIDs from their original samples to remove
+  the extraneous interleaved zeros.
 - List every failing trace when a 2D polynomial baseline correction fails,
   and keep the other traces with the new `on_error="nan"` option of
   `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. (#462)
