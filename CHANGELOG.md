@@ -12,6 +12,46 @@ Versions without a published Git tag describe development or release preparation
 - Ignore blank lines in Bruker delay and NUS lists and parse delay suffixes in
   seconds. (#484)
 
+- Preserve the caller's Bruker component list and report missing explicitly
+  requested components when none can be read. (#483)
+
+- Preserve text with spaces and angle brackets in Bruker parameter arrays.
+  (#482)
+
+- Run the Python 3.10 autonomous CI profile with the declared NumPy and SciPy
+  minimums. (#480)
+
+- Document the reverse NumPy axis order used by multidimensional integration.
+  (#479)
+
+- Warn and continue reading Bruker raw data when the pulse program is missing
+  or unreadable. (#478)
+
+- Read Bruker acquisitions when the processed-data directory is empty. (#477)
+
+- Locate Bruker acquisition parameters from equivalent processed paths,
+  including a trailing separator or the current directory. (#476)
+
+- Keep fractional linear and constant baseline corrections for integer input
+  by returning floating-point data. (#475)
+
+- Protect existing singly linked NMRPipe data files and Bruker parameter files
+  during overwrite. Replacement requires parent-directory write access and
+  retains mode bits. Owner, group, ACLs and extended attributes can differ.
+  Links and streams are written directly. Protection applies per file. (#474)
+
+- Read NMRPipe 4D plane series using consistent stored extents after
+  uncalibrated extraction. Decode real XY planes with complex outer axes and
+  preserve singleton axes in eager reads. (#473)
+
+- Decode signed JEOL unit prefixes and powers and account for frequency
+  prefixes in calibrated axes. (#472)
+
+- Subtract polynomial baselines from real 1D and 2D Pipe data with
+  `pipe_proc.poly`, using one-based fit regions or nodes, or automatic
+  selection. Write the float32 result with the original axis calibration and
+  refreshed extrema. (#463)
+
 ## 1.7.0 - 2027-01-02
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
