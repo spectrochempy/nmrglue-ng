@@ -764,11 +764,6 @@ def write(dir, dic, data, bin_file=None, acqus_files=None, procs_files=None,
         little-endian, None to determine endianness from Bruker dictionary.
     isfloat : bool or None, optional
         Data type of binary file. True for float64, False for int32. None to
-    Notes
-    -----
-    Acquisition and processing parameter files follow :func:`write_jcamp`
-    when overwriting. Binary and pulse-program files are written directly.
-
         determine data type from Bruker dictionary.
     write_pprog : bool, optional
         True to write the pulse program file, False prevents writing.
@@ -781,6 +776,11 @@ def write(dir, dic, data, bin_file=None, acqus_files=None, procs_files=None,
         directory where pdata_folder is an integer. procN and procNs files are
         stored inside pdata_folder. pdata_folder=False (or =0) does not make the
         pdata folder and pdata_folder=True makes folder '1'.
+
+    Notes
+    -----
+    Acquisition and processing parameter files follow :func:`write_jcamp`
+    when overwriting. Binary and pulse-program files are written directly.
 
     See Also
     --------

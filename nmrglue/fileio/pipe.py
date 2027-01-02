@@ -897,12 +897,12 @@ def write_lowmem(filename, dic, data, overwrite=False):
         Set True to overwrite files, False will raise a Warning if file
         exists.
 
-    See Also
-    --------
-    write : Write a NMRPipe file to disk.
     Overwrite uses the same replacement and permission rules as
     :func:`write`. A multi-file series is written one plane at a time.
 
+    See Also
+    --------
+    write : Write a NMRPipe file to disk.
     read_lowmem : Read a NMRPipe file using minimal memory.
 
     """

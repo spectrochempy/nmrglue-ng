@@ -487,17 +487,6 @@ def open_towrite(filename, overwrite=False, mode='wb'):
 
     return open(filename, mode)
 
-################################################
-# numpy ndarray emulation and helper functions #
-################################################
-
-# iterators for ND array
-
-
-def ndfrom_iter(shape, slices):
-    ch = [range(lenx)[sX] for lenx, sX in zip(shape, slices)]
-    return itertools.product(*ch)
-
 @contextmanager
 def _write_with_safe_overwrite(filename, overwrite=False):
     """Replace an existing, singly linked regular file after writing it."""
@@ -530,6 +519,17 @@ def _write_with_safe_overwrite(filename, overwrite=False):
         os.chmod(staged, stat.S_IMODE(existing.st_mode))
         os.replace(staged, filename)
 
+
+################################################
+# numpy ndarray emulation and helper functions #
+################################################
+
+# iterators for ND array
+
+
+def ndfrom_iter(shape, slices):
+    ch = [range(lenx)[sX] for lenx, sX in zip(shape, slices)]
+    return itertools.product(*ch)
 
 
 def ndto_iter(shape, slices):
