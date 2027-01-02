@@ -200,3 +200,23 @@ def test_eager_channel_scaling_preserves_source(ndim):
     _, output = conversion.to_universal()
     np.testing.assert_array_equal(output, 2*data.real-.5j*data.imag)
     np.testing.assert_array_equal(data, _input(ndim)[1])
+
+
+def test_default_conversion_timestamp_is_taken_at_call_time(monkeypatch):
+    known = datetime.datetime(2030, 8, 24, 13, 42, 17)
+    explicit = datetime.datetime(2001, 2, 3, 4, 5, 6)
+
+    class Clock(datetime.datetime):
+        @classmethod
+        def now(cls):
+            return known
+
+    monkeypatch.setattr(datetime, "datetime", Clock)
+    udic, data = _input(2, complex_data=False)
+    converter = convert.converter()
+    converter.from_universal(udic, data)
+
+    assert pipe.dic2datetime(converter.to_pipe()[0]) == known
+    assert converter.to_sparky()[0]["date"] == known.ctime()
+    assert pipe.dic2datetime(converter.to_pipe(explicit)[0]) == explicit
+    assert converter.to_sparky(explicit)[0]["date"] == explicit.ctime()

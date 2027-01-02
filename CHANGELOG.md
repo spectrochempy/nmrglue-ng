@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Record the time of conversion in generated NMRPipe and Sparky headers,
+  unless an explicit timestamp is supplied. (#486)
+
 - Accept signed and scientific notation in unit-conversion strings. (#485)
 
 - Ignore blank lines in Bruker delay and NUS lists and parse delay suffixes in
