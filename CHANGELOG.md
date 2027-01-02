@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Preserve text with spaces and angle brackets in Bruker parameter arrays.
+  (#482)
+
 ## 1.7.0 - 2027-01-02
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
