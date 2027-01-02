@@ -259,6 +259,8 @@ manual dispatch. It has five validation profiles:
 | Distribution | Linux Python 3.13, fresh virtual environment | Build an sdist and a wheel from that sdist, check metadata, run CI report tests from the extracted sdist, then verify installed imports and packaged NMRPipe/Bruker tests outside the checkout. |
 | Pre-commit | Linux Python 3.13 | Run the configured hooks on all tracked files; structural and text-hygiene checks must pass. |
 
+The Python 3.10 autonomous job pins the declared NumPy and SciPy minimums.
+
 The existing Linux check names `build (3.10)` through `build (3.14)` are
 preserved. New check requirements must be configured separately in repository
 branch protection after their first successful runs.
