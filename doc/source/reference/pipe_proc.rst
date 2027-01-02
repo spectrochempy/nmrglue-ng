@@ -72,6 +72,33 @@ one additional trailing sample, capped at the trace length. For 2D arrays,
 ``slice`` selects which traces receive the correction; 1D correction applies
 to the whole vector.
 
+Use :func:`poly` to fit and subtract a polynomial background on a real
+frequency-domain Pipe axis. Supply inclusive one-based regions or exact
+one-based nodes, or ask for automatic selection with an odd window length.
+Each row of a 2D array is processed independently along the last stored axis.
+Use :func:`tp` to select the other axis in real 2D data.
+
+.. code-block:: python
+
+    dic, spectrum = ng.pipe.read("spectrum.ft1")
+    dic, corrected = ng.pipe_proc.poly(
+        dic, spectrum, degree=2, regions=[(1, 64), (448, 512)],
+    )
+    ng.pipe.write("corrected.ft1", dic, corrected)
+
+The corrected data are returned as Pipe float32. The call updates the four
+extrema fields and the scale flag in the supplied header only after all traces
+succeed. For the estimated baseline and the automatic support mask, use
+:func:`nmrglue.process.proc_bl.poly_fd` or
+:func:`nmrglue.process.proc_bl.poly_fd_auto`.
+
+The exact-node operation was compared with NMRPipe 13.0 POLY using explicit
+nodes and zero node width on synthetic 1D and 2D inputs at degrees 0, 1
+and 2. The automatic mode uses the nmrglue-ng selector, whose initial
+``background_fraction`` and noise settings have their own definitions.
+Node averaging, unit strings, partial subtraction and time-domain
+correction are outside this API.
+
 ``sol`` implements low-pass solvent subtraction with boxcar, sine or squared
 sine weights. ``head`` leading points remain unchanged; filtering starts on
 the remaining region and uses zero extension at its edges. It updates display
@@ -84,6 +111,7 @@ operation, rather than the full set of NMRPipe SOL modes.
     base
     cbf
     med
+    poly
     sol
 
 Utilities
@@ -144,7 +172,6 @@ Not Implemented
     mac
     mem
     ml
-    poly
     xyz2zyx
     ztp
 

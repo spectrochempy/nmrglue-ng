@@ -12,6 +12,26 @@ Versions without a published Git tag describe development or release preparation
 - Locate Bruker acquisition parameters from equivalent processed paths,
   including a trailing separator or the current directory. (#476)
 
+- Keep fractional linear and constant baseline corrections for integer input
+  by returning floating-point data. (#475)
+
+- Protect existing singly linked NMRPipe data files and Bruker parameter files
+  during overwrite. Replacement requires parent-directory write access and
+  retains mode bits. Owner, group, ACLs and extended attributes can differ.
+  Links and streams are written directly. Protection applies per file. (#474)
+
+- Read NMRPipe 4D plane series using consistent stored extents after
+  uncalibrated extraction. Decode real XY planes with complex outer axes and
+  preserve singleton axes in eager reads. (#473)
+
+- Decode signed JEOL unit prefixes and powers and account for frequency
+  prefixes in calibrated axes. (#472)
+
+- Subtract polynomial baselines from real 1D and 2D Pipe data with
+  `pipe_proc.poly`, using one-based fit regions or nodes, or automatic
+  selection. Write the float32 result with the original axis calibration and
+  refreshed extrema. (#463)
+
 ## 1.7.0 - 2027-01-02
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
