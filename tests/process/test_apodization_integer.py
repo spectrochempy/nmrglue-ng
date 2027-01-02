@@ -87,3 +87,31 @@ def test_apodization_precision_check_ignores_masked_values(monkeypatch):
 
     np.testing.assert_array_equal(result.mask, data.mask)
     np.testing.assert_array_equal(result.compressed(), [9, 7])
+
+
+def test_zero_weight_does_not_require_an_exact_integer_sample(monkeypatch):
+    monkeypatch.setattr(np, "longdouble", np.float64)
+    data = np.array([3, 2**53 + 1, 7, 5], dtype="uint64")
+    udic = fileiobase.create_blank_udic(1)
+    udic[0].update(size=4, sw=1000, time=True, freq=False, complex=False)
+
+    _, result = pipe_proc.tm(pipe.create_dic(udic), data,
+                             start=2, size=2, one=False, t1=2)
+
+    np.testing.assert_array_equal(result, [0, 0, 7, 0])
+    np.testing.assert_array_equal(proc_base.tm(data[1:3], t1=2), [0, 7])
+
+
+def test_inverse_trapezoid_does_not_remove_existing_mask():
+    data = np.ma.array([1, 0, 7, 10000000], mask=[False, False, False, True],
+                       dtype="uint64")
+    udic = fileiobase.create_blank_udic(1)
+    udic[0].update(size=4, sw=1000, time=True, freq=False, complex=False)
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dic, result = pipe_proc.tm(pipe.create_dic(udic), data,
+                                   start=2, size=2, one=True, inv=True, t1=2)
+
+    assert np.ma.isMaskedArray(result)
+    np.testing.assert_array_equal(result.mask, [False, False, False, True])
+    assert dic["FDMAX"] == 7
