@@ -9,6 +9,11 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Protect existing singly linked NMRPipe data files and Bruker parameter files
+  during overwrite. Replacement requires parent-directory write access and
+  retains mode bits. Owner, group, ACLs and extended attributes can differ.
+  Links and streams are written directly. Protection applies per file. (#474)
+
 ## 1.7.0 - 2027-01-02
 
 - Require NumPy 1.25.2 and SciPy 1.9.3 or newer. Python 3.10 remains supported.
