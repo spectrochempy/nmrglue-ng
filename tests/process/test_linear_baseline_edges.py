@@ -37,3 +37,17 @@ def test_wide_averaging_window_and_noncontiguous_input():
     data = np.arange(16.)[::2]
     np.testing.assert_array_equal(proc_bl.calc_bl_linear(data, [0, 7], nw=100),
                                   np.full(8, 7.))
+
+
+@pytest.mark.parametrize("shape", [(3,), (2, 3)])
+def test_integer_linear_baseline_keeps_fractional_correction(shape):
+    data = np.broadcast_to(np.array([1, 4, 2], dtype=np.uint32), shape).copy()
+    original = data.copy()
+
+    corrected = proc_bl.base(data, [0, 2])
+
+    assert corrected.dtype.kind == "f"
+    np.testing.assert_array_equal(corrected, np.broadcast_to([0., 2.5, 0.], shape))
+    np.testing.assert_array_equal(data, original)
+    np.testing.assert_array_equal(proc_bl.calc_bl_linear(data.reshape(-1, 3)[0], [0, 2]),
+                                  [1., 1.5, 2.])
