@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Correct real 2D polynomial baselines trace by trace with the explicit
+  `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
+  mask along the processing axis or give each trace its own mask. (#461)
 - Select signal-free regions automatically for a polynomial 1D baseline
   with `proc_bl.poly_fd_auto`. Supply a window width and optional exclusions.
   The correction returns the fitted baseline and selected mask for

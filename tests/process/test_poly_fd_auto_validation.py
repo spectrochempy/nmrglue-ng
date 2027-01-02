@@ -11,6 +11,7 @@ from nmrglue import proc_bl
 CALIBRATION_SEEDS = range(201, 213)
 QUALIFICATION_SEEDS = range(901, 921)
 SIZES = (1024, 2048, 4096)
+NOMINAL_NOISE_SIGMA = 0.01
 FAMILIES = {
     "white_noise": (),
     "signed": ((-0.56, 0.10, 14), (-0.17, 0.08, -12), (0.50, 0.07, 9)),
@@ -19,13 +20,13 @@ FAMILIES = {
 }
 
 
-def nominal_metrics(size, family, seed):
-    """Compare B2, B1 on the known support, and the uncorrected spectrum."""
+def _nominal_case(size, family, seed):
+    """Build the nominal 1D fixture shared by both qualifications."""
     grid = np.linspace(-1, 1, size)
     spacing = grid[1] - grid[0]
     window = 2 * round(0.03 / spacing) + 1
     degree = seed % 4
-    noise_sigma = 0.01
+    noise_sigma = NOMINAL_NOISE_SIGMA
     noise = np.random.default_rng(seed).normal(scale=noise_sigma, size=size)
     background = sum(coeff * grid**power for power, coeff in enumerate(
         (0.20, -0.10, 0.06, 0.04)[:degree + 1],
@@ -43,7 +44,16 @@ def nominal_metrics(size, family, seed):
         offset = abs(grid - 0.02) / 0.10
         signal += 50 * noise_sigma * np.maximum(0, 1 - offset)**2
         excluded |= offset <= 1.4
+    return degree, window, spacing, excluded, holdout, background, signal, noise, peak_windows
+
+
+def nominal_metrics(size, family, seed):
+    """Compare B2, B1 on the known support, and the uncorrected spectrum."""
+    degree, window, spacing, excluded, holdout, background, signal, noise, peak_windows = (
+        _nominal_case(size, family, seed)
+    )
     data = background + signal + noise
+    noise_sigma = NOMINAL_NOISE_SIGMA
 
     truth = (signal == 0) & ~excluded
     significant = (abs(signal) >= 3 * noise_sigma) & ~excluded
@@ -92,6 +102,52 @@ def test_nominal_qualification(size, family):
                 failed.append((seed, metrics[1:]))
     # Require at least 90% acceptance separately for each family and grid.
     assert len(failed) <= 2, failed
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("family", FAMILIES)
+def test_nominal_2d_batches_replay_1d_results(size, family):
+    # Batch traces of the same degree. Reuse all 240 qualification traces and
+    # their exclusions without introducing a separate success threshold for 2D.
+    for degree in range(4):
+        axis = degree % 2
+        traces = []
+        exclusions = []
+        expected = []
+        rejected = []
+        for seed in QUALIFICATION_SEEDS:
+            if seed % 4 != degree:
+                continue
+            _, window, _, excluded, _, background, signal, noise, _ = _nominal_case(
+                size, family, seed,
+            )
+            data = background + signal + noise
+            traces.append(data)
+            exclusions.append(excluded)
+            try:
+                expected.append(proc_bl.poly_fd_auto(
+                    data, degree=degree, window=window, exclude_mask=excluded,
+                ))
+            except ValueError as exc:
+                rejected.append((len(traces) - 1, str(exc)))
+        matrix = np.moveaxis(np.stack(traces), -1, axis)
+        masks = np.moveaxis(np.stack(exclusions), -1, axis)
+        if rejected:
+            with pytest.raises(ValueError) as error:
+                proc_bl.poly_fd_auto(
+                    matrix, degree=degree, window=window, exclude_mask=masks, axis=axis,
+                )
+            index, reason = rejected[0]
+            assert str(error.value) == f"axis {axis}, trace {index}: {reason}"
+            keep = np.ones(len(traces), dtype=bool)
+            keep[[index for index, _ in rejected]] = False
+            matrix = np.compress(keep, matrix, axis=1 - axis)
+            masks = np.compress(keep, masks, axis=1 - axis)
+        result = proc_bl.poly_fd_auto(
+            matrix, degree=degree, window=window, exclude_mask=masks, axis=axis,
+        )
+        for output, reference in zip(result, zip(*expected)):
+            np.testing.assert_array_equal(np.moveaxis(output, axis, -1), reference)
 
 
 STRESS_FAMILIES = ("dense", "correlated_noise", "long_tails", "broad_subnoise")

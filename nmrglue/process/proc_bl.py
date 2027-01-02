@@ -7,7 +7,8 @@ import numpy as np
 import scipy
 import scipy.ndimage
 import scipy.signal
-from itertools import groupby
+from functools import partial
+from itertools import groupby, repeat
 from operator import itemgetter
 from numbers import Integral, Real
 
@@ -466,23 +467,28 @@ def poly_td(data):
     raise NotImplementedError
 
 
-def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
-    """Subtract a polynomial baseline from a real 1D spectrum.
+def poly_fd(data, *, degree, baseline_mask, return_baseline=False, axis=None):
+    """Subtract a polynomial baseline from a spectrum or from each 2D trace.
 
     Parameters
     ----------
     data : array_like
-        Nonempty one-dimensional real integer or floating-point data.
+        Nonempty 1D or 2D real integer or floating-point data.
         All samples must be finite after conversion to double precision.
     degree : int
         Nonnegative polynomial degree. Use zero for a constant baseline.
     baseline_mask : array_like of bool
-        Same shape as data. Each true value selects a point presumed free
-        of signal for the least-squares fit. There must be at least
-        ``degree + 1`` selected points and the fit must have full numerical
-        rank.
+        Same shape as data, or one-dimensional with the length of the
+        processing axis to share a mask across traces. True selects
+        points presumed free of signal. Each trace needs at least
+        ``degree + 1`` selected points and a full-rank fit.
     return_baseline : bool, optional
-        Return the estimated baseline alongside the corrected spectrum.
+        Return the estimated baseline alongside the corrected data.
+    axis : int, optional
+        Axis along which each trace is corrected. Required for 2D input.
+        Axis 0 processes columns and axis 1 processes rows. Negative
+        indices follow NumPy conventions. Defaults to the only axis
+        for 1D input.
 
     Returns
     -------
@@ -506,6 +512,10 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
 
     Notes
     -----
+    For 2D data, each trace is fitted independently. If a trace fails,
+    the error identifies the axis and zero-based trace index, and the
+    call returns no partial result.
+
     The fit uses equally weighted selected samples from the original index
     grid, scaled to [-1, 1] over the full spectrum (0 for a single point).
     A constant fit uses the mean of the selected points. For higher degrees,
@@ -527,23 +537,19 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     if degree < 0:
         raise ValueError("degree must be nonnegative")
 
-    data = np.asarray(data)
-    if data.dtype.kind not in "iuf":
-        raise TypeError("data must contain real integers or floats")
-    if data.ndim != 1 or data.size == 0:
-        raise ValueError("data must be a nonempty one-dimensional spectrum")
-    baseline_mask = np.asarray(baseline_mask)
-    if baseline_mask.dtype.kind != "b":
-        raise TypeError("baseline_mask must contain booleans")
-    if baseline_mask.shape != data.shape:
-        raise ValueError("baseline_mask must have the same shape as data")
+    data, axis = _baseline_data_axis(data, axis)
+    baseline_mask = _baseline_input_mask(baseline_mask, "baseline_mask", data, axis)
+    fit = partial(_poly_fd_trace, degree=degree)
+    dtypes = (np.float64, np.float64) if return_baseline else (np.float64,)
+    result = _apply_baseline_traces(data, axis, baseline_mask, fit, dtypes)
+    return result if return_baseline else result[0]
+
+
+def _poly_fd_trace(data, baseline_mask, *, degree):
     if np.count_nonzero(baseline_mask) <= degree:
         raise ValueError("baseline_mask must select at least degree + 1 points")
 
-    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-        data = data.astype(np.float64, copy=False)
-    if not np.isfinite(data).all():
-        raise ValueError("data must be finite in float64")
+    data = _baseline_float64(data)
 
     values = data[baseline_mask]
     precision = np.finfo(np.float64)
@@ -571,35 +577,35 @@ def poly_fd(data, *, degree, baseline_mask, return_baseline=False):
     if not np.isfinite(baseline).all() or not np.isfinite(corrected).all():
         raise ValueError("polynomial baseline and corrected data must be finite")
 
-    if return_baseline:
-        return corrected, baseline
-    return corrected
+    return corrected, baseline
 
 
 def poly_fd_auto(
     data, *, degree, window, exclude_mask=None, noise_sigma=None,
-    threshold=3.5, background_fraction=0.30,
+    threshold=3.5, background_fraction=0.30, axis=None,
 ):
-    """Select baseline points and subtract a polynomial from a real 1D spectrum.
+    """Select and subtract a polynomial baseline independently per trace.
 
     Parameters
     ----------
     data : array_like
-        Nonempty one-dimensional real integer or floating-point data.
+        Nonempty 1D or 2D real integer or floating-point data.
         All samples must be finite after conversion to double precision.
     degree : int
         Nonnegative degree of the polynomial background.
     window : int
-        Odd window width in points, from 5 through the spectrum size.
+        Odd window width in points, from 5 through the processing axis length.
         Adjust the width in points to keep the same physical width when
         changing the sampling grid.
     exclude_mask : array_like of bool, optional
-        Same shape as data. True points are excluded from detection, noise
-        estimation, and both fits. The fitted baseline is subtracted at
-        every point, including these exclusions.
+        Same shape as data, or one-dimensional with the length of the
+        processing axis to share an exclusion mask across traces. True
+        points are excluded from detection, noise estimation, and both
+        fits. The fitted baseline is subtracted everywhere.
     noise_sigma : float, optional
         Positive finite noise standard deviation in intensity units.
-        If omitted, estimate it from contiguous second differences.
+        Shared by every trace when supplied. If omitted, estimate it
+        separately for each trace from contiguous second differences.
     threshold : float, optional
         Positive finite multiplier of the noise standard deviation for
         rejection by point amplitude and coherent window average.
@@ -608,6 +614,11 @@ def poly_fd_auto(
         trace used to initialize the fit.
         Ties at the cutoff are included. The final support can be larger or
         smaller than the initial selection.
+    axis : int, optional
+        Axis along which each trace is corrected. Required for 2D input.
+        Axis 0 processes columns and axis 1 processes rows. Negative
+        indices follow NumPy conventions. Defaults to the only axis
+        for 1D input.
 
     Returns
     -------
@@ -633,6 +644,10 @@ def poly_fd_auto(
 
     Notes
     -----
+    For 2D data the returned mask has the shape of the matrix, even if
+    exclusions were shared. An error in any trace identifies the axis
+    and zero-based trace index and prevents a partial result.
+
     A window never crosses an excluded point. A segment shorter than the
     window supplies no fit points. At segment edges, the nearest complete
     window provides the local statistic. An affine detrend ranks windows
@@ -667,27 +682,23 @@ def poly_fd_auto(
     if noise_sigma is not None:
         noise_sigma = _auto_baseline_positive(noise_sigma, "noise_sigma")
 
-    data = np.asarray(data)
-    if data.dtype.kind not in "iuf":
-        raise TypeError("data must contain real integers or floats")
-    if data.ndim != 1 or data.size == 0:
-        raise ValueError("data must be a nonempty one-dimensional spectrum")
-    if not 5 <= window <= data.size or window % 2 == 0:
-        raise ValueError("window must be an odd width from 5 through the spectrum size")
-    if exclude_mask is None:
-        eligible = np.ones(data.shape, dtype=bool)
-    else:
-        exclude_mask = np.asarray(exclude_mask)
-        if exclude_mask.dtype.kind != "b":
-            raise TypeError("exclude_mask must contain booleans")
-        if exclude_mask.shape != data.shape:
-            raise ValueError("exclude_mask must have the same shape as data")
-        eligible = ~exclude_mask
+    data, axis = _baseline_data_axis(data, axis)
+    if not 5 <= window <= data.shape[axis] or window % 2 == 0:
+        raise ValueError("window must be an odd width from 5 through the axis length")
+    if exclude_mask is not None:
+        exclude_mask = _baseline_input_mask(exclude_mask, "exclude_mask", data, axis)
+    fit = partial(
+        _poly_fd_auto_trace, degree=degree, window=window, noise_sigma=noise_sigma,
+        threshold=threshold, background_fraction=background_fraction,
+    )
+    return _apply_baseline_traces(data, axis, exclude_mask, fit, (np.float64, np.float64, bool))
 
-    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-        data = data.astype(np.float64, copy=False)
-    if not np.isfinite(data).all():
-        raise ValueError("data must be finite in float64")
+
+def _poly_fd_auto_trace(
+    data, exclude_mask, *, degree, window, noise_sigma, threshold, background_fraction,
+):
+    eligible = np.ones(data.shape, dtype=bool) if exclude_mask is None else ~exclude_mask
+    data = _baseline_float64(data)
 
     bounds = np.flatnonzero(np.diff(eligible, prepend=False, append=False)).reshape(-1, 2)
     segments = [slice(start, stop) for start, stop in bounds]
@@ -770,6 +781,67 @@ def poly_fd_auto(
         data, degree=degree, baseline_mask=mask, return_baseline=True,
     )
     return corrected, baseline, mask
+
+
+def _baseline_data_axis(data, axis):
+    """Validate the array and resolve its processing axis."""
+    data = np.asarray(data)
+    if data.dtype.kind not in "iuf":
+        raise TypeError("data must contain real integers or floats")
+    if data.ndim not in (1, 2) or data.size == 0:
+        raise ValueError("data must be a nonempty one-dimensional spectrum or 2D matrix")
+    if axis is None:
+        if data.ndim == 2:
+            raise ValueError("axis is required for 2D data; omit it only for a one-dimensional spectrum")
+        return data, 0
+    if not isinstance(axis, Integral) or isinstance(axis, (bool, np.bool_, np.timedelta64)):
+        raise TypeError("axis must be an integer")
+    axis = int(axis)
+    if not -data.ndim <= axis < data.ndim:
+        raise ValueError(f"axis {axis} is out of bounds for data with {data.ndim} dimensions")
+    return data, axis % data.ndim
+
+
+def _baseline_input_mask(mask, name, data, axis):
+    """Accept an exact array mask or a one-dimensional mask shared by traces."""
+    mask = np.asarray(mask)
+    if mask.dtype.kind != "b":
+        raise TypeError(f"{name} must contain booleans")
+    if mask.shape not in (data.shape, (data.shape[axis],)):
+        if data.ndim == 1:
+            raise ValueError(f"{name} must have the same shape as data")
+        raise ValueError(f"{name} must have the same shape as data or match the axis length")
+    return mask
+
+
+def _baseline_float64(data):
+    """Convert one real trace to float64 and reject nonfinite values."""
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        data = data.astype(np.float64, copy=False)
+    if not np.isfinite(data).all():
+        raise ValueError("data must be finite in float64")
+    return data
+
+
+def _apply_baseline_traces(data, axis, mask, fit, dtypes):
+    """Run a 1D fit on each trace and restore the original dimension order."""
+    if data.ndim == 1:
+        return fit(data, mask)[:len(dtypes)]
+
+    traces = np.moveaxis(data, axis, -1)
+    if mask is not None and mask.ndim == 2:
+        trace_masks = np.moveaxis(mask, axis, -1)
+    else:
+        trace_masks = repeat(mask)
+    outputs = tuple(np.empty(traces.shape, dtype=dtype) for dtype in dtypes)
+    for index, (trace, trace_mask) in enumerate(zip(traces, trace_masks)):
+        try:
+            result = fit(trace, trace_mask)
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
+            raise type(exc)(f"axis {axis}, trace {index}: {exc}") from exc
+        for output, values in zip(outputs, result):
+            output[index] = values
+    return tuple(np.moveaxis(output, -1, axis) for output in outputs)
 
 
 def _auto_baseline_positive(value, name):
