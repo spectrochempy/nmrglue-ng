@@ -203,3 +203,19 @@ def test_parenthesized_parameter_label_is_not_an_array(tmp_path):
     filename = tmp_path / "acqus"
     filename.write_text("##$LABEL= (<a..b>, 1)\n##END=\n")
     assert bruker.read_jcamp(filename)["LABEL"] == "<a..b>, 1"
+
+
+@pytest.mark.parametrize("header", ["(0..3 1 2 3 4", "( 2 )"])
+def test_malformed_array_header_warns_and_is_not_stored(tmp_path, header):
+    filename = tmp_path / "acqus"
+    filename.write_text(f"##$VALUES= {header}\n##$TD= 128\n##END=\n")
+    with pytest.warns(UserWarning, match="Unable to correctly parse line"):
+        parameters = bruker.read_jcamp(filename)
+    assert "VALUES" not in parameters
+    assert parameters["TD"] == 128
+
+
+def test_quoted_array_items_on_header_line_and_following_rows(tmp_path):
+    filename = tmp_path / "acqus"
+    filename.write_text("##$VALUES= (0..2) <first peak>\n<13C->1H> <yes>\n##END=\n")
+    assert bruker.read_jcamp(filename)["VALUES"] == ["first peak", "13C->1H", "yes"]

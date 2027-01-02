@@ -2416,7 +2416,11 @@ def parse_jcamp_line(line, f):
     key = line[3:line.index("=")]
     text = line[line.index("=") + 1:].lstrip()
 
-    array = re.match(r"\(\s*[+-]?\d+\s*\.\.\s*([+-]?\d+)\s*\)", text)
+    array_header = r"\(\s*[+-]?\d+\s*\.\.\s*([+-]?\d+)\s*\)"
+    if "<" in text:
+        array = re.match(array_header, text)
+    else:
+        array = re.search(array_header, text)
     if array is not None:
         num = int(array[1]) + 1
         value = []
@@ -2441,6 +2445,9 @@ def parse_jcamp_line(line, f):
                 raise ValueError("Unexpected end of file in Bruker string parameter")
             text += "\n" + nline.rstrip()
         value = text[1:-1]  # remove < and >
+
+    elif "(" in text:
+        raise ValueError("Malformed Bruker array header")
 
     else:   # simple value
         value = parse_jcamp_value(text)
