@@ -9,6 +9,9 @@ Versions without a published Git tag describe development or release preparation
 
 ## Unreleased
 
+- Document the reverse NumPy axis order used by multidimensional integration.
+  (#479)
+
 - Warn and continue reading Bruker raw data when the pulse program is missing
   or unreadable. (#478)
 
