@@ -147,7 +147,9 @@ def test_multifile_4d_preserves_stored_extent_and_real_xy(tmp_path, mask_name, s
 
 @pytest.mark.parametrize("mask_name", ["plane%03d.ft4", "plane%02d_%03d.ft4"])
 @pytest.mark.parametrize("frequency", [False, True])
-def test_multifile_4d_reads_legacy_real_fourth_axis(tmp_path, mask_name, frequency):
+@pytest.mark.parametrize("missing_last_plane", [False, True])
+def test_multifile_4d_reads_legacy_real_fourth_axis(
+        tmp_path, mask_name, frequency, missing_last_plane):
     shape = (4, 6, 3, 5)
     header = np.zeros(512, dtype="<f4")
     header[2], header[9] = 2.345, 4
@@ -166,8 +168,20 @@ def test_multifile_4d_reads_legacy_real_fourth_axis(tmp_path, mask_name, frequen
             (tmp_path / (mask_name % number)).write_bytes(
                 header.tobytes() + data[a, z].tobytes())
 
-    _, eager = pipe.read(mask)
+    if missing_last_plane:
+        last_index = (shape[0], shape[1]) if mask_name.count("%") == 2 else shape[0] * shape[1]
+        (tmp_path / (mask_name % last_index)).unlink()
+
     _, lazy = pipe.read_lowmem(mask)
-    assert eager.shape == lazy.shape == shape
-    np.testing.assert_array_equal(eager, data)
-    np.testing.assert_array_equal(lazy[:], data)
+    assert lazy.shape == shape
+    if missing_last_plane:
+        with pytest.raises(OSError, match="File not found"):
+            pipe.pipe_4d(mask, fcheck=True)
+        with pytest.raises(FileNotFoundError):
+            pipe.read(mask)
+        np.testing.assert_array_equal(lazy[-1, -2], data[-1, -2])
+    else:
+        _, eager = pipe.read(mask)
+        assert eager.shape == shape
+        np.testing.assert_array_equal(eager, data)
+        np.testing.assert_array_equal(lazy[:], data)

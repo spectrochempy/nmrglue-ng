@@ -2067,11 +2067,13 @@ class pipe_4d(fileiobase.data_nd):
         # fourth axis and derive FDFILECOUNT from that same wrong size.
         if lenA == stored_a == 1 and dic[f4 + "QUADFLAG"] == 1 and dic[f4 + "XN"] == 0:
             calibrated_a = int(dic[f4 + ("FTSIZE" if dic[f4 + "FTFLAG"] else "TDSIZE")])
-            if calibrated_a > 1:
-                last_plane = (calibrated_a * lenZ if self.singleindex
-                              else (calibrated_a, lenZ))
-                if os.path.isfile(filemask % last_plane):
-                    lenA = calibrated_a
+            if self.singleindex:
+                extra_indices = range(lenZ + 1, calibrated_a * lenZ + 1)
+            else:
+                extra_indices = ((a, z) for a in range(2, calibrated_a + 1)
+                                 for z in range(1, lenZ + 1))
+            if any(os.path.isfile(filemask % index) for index in extra_indices):
+                lenA = calibrated_a
 
         # check that all files exist if fcheck is set
         if fcheck:

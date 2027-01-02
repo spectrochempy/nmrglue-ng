@@ -10,7 +10,8 @@ Versions without a published Git tag describe development or release preparation
 ## Unreleased
 
 - Read NMRPipe 4D plane series using consistent stored extents after
-  uncalibrated extraction and preserve singleton axes in eager reads. (#473)
+  uncalibrated extraction. Decode real XY planes with complex outer axes and
+  preserve singleton axes in eager reads. (#473)
 
 ## 1.7.0 - 2027-01-02
 
