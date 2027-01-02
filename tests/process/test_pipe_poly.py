@@ -225,6 +225,17 @@ def test_invalid_data(data):
         pipe_proc.poly(_header((4,)), data, degree=0, nodes=[1])
 
 
+def test_masked_input_is_rejected_without_changing_header():
+    header = _header((4,))
+    original = header.copy()
+    data = np.ma.array([0., 0., 1000., 0.], mask=[False, False, True, False])
+
+    with pytest.raises(TypeError, match="masked arrays"):
+        pipe_proc.poly(header, data, degree=0, regions=[(1, 4)])
+
+    assert header == original
+
+
 def test_insufficient_manual_support():
     with pytest.raises(ValueError, match="support|point"):
         pipe_proc.poly(_header((8,)), np.ones(8), degree=3, nodes=[1, 8])
