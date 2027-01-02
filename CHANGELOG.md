@@ -11,6 +11,9 @@ Versions without a published Git tag describe development or release preparation
 
 ### Axes and processing
 
+- Convert kHz axes to Hz correctly in `fileiobase.uc_from_freqscale`.
+  Recreate existing conversions built from kHz coordinates and remove any
+  compensating rescaling of the input.
 - Correct real 2D polynomial baselines trace by trace with the explicit
   `axis` argument to `proc_bl.poly_fd` and `proc_bl.poly_fd_auto`. Share a
   mask along the processing axis or give each trace its own mask. (#461)

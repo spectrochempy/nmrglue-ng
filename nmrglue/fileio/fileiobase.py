@@ -454,8 +454,8 @@ def uc_from_freqscale(scale, obs, unit='ppm'):
             car = (min-dx/2.0 + (max-min)/2.0)
         else:
             # unit is 'kHz':
-            sw = ((max + dx/2.0) - (min - dx/2.0)) / 1.e3
-            car = (min-dx/2.0 + (max-min)/2.0) / 1.e3
+            sw = ((max + dx/2.0) - (min - dx/2.0)) * 1.e3
+            car = (min-dx/2.0 + (max-min)/2.0) * 1.e3
 
     else:
         mesg = f'{unit} is not a supported unit.'
